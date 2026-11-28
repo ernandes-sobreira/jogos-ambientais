@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sol, Calor e Sombra</title>
+<style>
+:root{--main:#0284c7;--deep:#075985;--soft:#f0f9ff;--line:#bae6fd;--ink:#10212b;--mut:#4d6370;--co2:#e53935;--ch4:#ef6c00;--ok:#2e7d32;--bad:#c62828}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#fff;color:var(--ink);line-height:1.45}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 40px}
+a.hub{color:var(--deep);font-weight:700;text-decoration:none;font-size:.9rem}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+h1{font-size:1.4rem;color:var(--deep);letter-spacing:-.01em}
+h2{font-size:1.2rem;color:var(--deep);margin-bottom:6px;letter-spacing:-.01em}
+h3{font-size:1rem;color:var(--deep);margin:14px 0 6px}
+.hud{display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:var(--soft);color:var(--deep);border-radius:99px;padding:5px 12px;font-weight:700;font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{border:2px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px;background:#fff}
+.btn{background:var(--main);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:1rem;font-weight:700;cursor:pointer;font-family:inherit;touch-action:manipulation}
+.btn:hover{background:var(--deep)}.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:#fff;color:var(--deep);border:2px solid var(--main)}
+.btn.sm{padding:9px 14px;font-size:.92rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.small{font-size:.86rem;color:var(--mut)}
+canvas.cena{width:100%;height:auto;display:block;border:2px solid var(--line);border-radius:16px;touch-action:none;background:#fff;margin-top:10px}
+.top{justify-content:space-between}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--main);color:#fff;border-radius:14px;padding:8px 14px;font-weight:800;font-size:1.05rem}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tool{border:2px solid var(--line);background:#fff;color:var(--deep);border-radius:12px;padding:9px 12px;font-weight:700;font-family:inherit;font-size:.92rem;cursor:pointer;touch-action:manipulation}
+.tool.on{border-color:var(--main);background:var(--soft)}
+.tool:disabled{opacity:.4}
+.mets{display:grid;gap:8px;margin-top:10px}
+.met{display:grid;grid-template-columns:92px 1fr 52px;gap:8px;align-items:center;font-weight:700;font-size:.9rem}
+.met .bar{position:relative;height:18px;background:#f1f4f5;border-radius:99px;overflow:hidden}
+.met .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .15s}
+.met .alvo{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--ink);border-radius:2px}
+.met .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+.met.co2 .fill{background:var(--co2)}.met.ch4 .fill{background:var(--ch4)}
+.saldo .bar{background:linear-gradient(90deg,#e8f5e9 50%,#ffebee 50%)}
+.saldo .zero{position:absolute;left:50%;top:-3px;bottom:-3px;width:3px;background:var(--ink)}
+.saldo .fill{border-radius:0}
+.obj{display:flex;gap:10px;align-items:flex-start;background:#fff8e1;border:2px solid #ffe082;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:.95rem}
+.obj b{color:#8d6e00;white-space:nowrap}
+.acao{display:flex;gap:10px;align-items:center;background:var(--soft);border-left:5px solid var(--main);border-radius:0 12px 12px 0;padding:9px 12px;margin-top:8px;font-weight:600;font-size:.95rem;min-height:64px}@media(max-width:640px){.acao{min-height:5.4em}}
+.acao .dedo{font-size:1.25rem;animation:pulo 1s ease-in-out infinite}
+@keyframes pulo{50%{transform:translateX(4px)}}
+.help{width:34px;height:34px;border-radius:50%;border:2px solid var(--main);background:#fff;color:var(--deep);font-weight:800;font-size:1rem;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(16,33,43,.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal .card{max-width:460px;width:100%}
+.intro{text-align:center;padding:26px 18px}
+.intro .ic{font-size:3rem;line-height:1}
+.intro .n{color:var(--mut);font-weight:700;font-size:.85rem;margin-top:8px}
+.passos{display:grid;gap:8px;margin:16px auto;max-width:420px;text-align:left}
+.passos div{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:600}
+.passos b{font-size:1.3rem;min-width:1.6em;text-align:center}
+.res{text-align:center}
+.res .big{font-size:2.6rem;font-weight:800;color:var(--deep);line-height:1.1}
+.res .ok{color:var(--ok);font-weight:800}.res .no{color:var(--bad);font-weight:800}
+.pensa{background:var(--soft);border-radius:14px;padding:12px 14px;margin:14px auto;max-width:520px;text-align:left}
+.pensa b{color:var(--deep)}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.box{border:2px dashed var(--line);border-radius:14px;padding:10px;min-height:110px;cursor:pointer}
+.box h4{font-size:.92rem;color:var(--deep);margin-bottom:6px}
+.box.alvo{border-color:var(--main);background:var(--soft)}
+.cards{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;min-height:48px}
+.ct{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 11px;font-weight:700;font-size:.9rem;cursor:pointer;box-shadow:0 2px 0 var(--line);font-family:inherit;color:var(--ink);transition:transform .5s}
+.ct.sel{border-color:var(--main);background:var(--soft);transform:translateY(-2px)}
+.ct.certo{border-color:var(--ok);background:#e8f5e9}.ct.errado{border-color:var(--bad);background:#ffebee}
+.ct.movido{animation:voa .8s ease}
+@keyframes voa{0%{transform:translateY(-30px) scale(1.1);opacity:.3}100%{transform:none;opacity:1}}
+.capa{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+.capa canvas{width:100%;height:auto;display:block;border-radius:16px;background:var(--soft)}
+.opts{display:grid;gap:8px;margin-top:6px}
+.opts .l{font-size:.8rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);cursor:pointer}
+.sw button.on{box-shadow:0 0 0 3px var(--deep)}
+.sw .tx{width:auto;height:auto;border-radius:10px;padding:6px 10px;font-weight:700;font-size:.85rem;background:#fff;color:var(--deep);font-family:inherit;border:0}
+input.nome{border:2px solid var(--line);border-radius:12px;padding:11px;font-size:1rem;font-family:inherit;width:100%}
+input[type=range]{width:100%;accent-color:var(--main)}
+.tab{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:6px}
+.tab th{text-align:left;background:var(--soft);color:var(--deep);padding:7px 6px}
+.tab td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:top}
+.guia p,.guia li{font-size:.95rem;margin-bottom:6px}
+.guia ul,.guia ol{padding-left:20px}
+.hab{border-left:5px solid var(--main);background:var(--soft);padding:10px 14px;border-radius:0 12px 12px 0;font-size:.95rem}
+.ref li{font-size:.86rem;color:var(--mut)}
+.ranking{border:3px solid var(--main);border-radius:18px;padding:0 16px 12px;overflow:hidden;margin-top:12px}
+.ranking h3{font-size:1rem;margin:0 -16px 8px;padding:10px 16px;background:var(--main);color:#fff}
+.ranking ol{list-style:none}.ranking li{display:flex;justify-content:space-between;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:.92rem}
+.ranking li:last-child{border-bottom:0}.rp{display:inline-block;min-width:2.1em;font-weight:800;color:var(--deep)}
+.savebox{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.savebox input{flex:1;min-width:160px;border:2px solid var(--line);border-radius:12px;padding:11px;font-size:1rem;font-family:inherit}
+.rel{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center}
+.rel canvas{width:120px;height:120px;border-radius:50%;background:var(--soft)}
+.mini{width:100%;max-width:420px;height:auto;display:block;margin:10px auto 0}
+@media (max-width:620px){.wrap{padding:10px 8px 30px}.card{padding:12px;border-radius:16px}.capa{grid-template-columns:1fr}.met{grid-template-columns:70px 1fr 44px;font-size:.82rem}.chip{font-size:.95rem}.rel{grid-template-columns:80px 1fr}.rel canvas{width:80px;height:80px}}
+@media print{a.hub,header .hud,.ranking,.noprint{display:none!important}.card{border:1px solid #ccc;break-inside:avoid}body{font-size:12px}}
+
+/* ===== pele profissional ===== */
+:root{--main:#0284c7;--deep:#075985;--soft:#f0f9ff;--line:#bae6fd;--ink:#1f2421;--mut:#5f6b66;--ok:#15803d;--bad:#b3261e}
+body{background:#f6f7f5;color:var(--ink);-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px}
+h1{font-size:1.35rem;font-weight:750;letter-spacing:-.015em;color:var(--ink)}
+h2{color:var(--ink);font-weight:750}
+h3{color:var(--deep);font-size:.95rem;text-transform:uppercase;letter-spacing:.04em}
+a.hub{color:var(--mut);font-weight:600}
+.card{border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(16,24,20,.05)}
+.pill{border-radius:4px;background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn{border-radius:6px;font-weight:650;padding:11px 20px;letter-spacing:.01em}
+.btn.ghost{border:1px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{background:var(--soft)}
+.tool{border:1px solid var(--line);border-radius:6px;font-weight:600;color:var(--ink)}
+.tool.on{border-color:var(--main);background:var(--soft);box-shadow:inset 0 0 0 1px var(--main)}
+.eyebrow{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.titulo{font-size:1.15rem;font-weight:750;color:var(--ink);letter-spacing:-.01em}
+.obj{background:#fafbfa;border:1px solid var(--line);border-left:3px solid var(--main);border-radius:6px;font-size:.92rem}
+.obj b{color:var(--deep);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding-top:2px}
+.acao{background:#fff;border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:6px;font-weight:500;font-size:.93rem}
+canvas.cena{border:1px solid var(--line);border-radius:8px;background:#fbfcfb}
+.help{border:1px solid var(--line);color:var(--ink);font-weight:700}
+.intro .ic{font-size:2.6rem;font-weight:800;color:var(--main);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.passos div{background:#fafbfa;border:1px solid var(--line);border-radius:6px;font-weight:500}
+.passos b{font-size:.85rem;color:#fff;background:var(--main);border-radius:4px;min-width:1.7em;padding:2px 0}
+.res .big{color:var(--ink)}
+.pensa{background:#fafbfa;border:1px solid var(--line);border-radius:6px}
+.pensa b{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+.hab{border-left:3px solid var(--main);border-radius:0 6px 6px 0}
+.tab th{background:#f2f5f3;color:var(--ink);font-size:.82rem}
+.ranking{border:1px solid var(--line);border-radius:10px}
+.ranking h3{background:var(--ink);text-transform:none;letter-spacing:0}
+</style>
+<style>
+.card{border:2px solid var(--line);box-shadow:0 10px 30px rgba(2,132,199,.13);border-radius:18px}
+.obj{background:linear-gradient(135deg,rgba(251,191,36,.24),rgba(244,114,182,.16));border:2px solid rgba(245,158,11,.5);border-left:7px solid #f59e0b;border-radius:14px;box-shadow:0 4px 14px rgba(245,158,11,.16)}
+.obj b{color:#b45309}
+.acao{background:linear-gradient(135deg,rgba(56,189,248,.2),rgba(167,139,250,.2));border:2px solid rgba(99,102,241,.45);border-left:7px solid var(--main);border-radius:14px;box-shadow:0 4px 14px rgba(99,102,241,.16);font-weight:600}
+.pill{background:linear-gradient(135deg,rgba(52,211,153,.28),rgba(56,189,248,.28));border:1.5px solid rgba(16,185,129,.55);color:#065f46;border-radius:99px;font-weight:800}
+.tool{border:2px solid rgba(2,132,199,.45);background:rgba(2,132,199,.08);border-radius:12px;color:var(--deep);font-weight:700}
+.tool.on{background:var(--main);color:#fff;border-color:var(--main);box-shadow:0 4px 12px rgba(2,132,199,.35)}
+.btn{border-radius:12px;background:linear-gradient(135deg,#0284c7,#7c3aed);box-shadow:0 5px 14px rgba(2,132,199,.35)}
+.btn:hover{background:linear-gradient(135deg,#0369a1,#6d28d9)}
+.btn.ghost{background:rgba(2,132,199,.08);border:2px solid rgba(2,132,199,.5);color:var(--deep);box-shadow:none}
+.titulo{color:var(--deep)}
+@media print{.card,.obj,.acao,.btn{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="hub" href="https://ernandes-sobreira.github.io/jogos-ambientais/">← Todos os jogos</a>
+<header>
+  <h1>Sol, Calor e Sombra</h1>
+  <div class="hud" id="hud" style="display:none"><span class="pill" id="hF"></span><span class="pill" id="hP"></span></div>
+</header>
+<main id="tela"></main>
+<div class="ranking" id="rankBox"><h3>Ranking Global</h3><ol id="rankList"><li><span>Carregando o ranking...</span></li></ol><p class="small" id="rankNote"></p></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const rr=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W=760,H=560;
+function hex(h){h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(a,b,t){const A=hex(a),B=hex(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`;}
+
+/* ================= AVATAR ================= */
+const PELES=['#f6d3b8','#e3b18b','#c68a5e','#94603e','#5d3b26'];
+const CABS=['#1b1b1b','#4e342e','#8d6e63','#d4a85a','#b5532f'];
+const CAMISAS=['#00838f','#2e7d32','#f9a825','#c62828','#6a1b9a','#37474f'];
+const ESTILOS=[['curto','Curto'],['cacheado','Cacheado'],['longo','Longo'],['coque','Coque'],['raspado','Raspado']];
+const CHAPEUS=[['nenhum','Sem'],['bone','Boné'],['campo','Chapéu']];
+let A={pele:2,cab:0,estilo:'cacheado',camisa:0,chapeu:'campo',nome:''};
+try{const s=JSON.parse(localStorage.getItem('bc_avatar')||'null');if(s)A=Object.assign(A,s);}catch(e){}
+function salvaA(){try{localStorage.setItem('bc_avatar',JSON.stringify(A));}catch(e){}}
+function avatar(c,x,y,s,a,prancheta){
+ c.save();c.translate(x,y);c.scale(s,s);
+ const pele=PELES[a.pele],cab=CABS[a.cab],cam=CAMISAS[a.camisa];
+ if(a.estilo==='longo'){c.fillStyle=cab;c.beginPath();c.ellipse(0,-39,12.5,15,0,0,7);c.fill();c.fillRect(-12.5,-40,25,22);}
+ if(a.estilo==='cacheado'){c.fillStyle=cab;c.beginPath();c.ellipse(0,-40,15,14.5,0,0,7);c.fill();}
+ c.fillStyle=cam;c.beginPath();c.moveTo(-16,0);c.quadraticCurveTo(-17,-21,-6,-25);c.lineTo(6,-25);c.quadraticCurveTo(17,-21,16,0);c.closePath();c.fill();
+ c.fillStyle='rgba(0,0,0,.12)';c.fillRect(-1,-24,2,24);
+ c.fillStyle=pele;c.fillRect(-3.5,-29,7,6);
+ if(prancheta){c.fillStyle='#8d6e63';c.fillRect(4,-19,13,16);c.fillStyle='#fff';c.fillRect(5.5,-17,10,12);c.strokeStyle='#90a4ae';c.lineWidth=.8;for(let i=0;i<4;i++){c.beginPath();c.moveTo(7,-14+i*2.6);c.lineTo(14,-14+i*2.6);c.stroke();}}
+ c.strokeStyle=cam;c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(-11,-20);c.lineTo(-4,-9);c.stroke();
+ c.fillStyle=pele;c.beginPath();c.arc(-3,-8,3,0,7);c.fill();
+ c.fillStyle=pele;c.beginPath();c.ellipse(0,-39,9.5,11,0,0,7);c.fill();
+ c.beginPath();c.arc(-9.4,-38,2.3,0,7);c.arc(9.4,-38,2.3,0,7);c.fill();
+ c.fillStyle=cab;
+ if(a.estilo==='curto'){c.beginPath();c.ellipse(0,-44.5,10,6.8,0,Math.PI,0);c.fill();c.fillRect(-10,-46,2.8,7);c.fillRect(7.2,-46,2.8,7);}
+ if(a.estilo==='cacheado'){for(let i=0;i<13;i++){const an=Math.PI*(.8+i*1.4/12);c.beginPath();c.arc(Math.cos(an)*12,-41+Math.sin(an)*11.5,4.2,0,7);c.fill();}}
+ if(a.estilo==='longo'){c.beginPath();c.ellipse(0,-44.5,10.6,7.2,0,Math.PI,0);c.fill();}
+ if(a.estilo==='coque'){c.beginPath();c.ellipse(0,-44.5,10,6.4,0,Math.PI,0);c.fill();c.beginPath();c.arc(0,-53,5.2,0,7);c.fill();}
+ if(a.estilo==='raspado'){c.globalAlpha=.5;c.beginPath();c.ellipse(0,-44,9.8,6.2,0,Math.PI,0);c.fill();c.globalAlpha=1;}
+ c.fillStyle='#2b2a26';c.beginPath();c.arc(-3.4,-39,1.25,0,7);c.arc(3.4,-39,1.25,0,7);c.fill();
+ c.strokeStyle='#2b2a26';c.lineWidth=1;c.beginPath();c.arc(0,-35.6,2.6,.25,Math.PI-.25);c.stroke();
+ if(a.chapeu==='bone'){c.fillStyle=cam;c.beginPath();c.ellipse(0,-46,10.6,5.8,0,Math.PI,0);c.fill();c.fillRect(-10.6,-47,21.2,2.6);c.beginPath();c.ellipse(8.5,-46.2,8,2.2,0,0,7);c.fill();}
+ if(a.chapeu==='campo'){c.fillStyle='#d7c49e';c.beginPath();c.ellipse(0,-46,16.5,3.6,0,0,7);c.fill();c.beginPath();c.ellipse(0,-48,9.2,6.4,0,Math.PI,0);c.fill();c.fillStyle='#8d6e63';c.fillRect(-9.2,-49,18.4,1.9);}
+ c.restore();
+}
+function pernas(c,x,y,s,a){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='#455a64';c.fillRect(-11,0,9,20);c.fillRect(2,0,9,20);c.fillStyle='#3e2723';c.fillRect(-12,18,11,4);c.fillRect(1,18,11,4);c.restore();}
+
+/* ================= CENA ================= */
+const CORES={main:'#0284c7',deep:'#075985'};
+function sr(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+function syncMol(){}function partic(){}
+function drawCena(c,G){if(G.desenha)G.desenha(c);}
+/* ================= TELA / LOOP ================= */
+let G=null,S=null,raf=0,ultimo=0,cx=null;
+function laco(ts){const dt=Math.min(.05,(ts-ultimo)/1000||0);ultimo=ts;if(G){G.t+=dt;if(G.upd)G.upd(dt);syncMol(G,dt);partic(G,dt);if(cx)drawCena(cx,G);if(G.extra)G.extra(cx);}raf=requestAnimationFrame(laco);}
+function parar(){cancelAnimationFrame(raf);raf=0;}
+function rodar(){parar();ultimo=performance.now();raf=requestAnimationFrame(laco);}
+function hud(){$('hud').style.display='flex';$('hF').textContent=`Fase ${S.f+1} de ${FASES.length}`;$('hP').textContent=`${Math.max(0,S.tot+S.fp)} pts`;}
+function telaJogo(chip,info){
+ const F=FASES[S.f];
+ $('tela').innerHTML=`<div class="card"><div class="row top"><span class="chip" id="chip">${chip}</span><div class="row"><span class="pill" id="info">${info||''}</span><button class="help" id="bAj" aria-label="Como jogar">?</button></div></div>
+ <div class="obj"><b>🎯 Objetivo</b><span>${F.obj}</span></div><div class="acao"><span class="dedo">👉</span><span id="acao"></span></div>
+ <canvas class="cena" id="cv"></canvas><div class="ctrl" id="ctrl"></div><div class="mets" id="mets"></div></div>`;
+ $('bAj').onclick=ajuda;
+ const cv=$('cv'),dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cx=cv.getContext('2d');cx.setTransform(dpr,0,0,dpr,0,0);
+ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(G&&G.tap)G.tap(x,y);});
+}
+function acao(t){const e=$('acao');if(e&&e.innerHTML!==t)e.innerHTML=t;}
+function ajuda(){const F=FASES[S.f],d=document.createElement('div');d.className='modal';
+ d.innerHTML=`<div class="card intro"><div class="ic">${F.ic}</div><h2>${F.nome}</h2><div class="obj" style="text-align:left"><b>🎯 Objetivo</b><span>${F.obj}</span></div><div class="passos">${F.passos.map(p=>`<div><b>${p[0]}</b><span>${p[1]}</span></div>`).join('')}</div><button class="btn">Entendi</button></div>`;
+ d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON')d.remove();};document.body.appendChild(d);}
+function medidor(id,rot,cls,max,alvo){const a=alvo!=null?`<span class="alvo" style="left:${alvo/max*100}%"></span>`:'';return`<div class="met ${cls}" id="${id}" data-max="${max}"><span>${rot}</span><div class="bar"><span class="fill"></span>${a}</div><span class="v"></span></div>`;}
+function poeMed(id,v){const e=$(id);if(!e)return;const m=+e.dataset.max;e.querySelector('.fill').style.width=clamp(v/m*100,0,100)+'%';e.querySelector('.v').textContent=Math.round(v);}
+function poeSaldo(v,max){const e=$('mSaldo');if(!e)return;const f=e.querySelector('.fill'),p=clamp(Math.abs(v)/max*50,0,50);if(v<0){f.style.left=(50-p)+'%';f.style.width=p+'%';f.style.background='#43a047';}else{f.style.left='50%';f.style.width=p+'%';f.style.background='#e53935';}e.querySelector('.v').textContent=(v>0?'+':'')+Math.round(v);}
+
+/* ================= FASES ================= */
+const FASES=[
+ {nome:'A sombra da vareta',ic:'01',obj:'Mover o Sol pelo céu e medir, com a régua, a sombra de uma vareta em três horários.',passos:[['1','Ouça a professora e escolha sua hipótese.'],['2','Arraste o Sol para mudar a hora.'],['3','Arraste o marcador até a ponta da sombra e anote.']],ini:()=>f1()},
+ {nome:'Camiseta preta, camiseta branca',ic:'02',obj:'Deixar duas camisetas no sol e ler no termômetro qual esquenta mais.',passos:[['1','Passe o tempo.'],['2','Toque em uma camiseta.'],['3','Arraste o marcador até o topo da coluna vermelha.']],ini:()=>f2()},
+ {nome:'O chão do parquinho',ic:'03',obj:'Medir a temperatura de cinco superfícies do parquinho ao sol do meio-dia.',passos:[['1','Arraste o termômetro para cima de cada superfície.'],['2','Espere a medida aparecer.'],['3','Toque na mais quente e na mais fresca.']],ini:()=>f3()},
+ {nome:'Cadê a sombra?',ic:'04',obj:'Mover o guarda-sol para a sombra cobrir a criança em três horários do dia.',passos:[['1','Veja onde está o Sol.'],['2','Arraste o guarda-sol.'],['3','Confira se a sombra cobre a criança.']],ini:()=>f4()},
+ {nome:'Pronto para o sol',ic:'05',obj:'Escolher o que ajuda a brincar ao ar livre com segurança em um dia de sol forte.',passos:[['1','Toque em um cartão.'],['2','Veja se ele protege do sol.'],['3','Monte o kit com seis proteções.']],ini:()=>f5()}
+];
+function telaJogo(chip,info){const F=FASES[S.f];
+ $('tela').innerHTML=`<div class="card"><div class="row top"><div><div class="eyebrow">Fase ${S.f+1} de ${FASES.length}</div><div class="titulo" id="chip">${chip}</div></div><div class="row"><span class="pill" id="info">${info||''}</span><button class="help" id="bAj" aria-label="Como jogar">?</button></div></div>
+ <div class="obj"><b>Objetivo</b><span>${F.obj}</span></div><div class="acao"><span id="acao"></span></div>
+ <div class="row" id="vBar" style="display:none;gap:6px;margin-top:10px;flex-wrap:wrap"><button class="tool" data-v="int">Tela inteira</button><button class="tool" data-v="exp">Experimento</button><button class="tool" data-v="cad">Caderno</button></div>
+ <div id="cvW" style="overflow:hidden;border-radius:10px"><canvas class="cena" id="cv"></canvas></div><div class="ctrl" id="ctrl"></div><div class="mets" id="mets"></div></div>`;
+ $('bAj').onclick=ajuda;
+ const cv=$('cv');document.querySelectorAll('#vBar button').forEach(b=>b.onclick=()=>vista(b.dataset.v));vista('exp');
+ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(G&&G.tap)G.tap(x,y);});}
+function intro(){parar();G=null;cx=null;hud();const F=FASES[S.f];$('rankBox').style.display='none';
+ $('tela').innerHTML=`<div class="card intro"><div class="ic">${F.ic}</div><div class="n">FASE ${S.f+1} DE ${FASES.length}</div><h2>${F.nome}</h2><div class="obj" style="text-align:left;max-width:460px;margin:12px auto 0"><b>Objetivo</b><span>${F.obj}</span></div>
+ <div class="passos">${F.passos.map(p=>`<div><b>${p[0]}</b><span>${p[1]}</span></div>`).join('')}</div><button class="btn" id="bGo">Começar</button></div>`;
+ $('bGo').onclick=()=>{S.fp=0;F.ini();};}
+function fimFase(pts,ok,oque,pergunta,extraHtml){
+ parar();pts=Math.max(0,Math.round(pts));S.fp=0;S.tot+=pts;S.res[S.f]={pts,ok,oque};hud();
+ $('tela').innerHTML=`<div class="card res"><div class="eyebrow">Fase ${S.f+1} · ${FASES[S.f].nome}</div><div class="big">+${pts}</div>
+ <p class="${ok?'ok':'no'}">${ok?'Meta cumprida':'Meta não cumprida'}</p>${extraHtml||''}
+ <div class="pensa"><b>Síntese</b><br>${oque}</div><div class="pensa"><b>Para discutir</b><br>${pergunta}</div>
+ <div class="row" style="justify-content:center"><button class="btn" id="bNx">${S.f<FASES.length-1?'Próxima fase':'Ver relatório'}</button></div></div>`;
+ $('bNx').onclick=()=>{S.f++;if(S.f<FASES.length)intro();else relatorio();};}
+function ptr(fn,ev){const cv=$('cv');cv.style.touchAction='none';cv.addEventListener(ev||'pointermove',e=>{const r=cv.getBoundingClientRect();fn((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,e);});}
+function opcoes(perg,ops,cb){$('ctrl').innerHTML=`<div style="width:100%"><b>${perg}</b><div style="display:grid;gap:6px;margin-top:8px">${ops.map((t,i)=>`<button class="tool" style="text-align:left" data-o="${i}">${t}</button>`).join('')}</div></div>`;
+ document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-o]').forEach(x=>x.classList.toggle('on',x===b));cb(+b.dataset.o,b);});}
+
+let VISTA='exp';
+function nitido(){const cv=$('cv');if(!cv)return;const r=cv.getBoundingClientRect().width||W;const s=Math.min(4,Math.max(1.5,r*(window.devicePixelRatio||1)/W));cv.width=Math.round(W*s);cv.height=Math.round(H*s);cx=cv.getContext('2d');cx.setTransform(s,0,0,s,0,0);}
+function vista(v){VISTA=v;const cv=$('cv'),w=$('cvW');if(!cv||!w)return;const mob=w.clientWidth<600,bar=$('vBar');if(bar)bar.style.display=mob?'flex':'none';
+ cv.style.maxWidth=mob?'':`calc(76vh*${W}/${H})`;cv.style.marginLeft=cv.style.marginRight=mob?'':'auto';if(!mob||v==='int'){cv.style.width='100%';cv.style.transform='';}else{cv.style.width=(760/480*100)+'%';cv.style.transform=v==='cad'?'translateX(-36.84%)':'';}
+ document.querySelectorAll('#vBar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));nitido();}
+window.addEventListener('resize',()=>{if($('cv'))vista(VISTA);});
+const f1x=v=>(Math.round(v*10)/10).toFixed(1).replace('.',',');
+const INK='#1f2421',MUT='#5f6b66',LINE='#dfe3e0',ACC='#0284c7',ACC2='#075985',BLUE='#2563a8';
+const ajuste=(xs,ys)=>{const n=xs.length,mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2;});const b=sxy/sxx;return{b,a:my-b*mx};};
+function eixos(c,o){const{x0,y0,w,h,xmin,xmax,ymin,ymax,xt,yt,xf,yf,titulo}=o;const X=v=>x0+(v-xmin)/(xmax-xmin)*w,Y=v=>y0+h-(v-ymin)/(ymax-ymin)*h;
+ c.fillStyle='#fff';c.fillRect(x0,y0,w,h);c.strokeStyle='#eef0ee';c.lineWidth=1;c.font='500 10.5px system-ui';c.fillStyle=MUT;
+ yt.forEach(v=>{c.beginPath();c.moveTo(x0,Y(v)+.5);c.lineTo(x0+w,Y(v)+.5);c.stroke();c.textAlign='right';c.fillText(yf?yf(v):v,x0-6,Y(v)+3.5);});
+ xt.forEach(v=>{c.textAlign='center';c.fillText(xf?xf(v):v,X(v),y0+h+14);c.fillStyle=MUT;c.fillRect(X(v)-.5,y0+h,1,4);});
+ c.strokeStyle=INK;c.lineWidth=1;c.beginPath();c.moveTo(x0,y0);c.lineTo(x0,y0+h);c.lineTo(x0+w,y0+h);c.stroke();
+ if(titulo){c.fillStyle=INK;c.font='700 11px system-ui';c.textAlign='left';c.fillText(titulo.toUpperCase(),x0,y0-10);}return{X,Y};}
+function painelR(c,y,h){c.fillStyle='#fff';c.fillRect(478,y,268,h);c.strokeStyle=LINE;c.lineWidth=1;c.strokeRect(478.5,y+.5,267,h-1);}
+function rotulo(c,x,y,t,cor){c.fillStyle=cor||MUT;c.font='700 10px system-ui';c.textAlign='left';c.fillText(t.toUpperCase(),x,y);}
+function linhaM(c,x,y,lab,val,cor){c.font='500 12.5px system-ui';c.fillStyle=INK;c.textAlign='left';c.fillText(lab,x,y);c.font='700 12.5px system-ui';c.textAlign='right';c.fillStyle=cor||INK;c.fillText(val,x+240,y);c.strokeStyle='#f0f2f0';c.lineWidth=1;c.beginPath();c.moveTo(x,y+6);c.lineTo(x+240,y+6);c.stroke();}
+function fonte(c,t){c.fillStyle=MUT;c.font='500 10px system-ui';c.textAlign='left';c.fillText(t,24,H-8);}
+
+(()=>{const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'font');Object.defineProperty(CanvasRenderingContext2D.prototype,'font',{get(){return d.get.call(this);},set(v){d.set.call(this,String(v).replace(/(\d+(?:\.\d+)?)px/,(m,n)=>(+n*FSC).toFixed(1)+'px'));},configurable:true});})();
+let FSC=1.25;
+const ptrU=fn=>ptr(fn,'pointerup');
+const AZ='#0ea5e9',AZ2='#0369a1';
+const nf=v=>Math.round(v).toLocaleString('pt-BR');
+function quebra(c,t,x,y,w,lh){lh*=FSC;const ws=t.split(' ');let l='';for(const p of ws){if(c.measureText(l+p).width>w&&l){c.fillText(l,x,y);l='';y+=lh;}l+=p+' ';}c.fillText(l,x,y);return y;}
+function botao(txt,fn,extra){$('ctrl').innerHTML=(extra||'')+`<span class="small" style="color:var(--mut)">Analise o resultado com calma.</span><button class="btn" id="bCont">${txt}</button>`;$('bCont').onclick=()=>{$('ctrl').innerHTML='';fn();};}
+const RNG=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+const MOB=()=>window.innerWidth<600;
+const TE='#92400e',TE2='#b45309',VM='#dc2626',OK='#15803d',AGUA='#bae6fd';
+function selo(c,x,y,ok,t){c.fillStyle=ok?'#dcfce7':'#fee2e2';c.beginPath();c.roundRect(x,y,240,30,6);c.fill();c.fillStyle=ok?OK:'#b91c1c';c.font='800 13px system-ui';c.textAlign='center';c.fillText(t,x+120,y+20);}
+/* ---------- professora e hipótese ---------- */
+function _prof(c){const x=704,y=262;c.fillStyle='#78350f';c.beginPath();c.arc(x,y-56,17,Math.PI,0);c.fill();c.fillRect(x-17,y-56,6,16);c.fillRect(x+11,y-56,6,16);
+ c.fillStyle='#e0ac69';c.beginPath();c.arc(x,y-52,14,0,7);c.fill();c.fillStyle='#1f2937';c.beginPath();c.arc(x-5,y-54,1.8,0,7);c.arc(x+5,y-54,1.8,0,7);c.fill();
+ c.strokeStyle='#1f2937';c.lineWidth=1.5;c.beginPath();c.arc(x,y-49,5,.3,Math.PI-.3);c.stroke();c.fillStyle=ACC;c.beginPath();c.roundRect(x-20,y-36,40,62,10);c.fill();
+ c.strokeStyle='#78350f';c.lineWidth=3;c.beginPath();c.moveTo(x-18,y-18);c.lineTo(x-58,y-52);c.stroke();c.fillStyle='#e0ac69';c.beginPath();c.arc(x-18,y-18,5,0,7);c.fill();
+ c.fillStyle=INK;c.font='800 11px system-ui';c.textAlign='center';c.fillText('Professora',x,y+44);}
+function quadro(c){c.fillStyle='#fafaf9';c.fillRect(0,0,W,H);c.strokeStyle='#e7e5e4';c.lineWidth=2;c.strokeRect(8,8,640,H-16);}
+function aula(P,depois){let i=0;vista(MOB()?'exp':'int');const vai=()=>{G.aD=P[i].d;acao(`<b style="color:var(--main)">Professora:</b> ${P[i].t}`);
+  $('ctrl').innerHTML=(i?'<button class="btn ghost" id="bAv">Voltar</button>':'')+`<button class="btn" id="bAp">${i<P.length-1?'Continuar':'Começar'}</button><span class="small" style="color:var(--mut);margin-left:6px">explicação ${i+1} de ${P.length}</span>`;
+  if(i)$('bAv').onclick=()=>{i--;vai();};$('bAp').onclick=()=>{if(i<P.length-1){i++;vai();}else{G.aD=null;$('ctrl').innerHTML='';vista('exp');depois();}};};vai();}
+function hipotese(perg,ops,depois){acao(`<b style="color:var(--main)">Sua hipótese:</b> ${perg} Escolha antes de fazer o experimento.`);$('ctrl').innerHTML=ops.map((o,k)=>`<button class="tool" data-h="${k}">${o}</button>`).join('');
+ document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{G.hip=+b.dataset.h;G.hipT=ops[G.hip];$('ctrl').innerHTML='';depois();});}
+const AU=c=>{if(!G.aD)return false;quadro(c);G.aD(c);prof(c);return true;};
+function txtQ(c,lin,x,y,tam){c.textAlign='left';lin.forEach((l,i)=>{c.fillStyle=l[0]==='*'?ACC2:INK;c.font=`${l[0]==='*'?800:500} ${tam||13}px system-ui`;c.fillText(l.replace(/^\*/,''),x,y+i*(tam||13)*1.9);});}
+function seta(c,x1,y1,x2,y2,cor){c.strokeStyle=cor||ACC2;c.fillStyle=cor||ACC2;c.lineWidth=2;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();const a=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-9*Math.cos(a-.4),y2-9*Math.sin(a-.4));c.lineTo(x2-9*Math.cos(a+.4),y2-9*Math.sin(a+.4));c.fill();}
+/* ---------- desenhos ---------- */
+function cobertura(c,tipo,x0,x1,y,ys){const r=RNG(Math.round(x0*7+y));for(let x=x0+4;x<x1-2;x+=tipo==='grama'?5:9){const yy=ys?ys(x):y;
+ if(tipo==='grama'){c.strokeStyle=r()<.5?'#16a34a':'#22c55e';c.lineWidth=1.6;c.beginPath();c.moveTo(x,yy);c.lineTo(x+(r()-.5)*4,yy-8-r()*6);c.stroke();}
+ else if(tipo==='palhada'){c.strokeStyle=r()<.5?'#ca8a04':'#a16207';c.lineWidth=2;c.beginPath();const a=(r()-.5)*.6;c.moveTo(x-5,yy-1-r()*2);c.lineTo(x+5*Math.cos(a)+3,yy-1-r()*3+5*Math.sin(a));c.stroke();}}}
+function garrafa(c,x,y,w,h,tipo){c.fillStyle='rgba(224,242,254,.5)';c.strokeStyle='#94a3b8';c.lineWidth=1.5;c.beginPath();c.roundRect(x,y,w,h,8);c.fill();c.stroke();
+ c.beginPath();c.moveTo(x+w,y+6);c.lineTo(x+w+22,y+h*.45);c.lineTo(x+w+22,y+h*.75);c.lineTo(x+w,y+h-4);c.stroke();
+ c.fillStyle='#a16207';c.fillRect(x+2,y+h*.38,w-4,h*.6);c.fillStyle='#854d0e';for(let k=0;k<12;k++)c.fillRect(x+8+k*(w-16)/12,y+h*.6+(k%3)*4,3,3);
+ if(tipo!=='nu')cobertura(c,tipo,x+2,x+w-2,y+h*.38);}
+function copo(c,x,y,vol,tur){c.fillStyle=mix('#bae6fd','#92400e',tur/5);const hh=56*Math.min(1,vol/400);c.fillRect(x+3,y+59-hh,38,hh);c.strokeStyle='#64748b';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y);c.lineTo(x+3,y+60);c.lineTo(x+41,y+60);c.lineTo(x+44,y);c.stroke();
+ c.fillStyle=MUT;c.font='600 8px system-ui';c.textAlign='left';[100,200,300,400].forEach(v=>{c.fillRect(x+40,y+59-56*v/400,4,1);});}
+function gotas(c,x0,x1,y0,y1,t){c.fillStyle='#38bdf8';for(let k=0;k<14;k++){const x=x0+((k*37)%(x1-x0)),yy=y0+((t*160+k*23)%(y1-y0));c.beginPath();c.ellipse(x,yy,1.6,4,0,0,7);c.fill();}}
+
+
+function prof(c){if(MOB()){c.save();c.beginPath();c.rect(408,0,72,43);c.clip();c.translate(446-704,25-208);_prof(c);c.restore();}else{c.save();c.translate(0,70);_prof(c);c.restore();}}
+function alca(c,x,y,dir,cor){c.save();c.shadowColor='rgba(15,23,42,.3)';c.shadowBlur=6;c.shadowOffsetY=2;c.fillStyle=cor||ACC;c.beginPath();c.arc(x,y,17,0,7);c.fill();c.restore();c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(x,y,17,0,7);c.stroke();c.fillStyle='#fff';
+ const T=(a,b,d,e,g,h)=>{c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.lineTo(g,h);c.fill();};
+ if(dir==='v'){T(x,y-12,x-6,y-3,x+6,y-3);T(x,y+12,x-6,y+3,x+6,y+3);}else{T(x-12,y,x-3,y-6,x-3,y+6);T(x+12,y,x+3,y-6,x+3,y+6);}}
+function sombra(c,x,y,w){c.fillStyle='rgba(15,23,42,.12)';c.beginPath();c.ellipse(x,y,w,w*.2,0,0,7);c.fill();}
+function chao(c,y){const g=c.createLinearGradient(0,0,0,y);g.addColorStop(0,'#eff6ff');g.addColorStop(1,'#f8fafc');c.fillStyle=g;c.fillRect(0,0,W,y);c.fillStyle='#e2e8f0';c.fillRect(0,y,W,H-y);c.fillStyle='#cbd5e1';c.fillRect(0,y,W,2);}
+function crianca(c,x,y,cam,cab,pele){sombra(c,x,y,22);c.fillStyle='#334155';c.beginPath();c.roundRect(x-11,y-36,9,36,3);c.roundRect(x+2,y-36,9,36,3);c.fill();
+ c.fillStyle=cam;c.beginPath();c.roundRect(x-16,y-80,32,50,10);c.fill();c.fillStyle=pele;c.beginPath();c.arc(x,y-96,15,0,7);c.fill();
+ c.fillStyle=cab;c.beginPath();c.arc(x,y-100,15.5,Math.PI,0);c.fill();c.fillStyle='#1f2937';c.beginPath();c.arc(x-5,y-96,1.8,0,7);c.arc(x+5,y-96,1.8,0,7);c.fill();
+ c.strokeStyle='#1f2937';c.lineWidth=1.5;c.beginPath();c.arc(x,y-92,5,.3,Math.PI-.3);c.stroke();}
+function ondas(c,x,y,a0,a1,n,al,cor){c.strokeStyle=cor||ACC;c.lineWidth=2.5;c.lineCap='round';for(let k=0;k<n;k++){c.globalAlpha=al*(1-k/(n+1));c.beginPath();c.arc(x,y,12+k*9,a0,a1);c.stroke();}c.globalAlpha=1;c.lineCap='butt';}
+const hipL=c=>{if(G.hipT){c.fillStyle=MUT;c.font='600 10px system-ui';c.textAlign='left';quebra(c,`Hipótese: ${G.hipT}`,492,H-70,236,13);}};
+
+
+function placar(){S.fp=0;G.pop=[];G._lt=0;G.extra=c=>{if(!c||G.aD)return;const dt=Math.max(0,G.t-G._lt);G._lt=G.t;const t=`fase: ${S.fp} pts`;c.font='800 12px system-ui';const tw=c.measureText(t).width;c.fillStyle='#fff';c.strokeStyle=ACC;c.lineWidth=1.5;c.beginPath();c.roundRect(468-tw-18,6,tw+18,24,12);c.fill();c.stroke();c.fillStyle=ACC2;c.textAlign='center';c.fillText(t,468-tw/2-9,23);
+  G.pop.forEach(p=>{p.t+=dt;const a=Math.max(0,1-p.t/1.4);c.globalAlpha=a;c.font='800 24px system-ui';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#fff';const s=(p.n>0?'+':'')+p.n;c.strokeText(s,p.x,p.y-p.t*36);c.fillStyle=p.n>0?'#15803d':'#dc2626';c.fillText(s,p.x,p.y-p.t*36);c.globalAlpha=1;});G.pop=G.pop.filter(p=>p.t<1.4);};}
+function pt(n,x,y){S.fp=Math.max(0,S.fp+n);hud();if(G.pop)G.pop.push({n,x:x||240,y:y||150,t:0});}
+const rg=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;};
+function fundoC(c,a,b){c.fillStyle='#fff';c.fillRect(0,0,480,H);[[60,90,270,a],[430,470,310,b],[410,50,170,b],[40,530,190,a]].forEach(([x,y,r,cor],i)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rg(cor,i<2?.24:.13));g.addColorStop(1,rg(cor,0));c.fillStyle=g;c.fillRect(0,0,480,H);});}
+function fita(c,t,cor){c.font='800 15px system-ui';const w=c.measureText(t).width;c.fillStyle='#fff';c.beginPath();c.roundRect(14,12,w+28,30,15);c.fill();c.fillStyle=rg(cor,.2);c.strokeStyle=rg(cor,.8);c.lineWidth=1.5;c.beginPath();c.roundRect(14,12,w+28,30,15);c.fill();c.stroke();c.fillStyle=INK;c.textAlign='left';c.fillText(t,28,32);}
+function cartao(c,x,y,w,h,cor,sel){c.save();c.shadowColor=rg(cor,.4);c.shadowBlur=sel?18:9;c.shadowOffsetY=4;c.fillStyle='#fff';c.beginPath();c.roundRect(x,y,w,h,14);c.fill();c.restore();const g=c.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,rg(cor,.3));g.addColorStop(1,rg(cor,.08));c.fillStyle=g;c.beginPath();c.roundRect(x,y,w,h,14);c.fill();c.strokeStyle=sel?cor:rg(cor,.65);c.lineWidth=sel?4:2;c.stroke();}
+function cad(c,cor,t){painelR(c,20,H-40);c.fillStyle=rg(cor,.18);c.fillRect(479,21,266,34);c.fillStyle=cor;c.fillRect(479,21,6,34);rotulo(c,496,42,t||'Caderno de campo',INK);}
+function selo(c,x,y,t,cor){c.font='800 12px system-ui';const w=c.measureText(t).width;c.fillStyle='#fff';c.beginPath();c.roundRect(x-w/2-10,y-15,w+20,22,11);c.fill();c.fillStyle=rg(cor,.18);c.strokeStyle=cor;c.lineWidth=1.5;c.beginPath();c.roundRect(x-w/2-10,y-15,w+20,22,11);c.fill();c.stroke();c.fillStyle=cor;c.textAlign='center';c.fillText(t,x,y);}
+function marcaL(c,x0,x1,y,txt,cor){cor=cor||ACC;c.strokeStyle=cor;c.lineWidth=3;c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke();alca(c,x0-18,y,'v',cor);c.font='800 14px system-ui';const tw=c.measureText(txt).width,p=x0-40-tw-18;c.fillStyle='#fff';c.strokeStyle=cor;c.lineWidth=2;c.beginPath();c.roundRect(p,y-14,tw+18,28,14);c.fill();c.stroke();c.fillStyle=cor;c.textAlign='left';c.fillText(txt,p+9,y+5);}
+function contagotas(c,x,y,cor){c.fillStyle='#b45309';c.beginPath();c.ellipse(x,y-34,13,17,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.85)';c.strokeStyle='#78716c';c.lineWidth=2;c.beginPath();c.moveTo(x-8,y-20);c.lineTo(x+8,y-20);c.lineTo(x+3,y+22);c.lineTo(x-3,y+22);c.closePath();c.fill();c.stroke();c.fillStyle=cor||'#d97706';c.beginPath();c.moveTo(x-6,y-6);c.lineTo(x+6,y-6);c.lineTo(x+3,y+20);c.lineTo(x-3,y+20);c.fill();}
+
+function sol(c,x,y,r){const g=c.createRadialGradient(x,y,r*.3,x,y,r*2.4);g.addColorStop(0,'rgba(253,224,71,.75)');g.addColorStop(1,'rgba(253,224,71,0)');c.fillStyle=g;c.fillRect(x-r*2.4,y-r*2.4,r*4.8,r*4.8);c.fillStyle='#facc15';c.strokeStyle='#f59e0b';c.lineWidth=3;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();}
+function ceu(c,yg){fundoC(c,'#38bdf8','#fde047');c.fillStyle='rgba(134,239,172,.55)';c.fillRect(0,yg,480,H-yg);c.fillStyle='#4ade80';c.fillRect(0,yg,480,4);}
+function termoV(c,x,y0,y1,t,tmin,tmax){const yT=v=>y1-(v-tmin)*(y1-y0)/(tmax-tmin);c.fillStyle='#fff';c.strokeStyle='#94a3b8';c.lineWidth=2;c.beginPath();c.roundRect(x-11,y0-14,22,y1-y0+26,11);c.fill();c.stroke();c.fillStyle='#dc2626';c.beginPath();c.roundRect(x-5,yT(t),10,y1-yT(t)+8,5);c.fill();c.beginPath();c.arc(x,y1+16,14,0,7);c.fill();for(let v=tmin;v<=tmax;v+=2){c.fillStyle=INK;c.fillRect(x+11,yT(v)-.75,v%10?6:12,1.5);if(v%10===0){c.font='800 11px system-ui';c.textAlign='left';c.fillText(v,x+27,yT(v)+4);}}return yT;}
+
+/* ---------- FASE 1 ---------- */
+function f1(){FSC=1.25;const YG=440,PX=10,alt=h=>15*(h<=12?h-6:18-h),Ls=h=>h===12?0:Math.round(10/Math.tan(alt(h)*Math.PI/180)),TG=[8,10,12];
+ G={t:0,h:9,vis:{},et:0,k:0,mk:5,R:{},drag:'',err:0,fim:0,aD:null,fase:'aula'};telaJogo('A sombra da vareta','explorar');placar();
+ const posS=h=>{const a=alt(h)*Math.PI/180,s=h<=12?-1:1,D=Math.min(250/Math.max(.01,Math.sin(a)),200/Math.max(.01,Math.cos(a)));return[240+s*Math.cos(a)*D,340-Math.sin(a)*D];};
+ const cena=(c,h,et,k,mk)=>{ceu(c,YG);fita(c,et?`Leve o Sol para as ${TG[Math.min(2,k)]} horas`:'Arraste o Sol pelo céu','#f59e0b');
+  const[sx,sy]=posS(h),L=Ls(h),s=h<=12?1:-1,tx_=240+s*L*PX;c.strokeStyle='rgba(245,158,11,.8)';c.lineWidth=2;c.setLineDash([6,5]);c.beginPath();c.moveTo(sx,sy);c.lineTo(h===12?240:tx_,h===12?340:YG);c.stroke();c.setLineDash([]);
+  c.fillStyle='rgba(30,41,59,.5)';if(L)c.fillRect(Math.min(240,tx_),YG-5,L*PX,10);c.fillStyle='#92400e';c.beginPath();c.roundRect(235,340,10,100,3);c.fill();c.fillStyle=MUT;c.font='700 11px system-ui';c.textAlign='center';c.fillText('vareta: 10 cm',240,330);
+  c.fillStyle='#fffbeb';c.strokeStyle='#b45309';c.lineWidth=1.5;c.beginPath();c.roundRect(54,YG+10,372,34,5);c.fill();c.stroke();for(let v=-18;v<=18;v++){const x=240+v*PX;c.fillStyle='#292524';c.fillRect(x-.75,YG+10,1.5,v%5?8:14);if(v%5===0){c.font='800 11px system-ui';c.textAlign='center';c.fillText(Math.abs(v),x,YG+38);}}
+  sol(c,sx,sy,24);alca(c,sx,sy,'h','#f59e0b');selo(c,240,70,`${h} horas`,'#b45309');if(!et)selo(c,240,96,`sombra: ${L} cm`,'#334155');if(mk!=null){const x=240+mk*PX;c.strokeStyle=ACC;c.lineWidth=3;c.beginPath();c.moveTo(x,YG-12);c.lineTo(x,YG+48);c.stroke();alca(c,x,YG+66,'h');selo(c,x,YG+104,`${mk} cm`,ACC);}};
+ const P=[{t:'De manhã cedo, sua sombra é comprida. No meio do dia, ela quase some. Por que a sombra muda de tamanho? Para descobrir, fincamos uma vareta de 10 centímetros no chão.',d:c=>cena(c,8,0,0,null)},
+  {t:'O Sol parece andar pelo céu durante o dia. De manhã ele está baixo, perto do horizonte. Perto do meio-dia ele fica bem alto. À tarde ele desce do outro lado.',d:c=>cena(c,12,0,0,null)},
+  {t:'Arraste o Sol para mudar a hora e veja a sombra da vareta. Depois vêm três medidas: você leva o Sol até a hora pedida e arrasta o marcador da régua até a ponta da sombra.',d:c=>cena(c,10,1,1,6)}];
+ const mudaH=h=>{G.h=clamp(h,8,16);if(G.et===0){G.vis[G.h]=1;if(Object.keys(G.vis).length>=4){G.et=1;G.drag='';pt(30,240,200);$('info').textContent='medida 1 de 3';acao('Você viu: Sol baixo, sombra comprida. Sol alto, sombra curta. Agora meça: leve o Sol para as 8 horas e arraste o marcador até a ponta da sombra.');ctrl();}}};
+ const ctrl=()=>{if(G.fim){$('ctrl').innerHTML='';return;}$('ctrl').innerHTML='<button class="btn ghost" id="bMn">Sol - 1 hora</button><button class="btn ghost" id="bMa">Sol + 1 hora</button>'+(G.et?'<button class="btn" id="bAn">Anotar a sombra</button>':'');$('bMn').onclick=()=>mudaH(G.h-1);$('bMa').onclick=()=>mudaH(G.h+1);
+  if($('bAn'))$('bAn').onclick=()=>{const tg=TG[G.k];if(G.h!==tg){G.err++;pt(-10,240,200);acao(`O Sol está nas ${G.h} horas. Leve o Sol para as ${tg} horas antes de medir.`);return;}if(G.mk!==Ls(tg)){G.err++;pt(-10,240,200);acao(`Confira: o marcador está em ${G.mk} cm. Arraste até a ponta da sombra.`);return;}G.R[tg]=G.mk;pt(50,240,200);G.k++;
+   if(G.k<3){$('info').textContent=`medida ${G.k+1} de 3`;acao(`Anotado: às ${tg} horas a sombra mede ${G.R[tg]} cm. Agora leve o Sol para as ${TG[G.k]} horas e meça de novo.`);ctrl();return;}pt(20,240,150);G.fim=1;$('ctrl').innerHTML='';acao(`Às 8 horas a sombra mediu 17 cm. Às 10 horas, 6 cm. Ao meio-dia, 0 cm. Sua hipótese foi: ${G.hipT}. ${G.hip===1?'Você acertou!':'O resultado foi outro, e é assim que a ciência funciona.'}`);
+   botao('Ver a explicação',()=>fimFase(S.fp,true,'A sombra aparece do lado contrário ao do Sol. Quando o Sol está baixo no céu, de manhã cedo e no fim da tarde, a luz chega bem deitada e a sombra fica comprida. Quando o Sol está alto, perto do meio-dia, a luz chega quase de cima e a sombra fica curtinha. Olhando a sombra, dá para ter uma ideia da hora, e foi assim que as pessoas inventaram o relógio de sol. As medidas deste jogo foram calculadas para um dia em que o Sol passa bem em cima da vareta ao meio-dia. Na sua cidade, a sombra do meio-dia pode não sumir de todo.','Onde fica a sua sombra de manhã, na hora de ir para a escola? E na hora do almoço?'));};};
+ const hx=x=>clamp(Math.round(8+(x-40)/400*8),8,16),mx=x=>clamp(Math.round((x-240)/PX),0,18);
+ ptr((x,y)=>{if(G.fase!=='jogo'||G.fim)return;if(y<400){G.drag='s';mudaH(hx(x));}else if(G.et){G.drag='m';G.mk=mx(x);}},'pointerdown');ptr(x=>{if(G.drag==='s')mudaH(hx(x));else if(G.drag==='m')G.mk=mx(x);});ptr(()=>{G.drag='';},'pointerup');
+ G.upd=()=>{};
+ G.desenha=c=>{if(AU(c))return;cena(c,G.h,G.et,G.k,G.et&&!G.fim?G.mk:null);cad(c,'#f59e0b');linhaM(c,492,78,'Altura da vareta','10 cm');c.font='700 11px system-ui';c.fillStyle=MUT;c.textAlign='left';c.fillText('Hora',492,112);c.textAlign='right';c.fillText('sombra',732,112);TG.forEach((h,i)=>linhaM(c,492,136+i*24,`${h} horas`,G.R[h]!=null?`${G.R[h]} cm`:'...',G.R[h]!=null?ACC2:MUT));TG.forEach((h,i)=>{if(G.R[h]==null)return;c.fillStyle='rgba(30,41,59,.55)';c.fillRect(520,222+i*26,G.R[h]*9+2,14);});hipL(c);};
+ rodar();aula(P,()=>hipotese('A que horas a sombra da vareta fica mais curta?',['De manhã bem cedo','Perto do meio-dia','No fim da tarde'],()=>{G.fase='jogo';G.vis[9]=1;ctrl();acao('Arraste o Sol pelo céu e veja o que acontece com a sombra da vareta.');}));}
+
+/* ---------- FASE 2 ---------- */
+function f2(){FSC=1.25;const CM=[{n:'Camiseta preta',cor:'#334155',T:44},{n:'Camiseta branca',cor:'#f8fafc',T:34}],XS=[130,350],T0=28,Y0=338,Y1=506;
+ G={t:0,w:0,sel:-1,mk:20,R:{},drag:false,err:0,fim:0,aD:null,fase:'aula'};telaJogo('Camiseta preta, camiseta branca','0 minutos');placar();
+ const cena=(c,w,sel,mk,R)=>{fundoC(c,'#fde047','#38bdf8');fita(c,'Duas camisetas no sol','#f59e0b');sol(c,240,86,22);c.strokeStyle='#78716c';c.lineWidth=3;c.beginPath();c.moveTo(20,128);c.lineTo(460,128);c.stroke();CM.forEach((m,i)=>{const x=XS[i],t=T0+(m.T-T0)*w/3;if(sel===i&&R[i]==null){c.strokeStyle=ACC;c.lineWidth=3;c.setLineDash([7,5]);c.beginPath();c.roundRect(x-104,122,208,424,16);c.stroke();c.setLineDash([]);}
+   c.fillStyle=m.cor;c.strokeStyle='#64748b';c.lineWidth=2.5;c.beginPath();c.moveTo(x-34,132);c.lineTo(x-84,160);c.lineTo(x-66,198);c.lineTo(x-44,188);c.lineTo(x-44,300);c.lineTo(x+44,300);c.lineTo(x+44,188);c.lineTo(x+66,198);c.lineTo(x+84,160);c.lineTo(x+34,132);c.quadraticCurveTo(x,156,x-34,132);c.closePath();c.fill();c.stroke();
+   if(w){c.strokeStyle=`rgba(239,68,68,${i?.25:.6})`;c.lineWidth=3;for(let q=0;q<3;q++){const xx=x-30+q*30,o=(G.t*26+q*14)%40;c.beginPath();c.moveTo(xx,238-o);c.bezierCurveTo(xx-8,224-o,xx+8,212-o,xx,198-o);c.stroke();}}
+   termoV(c,x-18,Y0,Y1,t,20,50);c.fillStyle=INK;c.font='800 13px system-ui';c.textAlign='center';c.fillText(m.n,x,324);if(sel===i&&R[i]==null&&mk!=null){const y=Y1-(mk-20)*(Y1-Y0)/30;c.strokeStyle=ACC;c.lineWidth=3;c.beginPath();c.moveTo(x-74,y);c.lineTo(x+4,y);c.stroke();alca(c,x-78,y,'v');selo(c,x+58,y+5,`${mk} °C`,ACC);}if(R[i]!=null)selo(c,x+58,420,`${R[i]} °C`,'#15803d');});selo(c,240,112,`${w*10} minutos no sol`,'#b45309');};
+ const P=[{t:'Num dia de sol, a cor da roupa faz diferença? Penduramos no varal duas camisetas iguais, do mesmo pano e do mesmo tamanho. A única diferença é a cor: uma é preta e a outra é branca.',d:c=>cena(c,0,-1,null,{})},
+  {t:'Dentro de cada camiseta há um termômetro. No começo, os dois marcam 28 graus. Vamos deixar as camisetas 30 minutos no sol.',d:c=>cena(c,2,-1,null,{})},
+  {t:'Passe o tempo. Depois toque em uma camiseta e arraste o marcador até o topo da coluna vermelha do termômetro, para ler a temperatura.',d:c=>cena(c,3,0,44,{})}];
+ const ctrl=()=>{if(G.fim){$('ctrl').innerHTML='';return;}if(G.w<3){$('ctrl').innerHTML='<button class="btn" id="bT">Passar 10 minutos</button>';$('bT').onclick=()=>{G.w++;pt(10,240,200);$('info').textContent=`${G.w*10} minutos`;acao(G.w<3?`${G.w*10} minutos no sol. Repare nas colunas dos termômetros.`:'30 minutos no sol. Toque em uma camiseta para ler o termômetro dela.');ctrl();};return;}
+  if(G.sel>=0&&G.R[G.sel]==null){$('ctrl').innerHTML='<button class="btn ghost" id="bMn">- 1 °C</button><button class="btn ghost" id="bMa">+ 1 °C</button><button class="btn" id="bAn">Anotar</button>';$('bMn').onclick=()=>{G.mk=Math.max(20,G.mk-1);};$('bMa').onclick=()=>{G.mk=Math.min(50,G.mk+1);};$('bAn').onclick=()=>{const m=CM[G.sel];if(G.mk!==m.T){G.err++;pt(-10,XS[G.sel],380);acao(`Confira: o marcador está em ${G.mk} °C. Arraste até o topo da coluna vermelha.`);return;}G.R[G.sel]=m.T;pt(75,XS[G.sel],380);
+    if(G.R[0]==null||G.R[1]==null){acao(`Anotado: ${m.n.toLowerCase()} com ${m.T} °C. Toque na outra camiseta.`);G.sel=-1;ctrl();return;}pt(20,240,250);G.fim=1;$('ctrl').innerHTML='';acao(`A camiseta preta chegou a 44 °C e a branca a 34 °C: 10 graus de diferença. Sua hipótese foi: ${G.hipT}. ${G.hip===0?'Você acertou!':'O resultado foi outro.'}`);
+    botao('Ver a explicação',()=>fimFase(S.fp,true,'As duas camisetas receberam a mesma luz do Sol. A cor preta guarda quase toda a luz que chega e transforma essa luz em calor. A cor branca manda de volta uma boa parte da luz, e por isso esquenta menos. Mandar a luz de volta se chama refletir. É por isso que, em lugares muito quentes, muitas casas são pintadas de branco e as pessoas preferem roupas claras. As temperaturas deste jogo são de um modelo.','Em um dia de muito sol, que cor de carro fica mais quente por dentro: claro ou escuro?'));};return;}$('ctrl').innerHTML='';};
+ G.tap=(x,y)=>{if(G.fase!=='jogo'||G.fim||G.w<3||y<130)return;const i=x<240?0:1;if(G.R[i]!=null||i===G.sel)return;G.sel=i;G.mk=20;G.novo=true;acao(`${CM[i].n}. Arraste o marcador até o topo da coluna vermelha e toque em Anotar.`);ctrl();};
+ const mv=y=>clamp(Math.round(20+(Y1-y)*30/(Y1-Y0)),20,50);
+ ptr((x,y)=>{if(G.fase!=='jogo'||G.fim||G.sel<0||G.R[G.sel]!=null)return;if(G.novo){G.novo=false;return;}if(y<320||Math.abs(x-XS[G.sel])>110)return;G.drag=true;G.mk=mv(y);},'pointerdown');ptr((x,y)=>{if(G.drag)G.mk=mv(y);});ptr(()=>{G.drag=false;},'pointerup');
+ G.upd=()=>{};
+ G.desenha=c=>{if(AU(c))return;cena(c,G.w,G.sel,G.mk,G.R);cad(c,'#f59e0b');linhaM(c,492,78,'No começo','28 °C');linhaM(c,492,102,'Tempo no sol',`${G.w*10} min`);CM.forEach((m,i)=>linhaM(c,492,136+i*24,m.n,G.R[i]!=null?`${G.R[i]} °C`:'...',G.R[i]!=null?ACC2:MUT));hipL(c);};
+ rodar();aula(P,()=>hipotese('Qual camiseta esquenta mais no sol?',['A preta','A branca','As duas iguais'],()=>{G.fase='jogo';ctrl();acao('As camisetas estão no varal, ao sol. Toque em Passar 10 minutos.');}));}
+
+/* ---------- FASE 3 ---------- */
+function f3(){FSC=1.25;const SP=[{n:'Areia',T:48,cor:'#e9c46a',x:14,y:104},{n:'Asfalto',T:56,cor:'#6b7280',x:166,y:104},{n:'Grama',T:32,cor:'#4ade80',x:318,y:104},{n:'Água',T:29,cor:'#38bdf8',x:90,y:262},{n:'Escorregador de metal',T:58,cor:'#cbd5e1',x:242,y:262}],TW=148,TH=146;
+ G={t:0,px:240,py:480,R:{},alvo:-1,tm:0,et:0,drag:false,err:0,fim:0,aD:null,fase:'aula'};telaJogo('O chão do parquinho','0 de 5 medidas');placar();
+ const cena=(c,px,py,R,et,mostra)=>{fundoC(c,'#fde047','#f97316');fita(c,et===0?'Meça as cinco superfícies':et===1?'Toque na MAIS QUENTE':'Toque na MAIS FRESCA',et?'#ef4444':'#f59e0b');sol(c,430,66,18);selo(c,300,70,'meio-dia, sol forte','#b45309');
+  SP.forEach((s,i)=>{cartao(c,s.x,s.y,TW,TH,s.cor==='#6b7280'?'#64748b':s.cor,false);c.save();c.beginPath();c.roundRect(s.x+12,s.y+12,TW-24,74,10);c.clip();c.fillStyle=s.cor;c.fillRect(s.x,s.y,TW,100);const r=RNG(i+3);if(i===0){c.fillStyle='#ca8a04';for(let q=0;q<60;q++)c.fillRect(s.x+12+r()*124,s.y+12+r()*74,3,3);}else if(i===1){c.fillStyle='#9ca3af';for(let q=0;q<40;q++)c.fillRect(s.x+12+r()*124,s.y+12+r()*74,4,2);c.fillStyle='#fde047';c.fillRect(s.x+30,s.y+46,30,5);c.fillRect(s.x+84,s.y+46,30,5);}else if(i===2){c.strokeStyle='#15803d';c.lineWidth=2;for(let q=0;q<40;q++){const xx=s.x+14+r()*120,yy=s.y+30+r()*56;c.beginPath();c.moveTo(xx,yy);c.lineTo(xx+3,yy-12);c.stroke();}}else if(i===3){c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=2.5;for(let q=0;q<4;q++){c.beginPath();for(let xx=0;xx<=124;xx+=8)c.lineTo(s.x+12+xx,s.y+24+q*17+Math.sin(xx/12+G.t*2+q)*4);c.stroke();}}else{const g=c.createLinearGradient(s.x,s.y,s.x+TW,s.y+80);g.addColorStop(0,'#f1f5f9');g.addColorStop(.5,'#94a3b8');g.addColorStop(1,'#e2e8f0');c.fillStyle=g;c.fillRect(s.x,s.y,TW,100);c.fillStyle='rgba(255,255,255,.7)';c.fillRect(s.x+30,s.y+12,12,74);}c.restore();
+   c.fillStyle=INK;c.font=`800 ${s.n.length>12?11:13}px system-ui`;c.textAlign='center';c.fillText(s.n.replace('Escorregador de metal','Metal do escorregador'),s.x+TW/2,s.y+106);if(R[i]!=null)selo(c,s.x+TW/2,s.y+132,`${R[i]} °C`,R[i]>=45?'#b91c1c':R[i]>=35?'#b45309':'#0369a1');else{c.fillStyle=MUT;c.font='700 11px system-ui';c.fillText('sem medida',s.x+TW/2,s.y+130);}});
+  if(mostra){c.save();c.translate(px,py);c.fillStyle='#fff';c.strokeStyle=ACC;c.lineWidth=3;c.shadowColor='rgba(2,132,199,.4)';c.shadowBlur=10;c.beginPath();c.roundRect(-44,-26,88,40,10);c.fill();c.stroke();c.shadowBlur=0;c.fillStyle='#94a3b8';c.fillRect(-3,14,6,24);c.fillStyle='#dc2626';c.beginPath();c.arc(0,42,7,0,7);c.fill();c.fillStyle=ACC2;c.font='800 16px system-ui';c.textAlign='center';const k=SP.findIndex(s=>px>=s.x&&px<=s.x+TW&&py+42>=s.y&&py+42<=s.y+TH);c.fillText(k>=0&&R[k]!=null?`${R[k]} °C`:k>=0?'...':'-- °C',0,0);c.restore();}};
+ const P=[{t:'Meio-dia no parquinho, sol forte. Quem já pisou descalço na areia quente sabe: algumas partes do chão queimam o pé, e outras continuam fresquinhas. Todas estão recebendo o mesmo sol.',d:c=>cena(c,240,480,{},0,true)},
+  {t:'Vamos medir cinco superfícies com um termômetro de encostar: a areia, o asfalto, a grama, a água da piscininha e o escorregador de metal.',d:c=>cena(c,88,150,{0:48},0,true)},
+  {t:'Arraste o termômetro para cima de cada superfície e espere a medida aparecer. Depois de medir as cinco, toque na mais quente e na mais fresca.',d:c=>cena(c,392,150,{0:48,2:32},0,true)}];
+ const fimJ=()=>{pt(0,240,200);G.fim=1;acao(`A mais quente foi o escorregador de metal, com 58 °C. A mais fresca foi a água, com 29 °C. Sua hipótese foi: ${G.hipT}. ${G.hip===2?'Você acertou!':'O resultado foi outro.'}`);
+  botao('Ver a explicação',()=>fimFase(S.fp,true,'O mesmo sol esquenta cada superfície de um jeito. O metal e o asfalto escuro esquentam muito e depressa: por isso o escorregador pode queimar a pele ao meio-dia. A areia também esquenta bastante. A água demora muito mais para esquentar, e a grama fica mais fresca porque as plantas soltam água pelas folhas. Por isso, em dia de sol forte, o melhor é brincar na grama e na sombra, e sempre testar o brinquedo de metal com a mão antes de usar. As temperaturas deste jogo são de um modelo.','No pátio da sua escola, onde o chão fica mais quente no recreio? Como dá para descobrir sem se queimar?'));};
+ G.tap=(x,y)=>{if(G.fase!=='jogo'||G.fim||G.et===0)return;const i=SP.findIndex(s=>x>=s.x&&x<=s.x+TW&&y>=s.y&&y<=s.y+TH);if(i<0)return;const alvo=G.et===1?4:3;if(i!==alvo){G.err++;pt(-10,SP[i].x+74,SP[i].y+60);acao(`${SP[i].n}: ${SP[i].T} °C. Compare os números de todos os cartões e procure ${G.et===1?'o maior':'o menor'}.`);return;}pt(25,SP[i].x+74,SP[i].y+60);if(G.et===1){G.et=2;acao('Isso: o escorregador de metal, com 58 °C, é a mais quente. Agora toque na superfície mais fresca.');}else fimJ();};
+ const move=(x,y)=>{G.px=clamp(x,50,430);G.py=clamp(y-50,80,500);};
+ ptr((x,y)=>{if(G.fase!=='jogo'||G.fim||G.et)return;G.drag=true;move(x,y);},'pointerdown');ptr((x,y)=>{if(G.drag)move(x,y);});ptr(()=>{G.drag=false;},'pointerup');
+ G.upd=dt=>{if(G.fase!=='jogo'||G.fim||G.et)return;const k=SP.findIndex((s,i)=>G.R[i]==null&&G.px>=s.x&&G.px<=s.x+TW&&G.py+42>=s.y&&G.py+42<=s.y+TH);if(k!==G.alvo){G.alvo=k;G.tm=0;}if(k<0)return;G.tm+=dt;if(G.tm<.45)return;G.R[k]=SP[k].T;G.alvo=-1;pt(30,SP[k].x+74,SP[k].y+50);const n=Object.keys(G.R).length;$('info').textContent=`${n} de 5 medidas`;
+  if(n<5){acao(`${SP[k].n}: ${SP[k].T} °C. Leve o termômetro para outra superfície.`);return;}G.et=1;G.drag=false;acao(`${SP[k].n}: ${SP[k].T} °C. As cinco estão medidas. Agora toque na superfície MAIS QUENTE.`);};
+ G.desenha=c=>{if(AU(c))return;cena(c,G.px,G.py,G.R,G.et,G.et===0);if(G.et===0&&!G.drag)alca(c,G.px,G.py+74,'v');cad(c,'#f97316');SP.forEach((s,i)=>linhaM(c,492,78+i*24,s.n.replace('Escorregador de metal','Metal'),G.R[i]!=null?`${G.R[i]} °C`:'...',G.R[i]!=null?ACC2:MUT));SP.forEach((s,i)=>{if(G.R[i]==null)return;c.fillStyle=rg(s.cor==='#cbd5e1'?'#64748b':s.cor,.85);c.fillRect(500+i*46,360-(G.R[i]-20)*3.4,30,(G.R[i]-20)*3.4);});hipL(c);};
+ rodar();aula(P,()=>hipotese('No sol do meio-dia, o que esquenta mais: a areia ou a água?',['Esquentam igual','A água','A areia'],()=>{G.fase='jogo';acao('Arraste o termômetro para cima de uma superfície e espere a medida aparecer.');}));}
+
+/* ---------- FASE 4 ---------- */
+function f4(){FSC=1.25;const YG=460,HC=170,HR=[9,12,15],alt=h=>15*(h<=12?h-6:18-h),desl=h=>h===12?0:(h<12?1:-1)*HC/Math.tan(alt(h)*Math.PI/180);
+ G={t:0,k:0,ux:240,drag:false,err:0,fim:0,aD:null,fase:'aula'};telaJogo('Cadê a sombra?','horário 1 de 3');placar();
+ const cena=(c,h,ux)=>{ceu(c,YG);fita(c,`São ${h} horas: cubra a criança`,'#0ea5e9');const a=alt(h)*Math.PI/180,s=h<12?-1:h>12?1:0,sx=240+s*Math.cos(a)*200,sy=YG-HC-Math.sin(a)*190,sc=ux+desl(h),cob=Math.abs(sc-240)<28;sol(c,sx,sy,24);
+  c.fillStyle='rgba(253,224,71,.16)';c.beginPath();c.moveTo(sx,sy);c.lineTo(ux-78+desl(h),YG);c.lineTo(ux+78+desl(h),YG);c.fill();c.fillStyle='rgba(30,41,59,.4)';c.beginPath();c.ellipse(sc,YG+8,80,13,0,0,7);c.fill();
+  c.strokeStyle='rgba(245,158,11,.7)';c.lineWidth=2;c.setLineDash([6,5]);[-78,78].forEach(d=>{c.beginPath();c.moveTo(ux+d,YG-HC);c.lineTo(ux+d+desl(h),YG);c.stroke();});c.setLineDash([]);
+  crianca(c,240,YG+6,cob?'#22c55e':'#f97316','#78350f','#e0ac69');if(!cob){c.fillStyle='#38bdf8';[[218,372],[262,380],[222,392]].forEach(p=>{c.beginPath();c.ellipse(p[0],p[1]+Math.sin(G.t*4)*2,3,5,0,0,7);c.fill();});}selo(c,240,YG+52,cob?'na sombra: fresquinho':'no sol: que calor!',cob?'#15803d':'#b91c1c');
+  c.strokeStyle='#78716c';c.lineWidth=6;c.beginPath();c.moveTo(ux,YG-HC);c.lineTo(ux,YG);c.stroke();c.fillStyle=rg('#ec4899',.85);c.strokeStyle='#be185d';c.lineWidth=2.5;c.beginPath();c.moveTo(ux-80,YG-HC);c.quadraticCurveTo(ux,YG-HC-70,ux+80,YG-HC);c.closePath();c.fill();c.stroke();c.fillStyle=rg('#fde047',.9);c.beginPath();c.moveTo(ux-27,YG-HC);c.quadraticCurveTo(ux,YG-HC-66,ux+27,YG-HC);c.closePath();c.fill();};
+ const P=[{t:'A sombra protege do sol forte. Mas ela não fica parada: como o Sol muda de lugar no céu, a sombra do guarda-sol também muda de lugar no chão.',d:c=>cena(c,9,240)},
+  {t:'De manhã o Sol está de um lado, e a sombra cai para o outro lado. Ao meio-dia o Sol está no alto, e a sombra fica bem embaixo do guarda-sol.',d:c=>cena(c,12,240)},
+  {t:'A criança vai ficar no mesmo lugar o dia todo. Em cada horário, arraste o guarda-sol até a sombra cobrir a criança. Depois toque em Conferir a sombra.',d:c=>cena(c,9,70)}];
+ const ctrl=()=>{$('ctrl').innerHTML=G.fim?'':'<button class="btn" id="bCf">Conferir a sombra</button>';if($('bCf'))$('bCf').onclick=()=>{const h=HR[G.k],sc=G.ux+desl(h);if(Math.abs(sc-240)>=28){G.err++;pt(-10,240,300);acao(`A sombra caiu ${sc<240?'antes':'depois'} da criança. Olhe onde está o Sol e leve o guarda-sol mais para ${sc<240?'a direita':'a esquerda'}.`);return;}pt(60,240,300);G.k++;
+   if(G.k<3){$('info').textContent=`horário ${G.k+1} de 3`;acao(`Às ${h} horas a criança ficou na sombra. O tempo passou: agora são ${HR[G.k]} horas e o Sol mudou de lugar. Arrume o guarda-sol.`);return;}pt(20,240,240);G.fim=1;G.k=2;$('ctrl').innerHTML='';acao(`Três horários, três lugares para o guarda-sol. Sua hipótese foi: ${G.hipT}. ${G.hip===0?'Você acertou!':'O resultado foi outro.'}`);
+   botao('Ver a explicação',()=>fimFase(S.fp,true,'A luz do Sol anda em linha reta. O guarda-sol barra a luz, e a sombra aparece no chão do lado contrário ao do Sol. De manhã, com o Sol baixo de um lado, a sombra cai longe, para o outro lado. Ao meio-dia, com o Sol no alto, ela fica bem embaixo do guarda-sol. À tarde ela passa para o lado contrário ao da manhã. Por isso, na praia e no quintal, as pessoas mudam o guarda-sol ou a cadeira de lugar várias vezes ao dia. A sombra das árvores faz o mesmo passeio.','Na sua escola, que lugar tem sombra de manhã e fica no sol à tarde?'));};};
+ const move=x=>{G.ux=clamp(x,50,430);};
+ ptr((x,y)=>{if(G.fase!=='jogo'||G.fim)return;G.drag=true;move(x);},'pointerdown');ptr(x=>{if(G.drag)move(x);});ptr(()=>{G.drag=false;},'pointerup');
+ G.upd=()=>{};
+ G.desenha=c=>{if(AU(c))return;cena(c,HR[Math.min(2,G.k)],G.ux);if(!G.fim)alca(c,G.ux,YG-HC-52,'h','#be185d');cad(c,'#0ea5e9');HR.forEach((h,i)=>linhaM(c,492,78+i*24,`${h} horas`,i<G.k||G.fim?'criança na sombra':'...',i<G.k||G.fim?OK:MUT));linhaM(c,492,160,'Conferidas com erro',`${G.err}`,G.err?VM:MUT);c.fillStyle=MUT;c.font='500 10px system-ui';c.textAlign='left';quebra(c,'A sombra cai sempre do lado contrário ao do Sol.',492,188,236,13);hipL(c);};
+ rodar();aula(P,()=>hipotese('Às 9 da manhã, a sombra do guarda-sol cai bem embaixo dele?',['Não, ela cai para o lado','Sim, sempre bem embaixo','De manhã não existe sombra'],()=>{G.fase='jogo';ctrl();acao('São 9 horas. Arraste o guarda-sol até a sombra cobrir a criança e toque em Conferir a sombra.');}));}
+
+/* ---------- FASE 5 ---------- */
+function f5(){FSC=1.25;const IT=[{n:'Chapéu de aba',ok:1,cor:'#f59e0b',e:'A aba faz sombra no rosto, nas orelhas e no pescoço.'},{n:'Gorro de lã',ok:0,cor:'#8b5cf6',e:'O gorro de lã é para o frio. No sol ele esquenta a cabeça e não protege o rosto.'},{n:'Camiseta clara',ok:1,cor:'#38bdf8',e:'A roupa cobre a pele, e a cor clara esquenta menos.'},{n:'Casaco escuro',ok:0,cor:'#475569',e:'Você viu na fase 2: a cor escura esquenta muito mais no sol.'},{n:'Protetor solar',ok:1,cor:'#ec4899',e:'O protetor vai na pele que fica de fora, passado por um adulto.'},{n:'Garrafa de água',ok:1,cor:'#0ea5e9',e:'No calor o corpo perde água pelo suor. É preciso beber várias vezes.'},{n:'Óculos escuros',ok:1,cor:'#14b8a6',e:'Os óculos protegem os olhos da luz forte.'},{n:'Sombra da árvore',ok:1,cor:'#22c55e',e:'Brincar na sombra é uma das melhores proteções.'}],tx=i=>12+(i%4)*116,ty=i=>338+Math.floor(i/4)*108,TW=108,TH=100;
+ G={t:0,K:{},X:{},err:0,fim:0,aD:null,fase:'aula'};telaJogo('Pronto para o sol','0 de 6 proteções');placar();
+ const ico=(c,i)=>{c.lineWidth=2;if(i===0){c.fillStyle='#fbbf24';c.strokeStyle='#b45309';c.beginPath();c.ellipse(0,6,30,8,0,0,7);c.fill();c.stroke();c.beginPath();c.arc(0,4,16,Math.PI,0);c.fill();c.stroke();}
+  else if(i===1){c.fillStyle='#8b5cf6';c.beginPath();c.arc(0,6,18,Math.PI,0);c.fill();c.fillStyle='#6d28d9';c.fillRect(-19,4,38,8);c.fillStyle='#ddd6fe';c.beginPath();c.arc(0,-14,6,0,7);c.fill();}
+  else if(i===2||i===3){c.fillStyle=i===2?'#f0f9ff':'#334155';c.strokeStyle='#64748b';c.beginPath();c.moveTo(-10,-14);c.lineTo(-26,-4);c.lineTo(-20,6);c.lineTo(-13,2);c.lineTo(-13,18);c.lineTo(13,18);c.lineTo(13,2);c.lineTo(20,6);c.lineTo(26,-4);c.lineTo(10,-14);c.quadraticCurveTo(0,-6,-10,-14);c.closePath();c.fill();c.stroke();if(i===3){c.strokeStyle='#94a3b8';c.beginPath();c.moveTo(0,-8);c.lineTo(0,18);c.stroke();}}
+  else if(i===4){c.fillStyle='#fce7f3';c.strokeStyle='#be185d';c.beginPath();c.roundRect(-10,-12,20,30,5);c.fill();c.stroke();c.fillStyle='#be185d';c.fillRect(-6,-18,12,7);c.font='800 8px system-ui';c.textAlign='center';c.fillText('FPS',0,6);}
+  else if(i===5){c.fillStyle=rg('#0ea5e9',.5);c.strokeStyle='#0369a1';c.beginPath();c.roundRect(-9,-8,18,26,5);c.fill();c.stroke();c.fillStyle='#0369a1';c.fillRect(-5,-16,10,8);}
+  else if(i===6){c.fillStyle='#1e293b';c.beginPath();c.roundRect(-22,-6,18,14,5);c.roundRect(4,-6,18,14,5);c.fill();c.strokeStyle='#1e293b';c.beginPath();c.moveTo(-4,0);c.lineTo(4,0);c.stroke();}
+  else{c.fillStyle='#92400e';c.fillRect(-4,2,8,18);c.fillStyle='#22c55e';c.beginPath();c.arc(0,-6,18,0,7);c.fill();c.fillStyle='#16a34a';c.beginPath();c.arc(-9,-2,9,0,7);c.arc(10,-10,8,0,7);c.fill();}};
+ const cena=(c,K,X)=>{fundoC(c,'#fde047','#22c55e');fita(c,'Monte o kit para brincar no sol','#f59e0b');cartao(c,22,54,436,270,'#38bdf8');sol(c,410,96,20);
+  if(K[7]){c.fillStyle='#92400e';c.fillRect(74,150,16,150);c.fillStyle='#22c55e';c.beginPath();c.arc(82,130,52,0,7);c.fill();c.fillStyle='#16a34a';c.beginPath();c.arc(56,150,30,0,7);c.arc(116,120,30,0,7);c.fill();c.fillStyle='rgba(30,41,59,.3)';c.beginPath();c.ellipse(210,302,120,14,0,0,7);c.fill();}
+  c.save();c.translate(240,304);c.scale(1.7,1.7);crianca(c,0,0,K[2]?'#f0f9ff':'#f97316','#78350f','#e0ac69');if(K[2]){c.strokeStyle='#7dd3fc';c.lineWidth=1.5;c.beginPath();c.roundRect(-16,-80,32,50,10);c.stroke();}
+  if(K[4]){c.fillStyle='#fff';[[-8,-90],[8,-90],[0,-86]].forEach(p=>{c.beginPath();c.arc(p[0],p[1],2,0,7);c.fill();});}if(K[6]){c.fillStyle='#1e293b';c.beginPath();c.roundRect(-11,-101,9,7,2);c.roundRect(2,-101,9,7,2);c.fill();c.fillRect(-2,-98,4,1.5);}
+  if(K[0]){c.fillStyle='#fbbf24';c.strokeStyle='#b45309';c.lineWidth=1.5;c.beginPath();c.ellipse(0,-107,25,6,0,0,7);c.fill();c.stroke();c.beginPath();c.arc(0,-108,13,Math.PI,0);c.fill();c.stroke();}
+  if(K[5]){c.fillStyle=rg('#0ea5e9',.6);c.strokeStyle='#0369a1';c.lineWidth=1.5;c.beginPath();c.roundRect(19,-62,9,18,3);c.fill();c.stroke();c.fillStyle='#0369a1';c.fillRect(21,-67,5,5);}c.restore();
+  selo(c,340,290,`proteções: ${Object.keys(K).length} de 6`,'#0369a1');
+  IT.forEach((m,i)=>{const x=tx(i),y=ty(i),us=K[i],er=X[i];cartao(c,x,y,TW,TH,er?'#94a3b8':m.cor,false);if(us||er){c.fillStyle=us?'rgba(220,252,231,.75)':'rgba(241,245,249,.8)';c.beginPath();c.roundRect(x,y,TW,TH,14);c.fill();}c.save();c.translate(x+TW/2,y+36);c.scale(1.25,1.25);ico(c,i);c.restore();c.fillStyle=INK;c.font='800 11px system-ui';c.textAlign='center';c.fillText(m.n.replace('Garrafa de água','Água').replace('Sombra da árvore','Sombra').replace('Óculos escuros','Óculos'),x+TW/2,y+76);c.font='800 10.5px system-ui';c.fillStyle=us?OK:er?'#b91c1c':MUT;c.fillText(us?'no kit':er?'não protege':'toque',x+TW/2,y+92);});};
+ const P=[{t:'O Sol dá luz e calor, e a vida precisa dele. Mas sol forte demais queima a pele e faz mal. Dá para brincar ao ar livre com segurança, se a gente se preparar.',d:c=>cena(c,{},{})},
+  {t:'Nas outras fases você descobriu três pistas. A sombra muda de lugar. A cor clara esquenta menos. E, perto do meio-dia, o Sol está alto e forte. Quando a sua sombra fica mais curta que você, é hora de se proteger.',d:c=>cena(c,{0:1,2:1},{})},
+  {t:'Toque nos cartões para montar o kit da criança. Seis cartões protegem do sol. Dois não ajudam: descubra quais são.',d:c=>cena(c,{0:1,2:1,7:1},{1:1})}];
+ G.tap=(x,y)=>{if(G.fase!=='jogo'||G.fim)return;const i=IT.findIndex((m,k)=>x>=tx(k)&&x<=tx(k)+TW&&y>=ty(k)&&y<=ty(k)+TH);if(i<0||G.K[i]||G.X[i])return;const m=IT[i],px=tx(i)+54,py=ty(i)+20;if(!m.ok){G.X[i]=1;G.err++;pt(-10,px,py);acao(`${m.n}: não entra no kit. ${m.e}`);return;}G.K[i]=1;pt(30,px,py);const n=Object.keys(G.K).length;$('info').textContent=`${n} de 6 proteções`;
+  if(n<6){acao(`${m.n}: entra no kit. ${m.e}`);return;}pt(20,240,200);G.fim=1;acao(`${m.n}: entra no kit. O kit está completo. Sua hipótese foi: ${G.hipT}. ${G.hip===2?'Você acertou!':'O resultado foi outro.'}`);
+  botao('Ver a explicação',()=>fimFase(S.fp,true,'Para aproveitar o sol sem se machucar, juntamos várias proteções. O chapéu de aba, os óculos e a roupa cobrem o corpo. A roupa clara e leve esquenta menos. O protetor solar cuida da pele que fica de fora. A água repõe o que o corpo perde no suor. E a sombra é a proteção mais simples de todas. O Instituto Nacional de Câncer recomenda evitar o sol entre 10 horas da manhã e 4 horas da tarde, quando ele é mais forte, procurar a sombra e usar chapéu, roupas e protetor. Brincar ao ar livre é ótimo: o melhor horário é de manhã cedo ou no fim da tarde.','Que proteções você já usa no recreio? Qual está faltando?'));};
+ G.upd=()=>{};
+ G.desenha=c=>{if(AU(c))return;cena(c,G.K,G.X);cad(c,'#f59e0b');IT.forEach((m,i)=>linhaM(c,492,78+i*24,m.n,G.K[i]?'no kit':G.X[i]?'não protege':'...',G.K[i]?OK:G.X[i]?'#b91c1c':MUT));hipL(c);};
+ rodar();aula(P,()=>hipotese('Qual roupa é melhor para brincar no sol?',['Roupa escura e grossa','Tanto faz a cor da roupa','Roupa clara e leve'],()=>{G.fase='jogo';acao('Toque em um cartão para ver se ele entra no kit da criança.');}));}
+const _fimFase=fimFase;
+fimFase=function(pts,ok,oque,perg,extra){let img='';try{const cv=$('cv');if(cv)img=`<img alt="Resultado da fase" src="${cv.toDataURL('image/png')}" style="display:block;width:100%;max-width:640px;margin:12px auto;border:1px solid var(--line);border-radius:10px">`;}catch(e){}
+ _fimFase(pts,ok,oque,perg,(extra||'')+img);const el=document.querySelector('.card.res');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};
+
+/* ================= INICIO / AVATAR ================= */
+function inicio(){parar();G=null;cx=null;$('hud').style.display='none';$('rankBox').style.display='block';
+ $('tela').innerHTML=`<div class="card"><div class="capa"><canvas id="cA" width="560" height="560"></canvas>
+ <div><h2>Seu perfil de pesquisador</h2><div class="opts">
+ <div class="l">Pele</div><div class="sw" id="sP">${PELES.map((c,i)=>`<button style="background:${c}" data-i="${i}" class="${A.pele===i?'on':''}" aria-label="pele ${i+1}"></button>`).join('')}</div>
+ <div class="l">Cabelo</div><div class="sw" id="sE">${ESTILOS.map(([k,t])=>`<button class="tx ${A.estilo===k?'on':''}" data-k="${k}">${t}</button>`).join('')}</div>
+ <div class="sw" id="sC">${CABS.map((c,i)=>`<button style="background:${c}" data-i="${i}" class="${A.cab===i?'on':''}" aria-label="cor ${i+1}"></button>`).join('')}</div>
+ <div class="l">Camiseta</div><div class="sw" id="sT">${CAMISAS.map((c,i)=>`<button style="background:${c}" data-i="${i}" class="${A.camisa===i?'on':''}" aria-label="camiseta ${i+1}"></button>`).join('')}</div>
+ <div class="l">Chapéu</div><div class="sw" id="sH">${CHAPEUS.map(([k,t])=>`<button class="tx ${A.chapeu===k?'on':''}" data-k="${k}">${t}</button>`).join('')}</div>
+ <input class="nome" id="iN" maxlength="20" placeholder="Seu nome" value="${esc(A.nome)}">
+ </div></div></div>
+ <div class="row" style="margin-top:14px"><button class="btn" id="bJ">Iniciar as 5 fases</button><button class="btn ghost" id="bG">Guia do professor</button></div>
+ <p class="small" style="margin-top:10px">Ciências e Matemática · 2º ano · BNCC EF02CI07, EF02CI08, EF02MA16</p></div>`;
+ const pinta=()=>{const c=$('cA').getContext('2d');c.clearRect(0,0,560,560);c.fillStyle='#f0f9ff';c.fillRect(0,0,560,560);c.fillStyle='#bae6fd';c.beginPath();c.arc(280,600,260,0,7);c.fill();avatar(c,280,560,6.4,A,true);};
+ pinta();
+ const liga=(id,f)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{f(b);salvaA();document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));pinta();});
+ liga('sP',b=>A.pele=+b.dataset.i);liga('sC',b=>A.cab=+b.dataset.i);liga('sT',b=>A.camisa=+b.dataset.i);liga('sE',b=>A.estilo=b.dataset.k);liga('sH',b=>A.chapeu=b.dataset.k);
+ $('iN').oninput=e=>{A.nome=e.target.value;salvaA();};
+ $('bJ').onclick=novo;$('bG').onclick=guia;
+}
+function novo(){S={f:0,tot:0,fp:0,res:[],fichas:0};salvo=false;intro();}
+function relatorio(){parar();G=null;cx=null;$('rankBox').style.display='block';const nome=A.nome.trim()||'Pesquisador';
+ $('tela').innerHTML=`<div class="card"><div class="rel"><canvas id="cR" width="240" height="240"></canvas><div><div class="small">Relatório de campo</div><h2>${esc(nome)}</h2><div class="big" style="font-size:2rem;font-weight:800;color:var(--deep)">${S.tot} pts</div></div></div>
+ <table class="tab" style="margin-top:12px"><tr><th>Fase</th><th>Pontos</th><th>Meta</th></tr>${FASES.map((F,i)=>{const r=S.res[i]||{pts:0,ok:false};return`<tr><td>${F.ic} ${F.nome}</td><td>${r.pts}</td><td>${r.ok?'✓':'✗'}</td></tr>`;}).join('')}</table>
+ <div class="pensa"><b>Para escrever no caderno:</b> explique, usando uma medida do jogo, por que a sombra muda de tamanho e como se proteger do sol forte.</div>
+ <div class="savebox noprint"><input id="pName" maxlength="20" value="${esc(nome)}"><button class="btn" id="bS">Salvar no ranking</button></div><p class="small" id="sSt"></p>
+ <div class="row noprint" style="margin-top:12px"><button class="btn ghost" id="bI">Imprimir relatório</button><button class="btn ghost" id="bN">Jogar de novo</button><button class="btn ghost" id="bV">Início</button></div></div>`;
+ const c=$('cR').getContext('2d');c.fillStyle='#f0f9ff';c.fillRect(0,0,240,240);avatar(c,120,240,3.2,A,true);
+ $('bS').onclick=()=>salvar('5 fases');$('bI').onclick=()=>window.print();$('bN').onclick=novo;$('bV').onclick=inicio;
+}
+
+/* ================= GUIA DO PROFESSOR ================= */
+function guia(){parar();$('hud').style.display='none';$('rankBox').style.display='none';
+ $('tela').innerHTML=`<div class="card guia">
+ <div class="row top noprint"><button class="btn ghost sm" id="bVt">← Voltar</button><button class="btn sm" id="bPr">Imprimir guia</button></div>
+ <h2 style="margin-top:10px">Guia do professor · Sol, Calor e Sombra</h2>
+ <p class="small">2º ano do Ensino Fundamental · Ciências e Matemática</p>
+ <h3>Como o jogo conduz a aula</h3>
+ <p>Cada fase segue a sequência de uma aula prática. Uma professora na tela apresenta o experimento em 3 passos, com desenhos. O aluno escolhe uma hipótese, faz o experimento, mede, anota no caderno de campo e compara o resultado com a própria hipótese antes da explicação. Para o 2º ano, a leitura das falas pode ser feita em voz alta pelo professor ou por um colega.</p>
+ <h3>Pontuação</h3>
+ <p>Cada fase vale até 200 pontos. O aluno ganha pontos ao explorar, a cada medida certa, a cada sombra bem posicionada e a cada proteção escolhida. Perde pontos quando anota uma medida errada, confere a sombra fora do lugar ou escolhe um item que não protege. Os ganhos e as perdas aparecem na hora, em cima do experimento. A hipótese não vale ponto: errar a hipótese não tira nada.</p>
+ <h3>Habilidades da BNCC</h3>
+ <div class="hab"><b>EF02CI07 (Ciências).</b> Descrever as posições do Sol em diversos horários do dia e associá-las ao tamanho da sombra projetada.</div>
+ <div class="hab"><b>EF02CI08 (Ciências).</b> Comparar o efeito da radiação solar (aquecimento e reflexão) em diferentes tipos de superfície (água, areia, solo, superfícies escura, clara e metálica etc.).</div>
+ <div class="hab"><b>EF02MA16 (Matemática).</b> Estimar, medir e comparar comprimentos de lados de salas (incluindo contorno) e de polígonos, utilizando unidades de medida não padronizadas e padronizadas (metro, centímetro e milímetro) e instrumentos adequados.</div>
+ <h3>Competências gerais da BNCC mobilizadas</h3>
+ <ul><li><b>2. Pensamento científico, crítico e criativo:</b> hipótese, medida e comparação.</li><li><b>8. Autoconhecimento e autocuidado:</b> proteção contra o sol forte.</li><li><b>10. Responsabilidade e cidadania:</b> sombra e árvores como cuidado coletivo no pátio e na rua.</li></ul>
+ <h3>Temas contemporâneos transversais</h3>
+ <p>Saúde e Educação Ambiental (arborização e conforto térmico).</p>
+ <h3>Como as áreas se encontram</h3>
+ <table class="tab"><tr><th>Área</th><th>Onde aparece</th></tr>
+ <tr><td>Ciências</td><td>Posição do Sol, tamanho da sombra e aquecimento das superfícies (todas as fases).</td></tr>
+ <tr><td>Matemática</td><td>Medida em centímetros com régua, leitura de horas inteiras e comparação de números (fases 1, 2 e 3).</td></tr>
+ <tr><td>Geografia</td><td>Lados do nascer e do pôr do sol no pátio da escola.</td></tr>
+ <tr><td>Educação Física</td><td>Melhor horário e lugar para brincar ao ar livre.</td></tr></table>
+ <h3>Eixo transdisciplinar</h3>
+ <p>O mesmo Sol que dá vida pode machucar, e a sombra é um bem que se divide. Pergunta para a turma: quem tem sombra no caminho de casa até a escola? O que muda num lugar quando plantam ou cortam uma árvore?</p>
+ <h3>Faça de verdade: material</h3>
+ <ul><li><b>Fase 1:</b> vareta ou lápis fincado em massinha, folha grande de papel, régua e giz. Marque a sombra a cada hora.</li>
+ <li><b>Fase 2:</b> dois pedaços de pano iguais, um preto e um branco, e dois termômetros. Na falta de termômetro, compare com a palma da mão.</li>
+ <li><b>Fase 3:</b> potes com areia, água e terra, um pedaço de metal e um termômetro. O metal quente só deve ser tocado pelo adulto.</li>
+ <li><b>Fase 4:</b> guarda-chuva, um boneco e giz para marcar a sombra no chão em três horários.</li>
+ <li><b>Fase 5:</b> chapéus, roupas e objetos reais para a turma separar o que protege do sol.</li></ul>
+ <h3>Roteiro de 50 minutos</h3>
+ <table class="tab"><tr><th>Tempo</th><th>O que fazer</th></tr>
+ <tr><td>5 min</td><td>No pátio, peça que cada um ache a própria sombra. Ela está comprida ou curta?</td></tr>
+ <tr><td>30 min</td><td>Duplas jogam; o professor lê as falas da professora da tela.</td></tr>
+ <tr><td>10 min</td><td>Discussão: quais hipóteses a turma acertou e o que surpreendeu.</td></tr>
+ <tr><td>5 min</td><td>Cada dupla desenha um lugar da escola bom para brincar ao meio-dia.</td></tr></table>
+ <h3>Fase por fase</h3>
+ <table class="tab"><tr><th>Fase</th><th>O aluno faz</th><th>Para discutir</th><th>Conceitos</th></tr>
+ <tr><td>1. A sombra da vareta</td><td>Move o Sol e mede a sombra em 3 horários</td><td>Onde fica sua sombra de manhã?</td><td>Posição do Sol, tamanho da sombra, centímetro.</td></tr>
+ <tr><td>2. Camiseta preta, camiseta branca</td><td>Lê 2 termômetros</td><td>Carro claro ou escuro esquenta mais?</td><td>Aquecimento, reflexão, cor.</td></tr>
+ <tr><td>3. O chão do parquinho</td><td>Mede 5 superfícies e compara</td><td>Onde o pátio fica mais quente?</td><td>Superfícies, areia, água, metal.</td></tr>
+ <tr><td>4. Cadê a sombra?</td><td>Posiciona o guarda-sol em 3 horários</td><td>Onde há sombra de manhã e sol à tarde?</td><td>Sombra do lado contrário ao Sol.</td></tr>
+ <tr><td>5. Pronto para o sol</td><td>Monta um kit com 6 proteções</td><td>Que proteção falta no recreio?</td><td>Proteção solar, horário.</td></tr></table>
+ <h3>Avaliação</h3>
+ <p>Use o relatório de campo impresso, o registro de hipóteses e o desenho da dupla. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
+ <h3>Sequência de 3 aulas</h3>
+ <ol><li><b>Aula 1.</b> Jogo completo e marcação da sombra da vareta no pátio, de hora em hora.</li><li><b>Aula 2.</b> Panos preto e branco ao sol e potes de areia, água e terra.</li><li><b>Aula 3.</b> Mapa das sombras do pátio em dois horários e combinado da turma para os dias de sol forte.</li></ol>
+ <h3>Cuidados na mediação</h3>
+ <p>Nunca peça que as crianças olhem diretamente para o Sol. As temperaturas das fases 2 e 3 são de um modelo do jogo; não são medidas. As sombras da fase 1 foram calculadas para um dia em que o Sol passa a pino ao meio-dia, com o Sol subindo 15 graus por hora. Na sua cidade e na data da aula os valores serão diferentes, e a sombra do meio-dia pode não desaparecer. Brinquedos de metal ao sol podem queimar: teste antes.</p>
+ <h3>De onde vêm os números</h3>
+ <p><b>Fase 1.</b> O comprimento da sombra foi calculado pela geometria: vareta de 10 cm dividida pela tangente da altura do Sol, arredondado para o centímetro. <b>Fase 5.</b> A recomendação de evitar a exposição ao sol entre 10h e 16h, procurar sombra e usar chapéu, roupas e protetor solar é do Instituto Nacional de Câncer (INCA).</p>
+ <h3>Referências</h3>
+ <ul class="ref">
+ <li>Brasil. Ministério da Educação. Base Nacional Comum Curricular. Brasília: MEC, 2018.</li>
+ <li>Instituto Nacional de Câncer (INCA). Proteja-se do sol. Material educativo. Disponível em: ninho.inca.gov.br.</li></ul>
+ </div>`;
+ $('bVt').onclick=inicio;$('bPr').onclick=()=>window.print();
+}
+
+/* ================= RANKING ================= */
+const firebaseConfig={apiKey:"AIzaSyCbXi3UCVl8oLleBzGb6DqWSxbZmZU2yDQ",authDomain:"jogos-ranking.firebaseapp.com",projectId:"jogos-ranking",storageBucket:"jogos-ranking.firebasestorage.app",messagingSenderId:"958784915420",appId:"1:958784915420:web:4212d3ad278f02d600f119"};
+const GAME_ID="sol-calor-e-sombra";let db=null,fs=null,salvo=false;
+(async()=>{try{const a=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");const f=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");db=f.getFirestore(a.initializeApp(firebaseConfig));fs=f;carregar();}catch(e){$('rankList').innerHTML='<li><span>Ranking indisponível sem internet.</span></li>';$('rankNote').textContent='O jogo funciona normalmente. O ranking volta quando houver conexão.';}})();
+async function carregar(){if(!db)return;try{const q=fs.query(fs.collection(db,'games',GAME_ID,'scores'),fs.orderBy('score','desc'),fs.limit(10));const sn=await fs.getDocs(q);const r=[];sn.forEach(d=>r.push(d.data()));$('rankNote').textContent='Maior pontuação primeiro.';$('rankList').innerHTML=r.length?r.map((x,i)=>`<li><span><span class="rp">${i+1}º</span>${esc(x.name||'?')}</span><span>${(Number(x.score)||0).toLocaleString('pt-BR')} pts · ${esc(x.level||'')}</span></li>`).join(''):'<li><span>Seja o primeiro do ranking!</span></li>';}catch(e){$('rankList').innerHTML='<li><span>Não foi possível carregar o ranking.</span></li>';}}
+async function salvar(nivel){if(salvo)return;const nome=$('pName').value.trim(),st=$('sSt');if(!nome){st.textContent='Digite seu nome primeiro.';return;}if(!db){st.textContent='Sem conexão com o ranking. O resultado não foi enviado.';return;}
+ $('bS').disabled=true;try{await fs.addDoc(fs.collection(db,'games',GAME_ID,'scores'),{name:nome.slice(0,20),score:Math.max(0,S.tot),level:nivel,ts:fs.serverTimestamp()});salvo=true;st.textContent='Salvo no Ranking Global!';carregar();}catch(e){$('bS').disabled=false;st.textContent='Erro ao salvar. Tente de novo.';}}
+window.__a={get S(){return S},get G(){return G},FASES,inicio,novo,intro,guia};
+inicio();
+</script>
+</body>
+</html>
