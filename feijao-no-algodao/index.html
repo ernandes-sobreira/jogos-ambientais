@@ -226,9 +226,10 @@ const FASES=[
 function telaJogo(chip,info){const F=FASES[S.f];
  $('tela').innerHTML=`<div class="card"><div class="row top"><div><div class="eyebrow">Fase ${S.f+1} de ${FASES.length}</div><div class="titulo" id="chip">${chip}</div></div><div class="row"><span class="pill" id="info">${info||''}</span><button class="help" id="bAj" aria-label="Como jogar">?</button></div></div>
  <div class="obj"><b>Objetivo</b><span>${F.obj}</span></div><div class="acao"><span id="acao"></span></div>
- <canvas class="cena" id="cv"></canvas><div class="ctrl" id="ctrl"></div><div class="mets" id="mets"></div></div>`;
+ <div class="row" id="vBar" style="display:none;gap:6px;margin-top:10px;flex-wrap:wrap"><button class="tool" data-v="int">Tela inteira</button><button class="tool" data-v="exp">Experimento</button><button class="tool" data-v="cad">Caderno</button></div>
+ <div id="cvW" style="overflow:hidden;border-radius:10px"><canvas class="cena" id="cv"></canvas></div><div class="ctrl" id="ctrl"></div><div class="mets" id="mets"></div></div>`;
  $('bAj').onclick=ajuda;
- const cv=$('cv'),dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cx=cv.getContext('2d');cx.setTransform(dpr,0,0,dpr,0,0);
+ const cv=$('cv');document.querySelectorAll('#vBar button').forEach(b=>b.onclick=()=>vista(b.dataset.v));vista('exp');
  cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(G&&G.tap)G.tap(x,y);});}
 function intro(){parar();G=null;cx=null;hud();const F=FASES[S.f];$('rankBox').style.display='none';
  $('tela').innerHTML=`<div class="card intro"><div class="ic">${F.ic}</div><div class="n">FASE ${S.f+1} DE ${FASES.length}</div><h2>${F.nome}</h2><div class="obj" style="text-align:left;max-width:460px;margin:12px auto 0"><b>Objetivo</b><span>${F.obj}</span></div>
@@ -244,6 +245,13 @@ function fimFase(pts,ok,oque,pergunta,extraHtml){
 function ptr(fn,ev){const cv=$('cv');cv.style.touchAction='none';cv.addEventListener(ev||'pointermove',e=>{const r=cv.getBoundingClientRect();fn((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,e);});}
 function opcoes(perg,ops,cb){$('ctrl').innerHTML=`<div style="width:100%"><b>${perg}</b><div style="display:grid;gap:6px;margin-top:8px">${ops.map((t,i)=>`<button class="tool" style="text-align:left" data-o="${i}">${t}</button>`).join('')}</div></div>`;
  document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-o]').forEach(x=>x.classList.toggle('on',x===b));cb(+b.dataset.o,b);});}
+
+let VISTA='exp';
+function nitido(){const cv=$('cv');if(!cv)return;const r=cv.getBoundingClientRect().width||W;const s=Math.min(4,Math.max(1.5,r*(window.devicePixelRatio||1)/W));cv.width=Math.round(W*s);cv.height=Math.round(H*s);cx=cv.getContext('2d');cx.setTransform(s,0,0,s,0,0);}
+function vista(v){VISTA=v;const cv=$('cv'),w=$('cvW');if(!cv||!w)return;const mob=w.clientWidth<600,bar=$('vBar');if(bar)bar.style.display=mob?'flex':'none';
+ if(!mob||v==='int'){cv.style.width='100%';cv.style.transform='';}else{cv.style.width=(760/480*100)+'%';cv.style.transform=v==='cad'?'translateX(-36.84%)':'';}
+ document.querySelectorAll('#vBar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));nitido();}
+window.addEventListener('resize',()=>{if($('cv'))vista(VISTA);});
 const f1x=v=>(Math.round(v*10)/10).toFixed(1).replace('.',',');
 const INK='#1f2421',MUT='#5f6b66',LINE='#dfe3e0',ACC='#0f766e',ACC2='#134e4a',BLUE='#2563a8';
 const ajuste=(xs,ys)=>{const n=xs.length,mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2;});const b=sxy/sxx;return{b,a:my-b*mx};};
@@ -276,9 +284,9 @@ function prof(c){const x=704,y=262;c.fillStyle='#78350f';c.beginPath();c.arc(x,y
  c.strokeStyle='#78350f';c.lineWidth=3;c.beginPath();c.moveTo(x-18,y-18);c.lineTo(x-58,y-52);c.stroke();c.fillStyle='#e0ac69';c.beginPath();c.arc(x-18,y-18,5,0,7);c.fill();
  c.fillStyle=INK;c.font='800 11px system-ui';c.textAlign='center';c.fillText('Professora',x,y+44);}
 function quadro(c){c.fillStyle='#fafaf9';c.fillRect(0,0,W,H);c.strokeStyle='#e7e5e4';c.lineWidth=2;c.strokeRect(8,8,640,H-16);}
-function aula(P,depois){let i=0;const vai=()=>{G.aD=P[i].d;acao(`<b style="color:var(--main)">Professora:</b> ${P[i].t}`);
+function aula(P,depois){let i=0;vista('int');const vai=()=>{G.aD=P[i].d;acao(`<b style="color:var(--main)">Professora:</b> ${P[i].t}`);
   $('ctrl').innerHTML=(i?'<button class="btn ghost" id="bAv">Voltar</button>':'')+`<button class="btn" id="bAp">${i<P.length-1?'Continuar':'Começar'}</button><span class="small" style="color:var(--mut);margin-left:6px">explicação ${i+1} de ${P.length}</span>`;
-  if(i)$('bAv').onclick=()=>{i--;vai();};$('bAp').onclick=()=>{if(i<P.length-1){i++;vai();}else{G.aD=null;$('ctrl').innerHTML='';depois();}};};vai();}
+  if(i)$('bAv').onclick=()=>{i--;vai();};$('bAp').onclick=()=>{if(i<P.length-1){i++;vai();}else{G.aD=null;$('ctrl').innerHTML='';vista('exp');depois();}};};vai();}
 function hipotese(perg,ops,depois){acao(`<b style="color:var(--main)">Sua hipótese:</b> ${perg} Escolha antes de fazer o experimento.`);$('ctrl').innerHTML=ops.map((o,k)=>`<button class="tool" data-h="${k}">${o}</button>`).join('');
  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{G.hip=+b.dataset.h;G.hipT=ops[G.hip];$('ctrl').innerHTML='';depois();});}
 const AU=c=>{if(!G.aD)return false;quadro(c);G.aD(c);prof(c);return true;};
@@ -306,10 +314,13 @@ function plantula(c,x,y,e,palida){const cor=palida?'#fde68a':VE;if(e>=1)feijao(c
  if(e>=2){c.strokeStyle='#f8fafc';c.lineWidth=2.4;c.beginPath();c.moveTo(x+4,y+4);c.quadraticCurveTo(x+10,y+20,x+6,y+(e>=3?42:22));c.stroke();if(e>=3){c.lineWidth=1;c.beginPath();c.moveTo(x+7,y+28);c.lineTo(x+16,y+36);c.moveTo(x+7,y+34);c.lineTo(x-2,y+40);c.stroke();}}
  if(e>=3){c.strokeStyle=cor;c.lineWidth=3;c.beginPath();c.moveTo(x,y-4);c.quadraticCurveTo(x-6,y-(e>=4?30:14),x,y-(e>=4?48:20));c.stroke();}
  if(e>=4){c.fillStyle=cor;[-1,1].forEach(s=>{c.beginPath();c.ellipse(x+s*12,y-50,11,6,s*.5,0,7);c.fill();});}}
-function regua(c,x,yb,px,max){c.fillStyle='#fef9c3';c.fillRect(x,yb-max*px-6,22,max*px+6);c.strokeStyle='#ca8a04';c.lineWidth=1;c.strokeRect(x,yb-max*px-6,22,max*px+6);
- for(let k=0;k<=max*2;k++){const y=yb-k*px/2;c.fillStyle=INK;c.fillRect(x,y,k%2?5:9,1);if(k%4===0){c.font='600 8px system-ui';c.textAlign='left';c.fillText(k/2,x+11,y+3);}}}
-function marcador(c,x0,x1,yb,px,v,ok){const y=yb-v*px;c.strokeStyle=ok?OK:'#dc2626';c.lineWidth=2;c.setLineDash([5,3]);c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke();c.setLineDash([]);
- c.fillStyle=ok?OK:'#dc2626';c.beginPath();c.moveTo(x1,y);c.lineTo(x1+10,y-7);c.lineTo(x1+10,y+7);c.fill();c.font='800 11px system-ui';c.textAlign='right';c.fillText(`${f1x(v)} cm`,x0-4,y+4);}
+function regua(c,x,yb,px,max){c.fillStyle='#fffbeb';c.strokeStyle='#b45309';c.lineWidth=1.5;c.beginPath();c.roundRect(x,yb-max*px-10,34,max*px+14,4);c.fill();c.stroke();
+ for(let k=0;k<=max*2;k++){const y=yb-k*px/2;c.fillStyle='#292524';c.fillRect(x,y-.75,k%2?7:13,1.5);if(k%4===0){c.font='800 10px system-ui';c.textAlign='left';c.fillText(k/2,x+15,y+4);}}
+ c.fillStyle='#b45309';c.font='800 9px system-ui';c.textAlign='center';c.fillText('cm',x+17,yb-max*px-14);}
+function marcador(c,x0,x1,yb,px,v,ok){const y=yb-v*px,cor=ok?'#0f766e':'#94a3b8';c.strokeStyle=cor;c.lineWidth=3;c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke();
+ const hx=x0-20;c.fillStyle=cor;c.beginPath();c.arc(hx,y,16,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(hx,y,16,0,7);c.stroke();c.fillStyle='#fff';
+ c.beginPath();c.moveTo(hx,y-11);c.lineTo(hx-6,y-3);c.lineTo(hx+6,y-3);c.fill();c.beginPath();c.moveTo(hx,y+11);c.lineTo(hx-6,y+3);c.lineTo(hx+6,y+3);c.fill();
+ const t=`${f1x(v)} cm`;c.font='800 13px system-ui';const tw=c.measureText(t).width;c.fillStyle='#fff';c.strokeStyle=cor;c.lineWidth=2;const px0=hx-20-tw-16;c.beginPath();c.roundRect(px0,y-13,tw+16,26,13);c.fill();c.stroke();c.fillStyle=cor;c.textAlign='left';c.fillText(t,px0+8,y+5);}
 function vaso(c,x,y){c.fillStyle='#c2410c';c.beginPath();c.moveTo(x-34,y);c.lineTo(x+34,y);c.lineTo(x+26,y+46);c.lineTo(x-26,y+46);c.fill();c.fillStyle='#9a3412';c.fillRect(x-38,y-6,76,10);c.fillStyle='#57270b';c.fillRect(x-32,y-4,64,6);}
 
 /* ---------- FASE 1 ---------- */
@@ -345,9 +356,9 @@ function f2(){FSC=1.25;const PX=11,YB=320,XS=[150,350];G={t:0,d:0,sel:0,mk:[3,3]
   const s=palida?.5:1.1;c.fillStyle=palida?'#fde68a':VE;[-1,1].forEach(q=>{c.beginPath();c.ellipse(x+q*12*s,top+2,12*s,6*s,q*.5,0,7);c.fill();});};
  const cena=(c,d,rule)=>{c.fillStyle='#e0f2fe';c.fillRect(30,40,200,300);c.fillStyle='#facc15';c.beginPath();c.arc(70,80,18,0,7);c.fill();c.fillStyle=INK;c.font='800 12px system-ui';c.textAlign='center';c.fillText('na janela',130,60);
   c.fillStyle='#292524';c.fillRect(250,40,200,300);c.fillStyle='#fff';c.fillText('caixa fechada',350,60);c.fillStyle='#a8a29e';c.font='600 9px system-ui';c.fillText('(tampa aberta só para medir)',350,74);
-  KS.forEach((k,i)=>{const x=XS[i];vaso(c,x,YB);planta(c,x,h(k,d),k==='esc');if(rule){regua(c,x+46,YB,PX,20);}});};
+  KS.forEach((k,i)=>{const x=XS[i];vaso(c,x,YB);planta(c,x,h(k,d),k==='esc');if(rule){regua(c,x+40,YB,PX,20);}});};
  const P=[{t:'Agora temos duas plantinhas de feijão iguais, que acabaram de nascer. Uma fica perto da janela, com luz. A outra fica dentro de uma caixa de sapato fechada, no escuro. As duas recebem a mesma água.',d:c=>cena(c,0,false)},
-  {t:'Vamos medir a altura com a régua, sempre a partir da terra até a ponta da planta. Cada risquinho grande é 1 centímetro. Você vai arrastar o marcador até a ponta e anotar no caderno.',d:c=>{cena(c,3,true);marcador(c,XS[0]-40,XS[0]+40,YB,PX,h('luz',3),true);}},
+  {t:'Vamos medir a altura com a régua, sempre a partir da terra até a ponta da planta. Cada risquinho grande é 1 centímetro. Você vai arrastar o marcador até a ponta e anotar no caderno.',d:c=>{cena(c,3,true);marcador(c,XS[0]-36,XS[0]+74,YB,PX,h('luz',3),true);}},
   {t:'Vamos medir nos dias 2, 4 e 6. Além da altura, repare na cor das folhas e na grossura do caule.',d:c=>cena(c,6,false)}];
  const faltam=()=>KS.filter(k=>G.R[k][G.d]==null);
  const ctrl=()=>{const f=faltam();if(!f.length){$('ctrl').innerHTML=G.d<6?'<button class="btn" id="bDia">Passar 2 dias</button>':'';if($('bDia'))$('bDia').onclick=()=>{G.d+=2;G.mk=[3,3];$('info').textContent=`dia ${G.d}`;acao(`Dia ${G.d}. Meça as duas plantinhas.`);ctrl();};return;}
@@ -362,7 +373,7 @@ function f2(){FSC=1.25;const PX=11,YB=320,XS=[150,350];G={t:0,d:0,sel:0,mk:[3,3]
  ptr((x,y)=>{if(G.drag)G.mk[G.sel]=clamp(Math.round((YB-y)/PX*2)/2,0,20);});ptr(()=>{G.drag=false;const b=$('bAn');if(b)b.textContent=`Anotar ${G.sel?'caixa':'janela'}`;},'pointerup');
  G.upd=()=>{};
  G.desenha=c=>{if(AU(c))return;c.fillStyle='#fafaf9';c.fillRect(0,0,W,H);cena(c,G.d,true);
-  if(G.fase==='jogo'&&!G.fim)KS.forEach((k,i)=>{if(G.R[k][G.d]==null&&G.d>0)marcador(c,XS[i]-40,XS[i]+40,YB,PX,G.mk[i],i===G.sel);});
+  if(G.fase==='jogo'&&!G.fim)KS.forEach((k,i)=>{if(i===G.sel&&G.R[k][G.d]==null&&G.d>0)marcador(c,XS[i]-36,XS[i]+74,YB,PX,G.mk[i],i===G.sel);});
   c.fillStyle=INK;c.font='800 14px system-ui';c.textAlign='left';c.fillText(`Dia ${G.d}`,36,30);
   painelR(c,20,320);rotulo(c,492,40,'Altura (cm)');c.font='700 11px system-ui';c.fillStyle=MUT;c.textAlign='left';c.fillText('Dia',492,62);c.textAlign='right';c.fillText('janela · caixa',732,62);
   [2,4,6].forEach((d,j)=>linhaM(c,492,84+j*24,`dia ${d}`,`${G.R.luz[d]!=null?f1x(G.R.luz[d]):'...'} · ${G.R.esc[d]!=null?f1x(G.R.esc[d]):'...'}`,ACC2));
@@ -404,9 +415,9 @@ function f4(){FSC=1.25;const PX=11,YB=320,X=200,ALT=18;G={t:0,h:0,mk:2,drag:fals
   const top=YB-ALT*PX;c.strokeStyle=VE;c.lineWidth=5;c.beginPath();c.moveTo(X,YB+20);c.lineTo(X,top);c.stroke();const s=sobe(h);if(s>0){c.strokeStyle='#2563eb';c.lineWidth=2.2;c.beginPath();c.moveTo(X,YB+20);c.lineTo(X,YB-s*PX);c.stroke();}
   c.fillStyle=VE;c.beginPath();c.ellipse(X-14,YB-90,14,6,-.5,0,7);c.fill();
   const t=tinta(h);for(let k=0;k<10;k++){const a=k/10*Math.PI*2;c.fillStyle=mix('#ffffff','#60a5fa',t*(k%2?.8:1));c.strokeStyle='#cbd5e1';c.lineWidth=1;c.beginPath();c.ellipse(X+Math.cos(a)*16,top-14+Math.sin(a)*12,13,8,a,0,7);c.fill();c.stroke();}
-  c.fillStyle='#fef3c7';c.beginPath();c.arc(X,top-14,6,0,7);c.fill();if(rule)regua(c,X+50,YB,PX,20);};
+  c.fillStyle='#fef3c7';c.beginPath();c.arc(X,top-14,6,0,7);c.fill();if(rule)regua(c,X+40,YB,PX,20);};
  const P=[{t:'Será que a água sobe pela planta? Vamos descobrir com uma flor branca. Cortamos o caule e colocamos a flor num copo com água e corante azul de cozinha.',d:c=>cena(c,0,false)},
-  {t:'De tempos em tempos vamos medir até onde a cor azul subiu dentro do caule. A régua começa na boca do copo, que é o zero. Você arrasta o marcador até a ponta da cor.',d:c=>{cena(c,4,true);marcador(c,X-36,X+36,YB,PX,sobe(4),true);}},
+  {t:'De tempos em tempos vamos medir até onde a cor azul subiu dentro do caule. A régua começa na boca do copo, que é o zero. Você arrasta o marcador até a ponta da cor.',d:c=>{cena(c,4,true);marcador(c,X-32,X+74,YB,PX,sobe(4),true);}},
   {t:'Vamos medir com 2, 4 e 6 horas. Depois continuamos olhando até 12 horas para ver o que acontece com as pétalas.',d:c=>cena(c,12,false)}];
  const ctrl=()=>{const h=G.h;if([2,4,6].includes(h)&&G.R[h]==null){$('ctrl').innerHTML='<button class="btn ghost" id="bMn">- 0,5 cm</button><button class="btn ghost" id="bMa">+ 0,5 cm</button><button class="btn" id="bAn">Anotar</button>';
    $('bMn').onclick=()=>{G.mk=Math.max(0,G.mk-.5);};$('bMa').onclick=()=>{G.mk=Math.min(20,G.mk+.5);};$('bAn').onclick=anota;return;}
@@ -416,7 +427,7 @@ function f4(){FSC=1.25;const PX=11,YB=320,X=200,ALT=18;G={t:0,h:0,mk:2,drag:fals
   botao('Ver a explicação',()=>fimFase(Math.max(80,200-10*G.err),true,'Dentro do caule há tubinhos finíssimos que levam a água da raiz até as folhas e as flores. A água subiu por esses tubinhos e levou o corante junto, até pintar as pétalas. Quem puxa a água para cima são as folhas e as flores: elas perdem água para o ar, como um suor, e a água de baixo sobe para ocupar o lugar. Na planta inteira, a raiz absorve a água do solo, o caule transporta, as folhas fabricam o alimento e as flores formam os frutos e as sementes. Cada parte tem um trabalho.','Se a flor ficar num lugar quente e com vento, a cor vai subir mais rápido ou mais devagar? Por quê?'));};
  ptr((x,y)=>{if(G.fase!=='jogo'||G.fim)return;G.drag=true;G.mk=clamp(Math.round((YB-y)/PX*2)/2,0,20);},'pointerdown');ptr((x,y)=>{if(G.drag)G.mk=clamp(Math.round((YB-y)/PX*2)/2,0,20);});ptr(()=>{G.drag=false;},'pointerup');
  G.upd=()=>{};
- G.desenha=c=>{if(AU(c))return;c.fillStyle='#fafaf9';c.fillRect(0,0,W,H);cena(c,G.h,true);if(G.fase==='jogo'&&[2,4,6].includes(G.h)&&G.R[G.h]==null)marcador(c,X-36,X+36,YB,PX,G.mk,true);
+ G.desenha=c=>{if(AU(c))return;c.fillStyle='#fafaf9';c.fillRect(0,0,W,H);cena(c,G.h,true);if(G.fase==='jogo'&&[2,4,6].includes(G.h)&&G.R[G.h]==null)marcador(c,X-32,X+74,YB,PX,G.mk,true);
   c.fillStyle=INK;c.font='800 14px system-ui';c.textAlign='left';c.fillText(`Hora ${G.h} de 12`,30,40);
   painelR(c,20,320);rotulo(c,492,40,'Caderno de campo');[2,4,6].forEach((h,j)=>linhaM(c,492,64+j*24,`${h} horas`,G.R[h]!=null?`${f1x(G.R[h])} cm`:'...',G.R[h]!=null?'#2563eb':MUT));
   linhaM(c,492,140,'Pétalas',tinta(G.h)>0?(tinta(G.h)>=1?'azuis':'ficando azuis'):'brancas');if(G.hipT){c.fillStyle=MUT;c.font='600 10px system-ui';c.textAlign='left';c.fillText(`Hipótese: ${G.hipT}`,492,170);}
