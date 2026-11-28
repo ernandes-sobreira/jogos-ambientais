@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mistura e Separa</title>
+<style>
+:root{--main:#0f766e;--deep:#134e4a;--soft:#f0fdfa;--line:#99f6e4;--ink:#10212b;--mut:#4d6370;--co2:#e53935;--ch4:#ef6c00;--ok:#2e7d32;--bad:#c62828}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#fff;color:var(--ink);line-height:1.45}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 40px}
+a.hub{color:var(--deep);font-weight:700;text-decoration:none;font-size:.9rem}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+h1{font-size:1.4rem;color:var(--deep);letter-spacing:-.01em}
+h2{font-size:1.2rem;color:var(--deep);margin-bottom:6px;letter-spacing:-.01em}
+h3{font-size:1rem;color:var(--deep);margin:14px 0 6px}
+.hud{display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:var(--soft);color:var(--deep);border-radius:99px;padding:5px 12px;font-weight:700;font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{border:2px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px;background:#fff}
+.btn{background:var(--main);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:1rem;font-weight:700;cursor:pointer;font-family:inherit;touch-action:manipulation}
+.btn:hover{background:var(--deep)}.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:#fff;color:var(--deep);border:2px solid var(--main)}
+.btn.sm{padding:9px 14px;font-size:.92rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.small{font-size:.86rem;color:var(--mut)}
+canvas.cena{width:100%;height:auto;display:block;border:2px solid var(--line);border-radius:16px;touch-action:none;background:#fff;margin-top:10px}
+.top{justify-content:space-between}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--main);color:#fff;border-radius:14px;padding:8px 14px;font-weight:800;font-size:1.05rem}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tool{border:2px solid var(--line);background:#fff;color:var(--deep);border-radius:12px;padding:9px 12px;font-weight:700;font-family:inherit;font-size:.92rem;cursor:pointer;touch-action:manipulation}
+.tool.on{border-color:var(--main);background:var(--soft)}
+.tool:disabled{opacity:.4}
+.mets{display:grid;gap:8px;margin-top:10px}
+.met{display:grid;grid-template-columns:92px 1fr 52px;gap:8px;align-items:center;font-weight:700;font-size:.9rem}
+.met .bar{position:relative;height:18px;background:#f1f4f5;border-radius:99px;overflow:hidden}
+.met .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .15s}
+.met .alvo{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--ink);border-radius:2px}
+.met .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+.met.co2 .fill{background:var(--co2)}.met.ch4 .fill{background:var(--ch4)}
+.saldo .bar{background:linear-gradient(90deg,#e8f5e9 50%,#ffebee 50%)}
+.saldo .zero{position:absolute;left:50%;top:-3px;bottom:-3px;width:3px;background:var(--ink)}
+.saldo .fill{border-radius:0}
+.obj{display:flex;gap:10px;align-items:flex-start;background:#fff8e1;border:2px solid #ffe082;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:.95rem}
+.obj b{color:#8d6e00;white-space:nowrap}
+.acao{display:flex;gap:10px;align-items:center;background:var(--soft);border-left:5px solid var(--main);border-radius:0 12px 12px 0;padding:9px 12px;margin-top:8px;font-weight:600;font-size:.95rem;min-height:64px}@media(max-width:640px){.acao{min-height:5.4em}}
+.acao .dedo{font-size:1.25rem;animation:pulo 1s ease-in-out infinite}
+@keyframes pulo{50%{transform:translateX(4px)}}
+.help{width:34px;height:34px;border-radius:50%;border:2px solid var(--main);background:#fff;color:var(--deep);font-weight:800;font-size:1rem;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(16,33,43,.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal .card{max-width:460px;width:100%}
+.intro{text-align:center;padding:26px 18px}
+.intro .ic{font-size:3rem;line-height:1}
+.intro .n{color:var(--mut);font-weight:700;font-size:.85rem;margin-top:8px}
+.passos{display:grid;gap:8px;margin:16px auto;max-width:420px;text-align:left}
+.passos div{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:600}
+.passos b{font-size:1.3rem;min-width:1.6em;text-align:center}
+.res{text-align:center}
+.res .big{font-size:2.6rem;font-weight:800;color:var(--deep);line-height:1.1}
+.res .ok{color:var(--ok);font-weight:800}.res .no{color:var(--bad);font-weight:800}
+.pensa{background:var(--soft);border-radius:14px;padding:12px 14px;margin:14px auto;max-width:520px;text-align:left}
+.pensa b{color:var(--deep)}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.box{border:2px dashed var(--line);border-radius:14px;padding:10px;min-height:110px;cursor:pointer}
+.box h4{font-size:.92rem;color:var(--deep);margin-bottom:6px}
+.box.alvo{border-color:var(--main);background:var(--soft)}
+.cards{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;min-height:48px}
+.ct{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 11px;font-weight:700;font-size:.9rem;cursor:pointer;box-shadow:0 2px 0 var(--line);font-family:inherit;color:var(--ink);transition:transform .5s}
+.ct.sel{border-color:var(--main);background:var(--soft);transform:translateY(-2px)}
+.ct.certo{border-color:var(--ok);background:#e8f5e9}.ct.errado{border-color:var(--bad);background:#ffebee}
+.ct.movido{animation:voa .8s ease}
+@keyframes voa{0%{transform:translateY(-30px) scale(1.1);opacity:.3}100%{transform:none;opacity:1}}
+.capa{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+.capa canvas{width:100%;height:auto;display:block;border-radius:16px;background:var(--soft)}
+.opts{display:grid;gap:8px;margin-top:6px}
+.opts .l{font-size:.8rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);cursor:pointer}
+.sw button.on{box-shadow:0 0 0 3px var(--deep)}
+.sw .tx{width:auto;height:auto;border-radius:10px;padding:6px 10px;font-weight:700;font-size:.85rem;background:#fff;color:var(--deep);font-family:inherit;border:0}
+input.nome{border:2px solid var(--line);border-radius:12px;padding:11px;font-size:1rem;font-family:inherit;width:100%}
+input[type=range]{width:100%;accent-color:var(--main)}
+.tab{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:6px}
+.tab th{text-align:left;background:var(--soft);color:var(--deep);padding:7px 6px}
+.tab td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:top}
+.guia p,.guia li{font-size:.95rem;margin-bottom:6px}
+.guia ul,.guia ol{padding-left:20px}
+.hab{border-left:5px solid var(--main);background:var(--soft);padding:10px 14px;border-radius:0 12px 12px 0;font-size:.95rem}
+.ref li{font-size:.86rem;color:var(--mut)}
+.ranking{border:3px solid var(--main);border-radius:18px;padding:0 16px 12px;overflow:hidden;margin-top:12px}
+.ranking h3{font-size:1rem;margin:0 -16px 8px;padding:10px 16px;background:var(--main);color:#fff}
+.ranking ol{list-style:none}.ranking li{display:flex;justify-content:space-between;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:.92rem}
+.ranking li:last-child{border-bottom:0}.rp{display:inline-block;min-width:2.1em;font-weight:800;color:var(--deep)}
+.savebox{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.savebox input{flex:1;min-width:160px;border:2px solid var(--line);border-radius:12px;padding:11px;font-size:1rem;font-family:inherit}
+.rel{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center}
+.rel canvas{width:120px;height:120px;border-radius:50%;background:var(--soft)}
+.mini{width:100%;max-width:420px;height:auto;display:block;margin:10px auto 0}
+@media (max-width:620px){.wrap{padding:10px 8px 30px}.card{padding:12px;border-radius:16px}.capa{grid-template-columns:1fr}.met{grid-template-columns:70px 1fr 44px;font-size:.82rem}.chip{font-size:.95rem}.rel{grid-template-columns:80px 1fr}.rel canvas{width:80px;height:80px}}
+@media print{a.hub,header .hud,.ranking,.noprint{display:none!important}.card{border:1px solid #ccc;break-inside:avoid}body{font-size:12px}}
+
+/* ===== pele profissional ===== */
+:root{--main:#0f766e;--deep:#134e4a;--soft:#f0fdfa;--line:#99f6e4;--ink:#1f2421;--mut:#5f6b66;--ok:#15803d;--bad:#b3261e}
+body{background:#f6f7f5;color:var(--ink);-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px}
+h1{font-size:1.35rem;font-weight:750;letter-spacing:-.015em;color:var(--ink)}
+h2{color:var(--ink);font-weight:750}
+h3{color:var(--deep);font-size:.95rem;text-transform:uppercase;letter-spacing:.04em}
+a.hub{color:var(--mut);font-weight:600}
+.card{border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(16,24,20,.05)}
+.pill{border-radius:4px;background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn{border-radius:6px;font-weight:650;padding:11px 20px;letter-spacing:.01em}
+.btn.ghost{border:1px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{background:var(--soft)}
+.tool{border:1px solid var(--line);border-radius:6px;font-weight:600;color:var(--ink)}
+.tool.on{border-color:var(--main);background:var(--soft);box-shadow:inset 0 0 0 1px var(--main)}
+.eyebrow{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.titulo{font-size:1.15rem;font-weight:750;color:var(--ink);letter-spacing:-.01em}
+.obj{background:#fafbfa;border:1px solid var(--line);border-left:3px solid var(--main);border-radius:6px;font-size:.92rem}
+.obj b{color:var(--deep);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding-top:2px}
+.acao{background:#fff;border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:6px;font-weight:500;font-size:.93rem}
+canvas.cena{border:1px solid var(--line);border-radius:8px;background:#fbfcfb}
+.help{border:1px solid var(--line);color:var(--ink);font-weight:700}
+.intro .ic{font-size:2.6rem;font-weight:800;color:var(--main);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.passos div{background:#fafbfa;border:1px solid var(--line);border-radius:6px;font-weight:500}
+.passos b{font-size:.85rem;color:#fff;background:var(--main);border-radius:4px;min-width:1.7em;padding:2px 0}
+.res .big{color:var(--ink)}
+.pensa{background:#fafbfa;border:1px solid var(--line);border-radius:6px}
+.pensa b{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+.hab{border-left:3px solid var(--main);border-radius:0 6px 6px 0}
+.tab th{background:#f2f5f3;color:var(--ink);font-size:.82rem}
+.ranking{border:1px solid var(--line);border-radius:10px}
+.ranking h3{background:var(--ink);text-transform:none;letter-spacing:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="hub" href="https://ernandes-sobreira.github.io/jogos-ambientais/">← Todos os jogos</a>
+<header>
+  <h1>Mistura e Separa</h1>
+  <div class="hud" id="hud" style="display:none"><span class="pill" id="hF"></span><span class="pill" id="hP"></span></div>
+</header>
+<main id="tela"></main>
+<div class="ranking" id="rankBox"><h3>Ranking Global</h3><ol id="rankList"><li><span>Carregando o ranking...</span></li></ol><p class="small" id="rankNote"></p></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const rr=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W=760,H=560;
+function hex(h){h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(a,b,t){const A=hex(a),B=hex(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`;}
+
+/* ================= AVATAR ================= */
+const PELES=['#f6d3b8','#e3b18b','#c68a5e','#94603e','#5d3b26'];
+const CABS=['#1b1b1b','#4e342e','#8d6e63','#d4a85a','#b5532f'];
+const CAMISAS=['#00838f','#2e7d32','#f9a825','#c62828','#6a1b9a','#37474f'];
+const ESTILOS=[['curto','Curto'],['cacheado','Cacheado'],['longo','Longo'],['coque','Coque'],['raspado','Raspado']];
+const CHAPEUS=[['nenhum','Sem'],['bone','Boné'],['campo','Chapéu']];
+let A={pele:2,cab:0,estilo:'cacheado',camisa:0,chapeu:'campo',nome:''};
+try{const s=JSON.parse(localStorage.getItem('bc_avatar')||'null');if(s)A=Object.assign(A,s);}catch(e){}
+function salvaA(){try{localStorage.setItem('bc_avatar',JSON.stringify(A));}catch(e){}}
+function avatar(c,x,y,s,a,prancheta){
+ c.save();c.translate(x,y);c.scale(s,s);
+ const pele=PELES[a.pele],cab=CABS[a.cab],cam=CAMISAS[a.camisa];
+ if(a.estilo==='longo'){c.fillStyle=cab;c.beginPath();c.ellipse(0,-39,12.5,15,0,0,7);c.fill();c.fillRect(-12.5,-40,25,22);}
+ if(a.estilo==='cacheado'){c.fillStyle=cab;c.beginPath();c.ellipse(0,-40,15,14.5,0,0,7);c.fill();}
+ c.fillStyle=cam;c.beginPath();c.moveTo(-16,0);c.quadraticCurveTo(-17,-21,-6,-25);c.lineTo(6,-25);c.quadraticCurveTo(17,-21,16,0);c.closePath();c.fill();
+ c.fillStyle='rgba(0,0,0,.12)';c.fillRect(-1,-24,2,24);
+ c.fillStyle=pele;c.fillRect(-3.5,-29,7,6);
+ if(prancheta){c.fillStyle='#8d6e63';c.fillRect(4,-19,13,16);c.fillStyle='#fff';c.fillRect(5.5,-17,10,12);c.strokeStyle='#90a4ae';c.lineWidth=.8;for(let i=0;i<4;i++){c.beginPath();c.moveTo(7,-14+i*2.6);c.lineTo(14,-14+i*2.6);c.stroke();}}
+ c.strokeStyle=cam;c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(-11,-20);c.lineTo(-4,-9);c.stroke();
+ c.fillStyle=pele;c.beginPath();c.arc(-3,-8,3,0,7);c.fill();
+ c.fillStyle=pele;c.beginPath();c.ellipse(0,-39,9.5,11,0,0,7);c.fill();
+ c.beginPath();c.arc(-9.4,-38,2.3,0,7);c.arc(9.4,-38,2.3,0,7);c.fill();
+ c.fillStyle=cab;
+ if(a.estilo==='curto'){c.beginPath();c.ellipse(0,-44.5,10,6.8,0,Math.PI,0);c.fill();c.fillRect(-10,-46,2.8,7);c.fillRect(7.2,-46,2.8,7);}
+ if(a.estilo==='cacheado'){for(let i=0;i<13;i++){const an=Math.PI*(.8+i*1.4/12);c.beginPath();c.arc(Math.cos(an)*12,-41+Math.sin(an)*11.5,4.2,0,7);c.fill();}}
+ if(a.estilo==='longo'){c.beginPath();c.ellipse(0,-44.5,10.6,7.2,0,Math.PI,0);c.fill();}
+ if(a.estilo==='coque'){c.beginPath();c.ellipse(0,-44.5,10,6.4,0,Math.PI,0);c.fill();c.beginPath();c.arc(0,-53,5.2,0,7);c.fill();}
+ if(a.estilo==='raspado'){c.globalAlpha=.5;c.beginPath();c.ellipse(0,-44,9.8,6.2,0,Math.PI,0);c.fill();c.globalAlpha=1;}
+ c.fillStyle='#2b2a26';c.beginPath();c.arc(-3.4,-39,1.25,0,7);c.arc(3.4,-39,1.25,0,7);c.fill();
+ c.strokeStyle='#2b2a26';c.lineWidth=1;c.beginPath();c.arc(0,-35.6,2.6,.25,Math.PI-.25);c.stroke();
+ if(a.chapeu==='bone'){c.fillStyle=cam;c.beginPath();c.ellipse(0,-46,10.6,5.8,0,Math.PI,0);c.fill();c.fillRect(-10.6,-47,21.2,2.6);c.beginPath();c.ellipse(8.5,-46.2,8,2.2,0,0,7);c.fill();}
+ if(a.chapeu==='campo'){c.fillStyle='#d7c49e';c.beginPath();c.ellipse(0,-46,16.5,3.6,0,0,7);c.fill();c.beginPath();c.ellipse(0,-48,9.2,6.4,0,Math.PI,0);c.fill();c.fillStyle='#8d6e63';c.fillRect(-9.2,-49,18.4,1.9);}
+ c.restore();
+}
+function pernas(c,x,y,s,a){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='#455a64';c.fillRect(-11,0,9,20);c.fillRect(2,0,9,20);c.fillStyle='#3e2723';c.fillRect(-12,18,11,4);c.fillRect(1,18,11,4);c.restore();}
+
+/* ================= CENA ================= */
+const CORES={main:'#0f766e',deep:'#134e4a'};
+function sr(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+function syncMol(){}function partic(){}
+function drawCena(c,G){if(G.desenha)G.desenha(c);}
+/* ================= TELA / LOOP ================= */
+let G=null,S=null,raf=0,ultimo=0,cx=null;
+function laco(ts){const dt=Math.min(.05,(ts-ultimo)/1000||0);ultimo=ts;if(G){G.t+=dt;if(G.upd)G.upd(dt);syncMol(G,dt);partic(G,dt);if(cx)drawCena(cx,G);if(G.extra)G.extra(cx);}raf=requestAnimationFrame(laco);}
+function parar(){cancelAnimationFrame(raf);raf=0;}
+function rodar(){parar();ultimo=performance.now();raf=requestAnimationFrame(laco);}
+function hud(){$('hud').style.display='flex';$('hF').textContent=`Fase ${S.f+1} de ${FASES.length}`;$('hP').textContent=`${Math.max(0,S.tot+S.fp)} pts`;}
+function telaJogo(chip,info){
+ const F=FASES[S.f];
+ $('tela').innerHTML=`<div class="card"><div class="row top"><span class="chip" id="chip">${chip}</span><div class="row"><span class="pill" id="info">${info||''}</span><button class="help" id="bAj" aria-label="Como jogar">?</button></div></div>
+ <div class="obj"><b>🎯 Objetivo</b><span>${F.obj}</span></div><div class="acao"><span class="dedo">👉</span><span id="acao"></span></div>
+ <canvas class="cena" id="cv"></canvas><div class="ctrl" id="ctrl"></div><div class="mets" id="mets"></div></div>`;
+ $('bAj').onclick=ajuda;
+ const cv=$('cv'),dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cx=cv.getContext('2d');cx.setTransform(dpr,0,0,dpr,0,0);
+ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(G&&G.tap)G.tap(x,y);});
+}
+function acao(t){const e=$('acao');if(e&&e.innerHTML!==t)e.innerHTML=t;}
+function ajuda(){const F=FASES[S.f],d=document.createElement('div');d.className='modal';
+ d.innerHTML=`<div class="card intro"><div class="ic">${F.ic}</div><h2>${F.nome}</h2><div class="obj" style="text-align:left"><b>🎯 Objetivo</b><span>${F.obj}</span></div><div class="passos">${F.passos.map(p=>`<div><b>${p[0]}</b><span>${p[1]}</span></div>`).join('')}</div><button class="btn">Entendi</button></div>`;
+ d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON')d.remove();};document.body.appendChild(d);}
+function medidor(id,rot,cls,max,alvo){const a=alvo!=null?`<span class="alvo" style="left:${alvo/max*100}%"></span>`:'';return`<div class="met ${cls}" id="${id}" data-max="${max}"><span>${rot}</span><div class="bar"><span class="fill"></span>${a}</div><span class="v"></span></div>`;}
+function poeMed(id,v){const e=$(id);if(!e)return;const m=+e.dataset.max;e.querySelector('.fill').style.width=clamp(v/m*100,0,100)+'%';e.querySelector('.v').textContent=Math.round(v);}
+function poeSaldo(v,max){const e=$('mSaldo');if(!e)return;const f=e.querySelector('.fill'),p=clamp(Math.abs(v)/max*50,0,50);if(v<0){f.style.left=(50-p)+'%';f.style.width=p+'%';f.style.background='#43a047';}else{f.style.left='50%';f.style.width=p+'%';f.style.background='#e53935';}e.querySelector('.v').textContent=(v>0?'+':'')+Math.round(v);}
+
+/* ================= FASES ================= */
+const FASES=[
+ {nome:'A bandeja bagunçada',ic:'01',obj:'Separar uma mistura de feijão, areia e ferro em pó usando a mão, o ímã e a peneira.',passos:[['1','Ouça a professora e escolha sua hipótese.'],['2','Escolha a ferramenta nos botões.'],['3','Toque nos feijões, arraste o ímã e sacuda a peneira.']],ini:()=>f1()},
+ {nome:'O filtro de garrafa',ic:'02',obj:'Montar um filtro com quatro camadas na ordem certa e limpar a água barrenta.',passos:[['1','Toque nos materiais para empilhar, de baixo para cima.'],['2','Despeje a água barrenta.'],['3','Se sair turva, desmonte e mude a ordem.']],ini:()=>f2()},
+ {nome:'Água e óleo',ic:'03',obj:'Agitar água com óleo, esperar e separar os dois com o funil de torneira.',passos:[['1','Arraste para cima e para baixo para agitar.'],['2','Espere os líquidos se separarem.'],['3','Segure o dedo na tela para abrir a torneira e solte na hora certa.']],ini:()=>f3()},
+ {nome:'O sal que voltou',ic:'04',obj:'Deixar a água salgada secar ao sol e pesar o sal que ficou no prato.',passos:[['1','Passe as horas de sol.'],['2','Toque no prato para levar à balança.'],['3','Arraste o marcador até o ponteiro e anote.']],ini:()=>f4()},
+ {nome:'Volta ou não volta',ic:'05',obj:'Aquecer seis materiais, prever se eles voltam ao que eram e conferir resfriando.',passos:[['1','Toque em um material e em Aquecer.'],['2','Diga se ele vai voltar ao que era.'],['3','Veja o que acontece quando esfria.']],ini:()=>f5()}
+];
+function telaJogo(chip,info){const F=FASES[S.f];
+ $('tela').innerHTML=`<div class="card"><div class="row top"><div><div class="eyebrow">Fase ${S.f+1} de ${FASES.length}</div><div class="titulo" id="chip">${chip}</div></div><div class="row"><span class="pill" id="info">${info||''}</span><button class="help" id="bAj" aria-label="Como jogar">?</button></div></div>
+ <div class="obj"><b>Objetivo</b><span>${F.obj}</span></div><div class="acao"><span id="acao"></span></div>
+ <div class="row" id="vBar" style="display:none;gap:6px;margin-top:10px;flex-wrap:wrap"><button class="tool" data-v="int">Tela inteira</button><button class="tool" data-v="exp">Experimento</button><button class="tool" data-v="cad">Caderno</button></div>
+ <div id="cvW" style="overflow:hidden;border-radius:10px"><canvas class="cena" id="cv"></canvas></div><div class="ctrl" id="ctrl"></div><div class="mets" id="mets"></div></div>`;
+ $('bAj').onclick=ajuda;
+ const cv=$('cv');document.querySelectorAll('#vBar button').forEach(b=>b.onclick=()=>vista(b.dataset.v));vista('exp');
+ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(G&&G.tap)G.tap(x,y);});}
+function intro(){parar();G=null;cx=null;hud();const F=FASES[S.f];$('rankBox').style.display='none';
+ $('tela').innerHTML=`<div class="card intro"><div class="ic">${F.ic}</div><div class="n">FASE ${S.f+1} DE ${FASES.length}</div><h2>${F.nome}</h2><div class="obj" style="text-align:left;max-width:460px;margin:12px auto 0"><b>Objetivo</b><span>${F.obj}</span></div>
+ <div class="passos">${F.passos.map(p=>`<div><b>${p[0]}</b><span>${p[1]}</span></div>`).join('')}</div><button class="btn" id="bGo">Começar</button></div>`;
+ $('bGo').onclick=()=>{S.fp=0;F.ini();};}
+function fimFase(pts,ok,oque,pergunta,extraHtml){
+ parar();pts=Math.max(0,Math.round(pts));S.fp=0;S.tot+=pts;S.res[S.f]={pts,ok,oque};hud();
+ $('tela').innerHTML=`<div class="card res"><div class="eyebrow">Fase ${S.f+1} · ${FASES[S.f].nome}</div><div class="big">+${pts}</div>
+ <p class="${ok?'ok':'no'}">${ok?'Meta cumprida':'Meta não cumprida'}</p>${extraHtml||''}
+ <div class="pensa"><b>Síntese</b><br>${oque}</div><div class="pensa"><b>Para discutir</b><br>${pergunta}</div>
+ <div class="row" style="justify-content:center"><button class="btn" id="bNx">${S.f<FASES.length-1?'Próxima fase':'Ver relatório'}</button></div></div>`;
+ $('bNx').onclick=()=>{S.f++;if(S.f<FASES.length)intro();else relatorio();};}
+function ptr(fn,ev){const cv=$('cv');cv.style.touchAction='none';cv.addEventListener(ev||'pointermove',e=>{const r=cv.getBoundingClientRect();fn((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,e);});}
+function opcoes(perg,ops,cb){$('ctrl').innerHTML=`<div style="width:100%"><b>${perg}</b><div style="display:grid;gap:6px;margin-top:8px">${ops.map((t,i)=>`<button class="tool" style="text-align:left" data-o="${i}">${t}</button>`).join('')}</div></div>`;
+ document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-o]').forEach(x=>x.classList.toggle('on',x===b));cb(+b.dataset.o,b);});}
+
+let VISTA='exp';
+function nitido(){const cv=$('cv');if(!cv)return;const r=cv.getBoundingClientRect().width||W;const s=Math.min(4,Math.max(1.5,r*(window.devicePixelRatio||1)/W));cv.width=Math.round(W*s);cv.height=Math.round(H*s);cx=cv.getContext('2d');cx.setTransform(s,0,0,s,0,0);}
+function vista(v){VISTA=v;const cv=$('cv'),w=$('cvW');if(!cv||!w)return;const mob=w.clientWidth<600,bar=$('vBar');if(bar)bar.style.display=mob?'flex':'none';
+ cv.style.maxWidth=mob?'':`calc(76vh*${W}/${H})`;cv.style.marginLeft=cv.style.marginRight=mob?'':'auto';if(!mob||v==='int'){cv.style.width='100%';cv.style.transform='';}else{cv.style.width=(760/480*100)+'%';cv.style.transform=v==='cad'?'translateX(-36.84%)':'';}
+ document.querySelectorAll('#vBar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));nitido();}
+window.addEventListener('resize',()=>{if($('cv'))vista(VISTA);});
+const f1x=v=>(Math.round(v*10)/10).toFixed(1).replace('.',',');
+const INK='#1f2421',MUT='#5f6b66',LINE='#dfe3e0',ACC='#0f766e',ACC2='#134e4a',BLUE='#2563a8';
+const ajuste=(xs,ys)=>{const n=xs.length,mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2;});const b=sxy/sxx;return{b,a:my-b*mx};};
+function eixos(c,o){const{x0,y0,w,h,xmin,xmax,ymin,ymax,xt,yt,xf,yf,titulo}=o;const X=v=>x0+(v-xmin)/(xmax-xmin)*w,Y=v=>y0+h-(v-ymin)/(ymax-ymin)*h;
+ c.fillStyle='#fff';c.fillRect(x0,y0,w,h);c.strokeStyle='#eef0ee';c.lineWidth=1;c.font='500 10.5px system-ui';c.fillStyle=MUT;
+ yt.forEach(v=>{c.beginPath();c.moveTo(x0,Y(v)+.5);c.lineTo(x0+w,Y(v)+.5);c.stroke();c.textAlign='right';c.fillText(yf?yf(v):v,x0-6,Y(v)+3.5);});
+ xt.forEach(v=>{c.textAlign='center';c.fillText(xf?xf(v):v,X(v),y0+h+14);c.fillStyle=MUT;c.fillRect(X(v)-.5,y0+h,1,4);});
+ c.strokeStyle=INK;c.lineWidth=1;c.beginPath();c.moveTo(x0,y0);c.lineTo(x0,y0+h);c.lineTo(x0+w,y0+h);c.stroke();
+ if(titulo){c.fillStyle=INK;c.font='700 11px system-ui';c.textAlign='left';c.fillText(titulo.toUpperCase(),x0,y0-10);}return{X,Y};}
+function painelR(c,y,h){c.fillStyle='#fff';c.fillRect(478,y,268,h);c.strokeStyle=LINE;c.lineWidth=1;c.strokeRect(478.5,y+.5,267,h-1);}
+function rotulo(c,x,y,t,cor){c.fillStyle=cor||MUT;c.font='700 10px system-ui';c.textAlign='left';c.fillText(t.toUpperCase(),x,y);}
+function linhaM(c,x,y,lab,val,cor){c.font='500 12.5px system-ui';c.fillStyle=INK;c.textAlign='left';c.fillText(lab,x,y);c.font='700 12.5px system-ui';c.textAlign='right';c.fillStyle=cor||INK;c.fillText(val,x+240,y);c.strokeStyle='#f0f2f0';c.lineWidth=1;c.beginPath();c.moveTo(x,y+6);c.lineTo(x+240,y+6);c.stroke();}
+function fonte(c,t){c.fillStyle=MUT;c.font='500 10px system-ui';c.textAlign='left';c.fillText(t,24,H-8);}
+
+(()=>{const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'font');Object.defineProperty(CanvasRenderingContext2D.prototype,'font',{get(){return d.get.call(this);},set(v){d.set.call(this,String(v).replace(/(\d+(?:\.\d+)?)px/,(m,n)=>(+n*FSC).toFixed(1)+'px'));},configurable:true});})();
+let FSC=1.25;
+const ptrU=fn=>ptr(fn,'pointerup');
+const AZ='#0ea5e9',AZ2='#0369a1';
+const nf=v=>Math.round(v).toLocaleString('pt-BR');
+function quebra(c,t,x,y,w,lh){lh*=FSC;const ws=t.split(' ');let l='';for(const p of ws){if(c.measureText(l+p).width>w&&l){c.fillText(l,x,y);l='';y+=lh;}l+=p+' ';}c.fillText(l,x,y);return y;}
+function botao(txt,fn,extra){$('ctrl').innerHTML=(extra||'')+`<span class="small" style="color:var(--mut)">Analise o resultado com calma.</span><button class="btn" id="bCont">${txt}</button>`;$('bCont').onclick=()=>{$('ctrl').innerHTML='';fn();};}
+const RNG=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+const MOB=()=>window.innerWidth<600;
+const TE='#92400e',TE2='#b45309',VM='#dc2626',OK='#15803d',AGUA='#bae6fd';
+function selo(c,x,y,ok,t){c.fillStyle=ok?'#dcfce7':'#fee2e2';c.beginPath();c.roundRect(x,y,240,30,6);c.fill();c.fillStyle=ok?OK:'#b91c1c';c.font='800 13px system-ui';c.textAlign='center';c.fillText(t,x+120,y+20);}
+/* ---------- professora e hipótese ---------- */
+function _prof(c){const x=704,y=262;c.fillStyle='#78350f';c.beginPath();c.arc(x,y-56,17,Math.PI,0);c.fill();c.fillRect(x-17,y-56,6,16);c.fillRect(x+11,y-56,6,16);
+ c.fillStyle='#e0ac69';c.beginPath();c.arc(x,y-52,14,0,7);c.fill();c.fillStyle='#1f2937';c.beginPath();c.arc(x-5,y-54,1.8,0,7);c.arc(x+5,y-54,1.8,0,7);c.fill();
+ c.strokeStyle='#1f2937';c.lineWidth=1.5;c.beginPath();c.arc(x,y-49,5,.3,Math.PI-.3);c.stroke();c.fillStyle=ACC;c.beginPath();c.roundRect(x-20,y-36,40,62,10);c.fill();
+ c.strokeStyle='#78350f';c.lineWidth=3;c.beginPath();c.moveTo(x-18,y-18);c.lineTo(x-58,y-52);c.stroke();c.fillStyle='#e0ac69';c.beginPath();c.arc(x-18,y-18,5,0,7);c.fill();
+ c.fillStyle=INK;c.font='800 11px system-ui';c.textAlign='center';c.fillText('Professora',x,y+44);}
+function quadro(c){c.fillStyle='#fafaf9';c.fillRect(0,0,W,H);c.strokeStyle='#e7e5e4';c.lineWidth=2;c.strokeRect(8,8,640,H-16);}
+function aula(P,depois){let i=0;vista(MOB()?'exp':'int');const vai=()=>{G.aD=P[i].d;acao(`<b style="color:var(--main)">Professora:</b> ${P[i].t}`);
+  $('ctrl').innerHTML=(i?'<button class="btn ghost" id="bAv">Voltar</button>':'')+`<button class="btn" id="bAp">${i<P.length-1?'Continuar':'Começar'}</button><span class="small" style="color:var(--mut);margin-left:6px">explicação ${i+1} de ${P.length}</span>`;
+  if(i)$('bAv').onclick=()=>{i--;vai();};$('bAp').onclick=()=>{if(i<P.length-1){i++;vai();}else{G.aD=null;$('ctrl').innerHTML='';vista('exp');depois();}};};vai();}
+function hipotese(perg,ops,depois){acao(`<b style="color:var(--main)">Sua hipótese:</b> ${perg} Escolha antes de fazer o experimento.`);$('ctrl').innerHTML=ops.map((o,k)=>`<button class="tool" data-h="${k}">${o}</button>`).join('');
+ document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{G.hip=+b.dataset.h;G.hipT=ops[G.hip];$('ctrl').innerHTML='';depois();});}
+const AU=c=>{if(!G.aD)return false;quadro(c);G.aD(c);prof(c);return true;};
+function txtQ(c,lin,x,y,tam){c.textAlign='left';lin.forEach((l,i)=>{c.fillStyle=l[0]==='*'?ACC2:INK;c.font=`${l[0]==='*'?800:500} ${tam||13}px system-ui`;c.fillText(l.replace(/^\*/,''),x,y+i*(tam||13)*1.9);});}
+function seta(c,x1,y1,x2,y2,cor){c.strokeStyle=cor||ACC2;c.fillStyle=cor||ACC2;c.lineWidth=2;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();const a=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-9*Math.cos(a-.4),y2-9*Math.sin(a-.4));c.lineTo(x2-9*Math.cos(a+.4),y2-9*Math.sin(a+.4));c.fill();}
+/* ---------- desenhos ---------- */
+function cobertura(c,tipo,x0,x1,y,ys){const r=RNG(Math.round(x0*7+y));for(let x=x0+4;x<x1-2;x+=tipo==='grama'?5:9){const yy=ys?ys(x):y;
+ if(tipo==='grama'){c.strokeStyle=r()<.5?'#16a34a':'#22c55e';c.lineWidth=1.6;c.beginPath();c.moveTo(x,yy);c.lineTo(x+(r()-.5)*4,yy-8-r()*6);c.stroke();}
+ else if(tipo==='palhada'){c.strokeStyle=r()<.5?'#ca8a04':'#a16207';c.lineWidth=2;c.beginPath();const a=(r()-.5)*.6;c.moveTo(x-5,yy-1-r()*2);c.lineTo(x+5*Math.cos(a)+3,yy-1-r()*3+5*Math.sin(a));c.stroke();}}}
+function garrafa(c,x,y,w,h,tipo){c.fillStyle='rgba(224,242,254,.5)';c.strokeStyle='#94a3b8';c.lineWidth=1.5;c.beginPath();c.roundRect(x,y,w,h,8);c.fill();c.stroke();
+ c.beginPath();c.moveTo(x+w,y+6);c.lineTo(x+w+22,y+h*.45);c.lineTo(x+w+22,y+h*.75);c.lineTo(x+w,y+h-4);c.stroke();
+ c.fillStyle='#a16207';c.fillRect(x+2,y+h*.38,w-4,h*.6);c.fillStyle='#854d0e';for(let k=0;k<12;k++)c.fillRect(x+8+k*(w-16)/12,y+h*.6+(k%3)*4,3,3);
+ if(tipo!=='nu')cobertura(c,tipo,x+2,x+w-2,y+h*.38);}
+function copo(c,x,y,vol,tur){c.fillStyle=mix('#bae6fd','#92400e',tur/5);const hh=56*Math.min(1,vol/400);c.fillRect(x+3,y+59-hh,38,hh);c.strokeStyle='#64748b';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y);c.lineTo(x+3,y+60);c.lineTo(x+41,y+60);c.lineTo(x+44,y);c.stroke();
+ c.fillStyle=MUT;c.font='600 8px system-ui';c.textAlign='left';[100,200,300,400].forEach(v=>{c.fillRect(x+40,y+59-56*v/400,4,1);});}
+function gotas(c,x0,x1,y0,y1,t){c.fillStyle='#38bdf8';for(let k=0;k<14;k++){const x=x0+((k*37)%(x1-x0)),yy=y0+((t*160+k*23)%(y1-y0));c.beginPath();c.ellipse(x,yy,1.6,4,0,0,7);c.fill();}}
+
+
+function prof(c){if(MOB()){c.save();c.beginPath();c.rect(408,0,72,43);c.clip();c.translate(446-704,25-208);_prof(c);c.restore();}else{c.save();c.translate(0,70);_prof(c);c.restore();}}
+function alca(c,x,y,dir,cor){c.save();c.shadowColor='rgba(15,23,42,.3)';c.shadowBlur=6;c.shadowOffsetY=2;c.fillStyle=cor||ACC;c.beginPath();c.arc(x,y,17,0,7);c.fill();c.restore();c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(x,y,17,0,7);c.stroke();c.fillStyle='#fff';
+ const T=(a,b,d,e,g,h)=>{c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.lineTo(g,h);c.fill();};
+ if(dir==='v'){T(x,y-12,x-6,y-3,x+6,y-3);T(x,y+12,x-6,y+3,x+6,y+3);}else{T(x-12,y,x-3,y-6,x-3,y+6);T(x+12,y,x+3,y-6,x+3,y+6);}}
+function sombra(c,x,y,w){c.fillStyle='rgba(15,23,42,.12)';c.beginPath();c.ellipse(x,y,w,w*.2,0,0,7);c.fill();}
+function chao(c,y){const g=c.createLinearGradient(0,0,0,y);g.addColorStop(0,'#eff6ff');g.addColorStop(1,'#f8fafc');c.fillStyle=g;c.fillRect(0,0,W,y);c.fillStyle='#e2e8f0';c.fillRect(0,y,W,H-y);c.fillStyle='#cbd5e1';c.fillRect(0,y,W,2);}
+function crianca(c,x,y,cam,cab,pele){sombra(c,x,y,22);c.fillStyle='#334155';c.beginPath();c.roundRect(x-11,y-36,9,36,3);c.roundRect(x+2,y-36,9,36,3);c.fill();
+ c.fillStyle=cam;c.beginPath();c.roundRect(x-16,y-80,32,50,10);c.fill();c.fillStyle=pele;c.beginPath();c.arc(x,y-96,15,0,7);c.fill();
+ c.fillStyle=cab;c.beginPath();c.arc(x,y-100,15.5,Math.PI,0);c.fill();c.fillStyle='#1f2937';c.beginPath();c.arc(x-5,y-96,1.8,0,7);c.arc(x+5,y-96,1.8,0,7);c.fill();
+ c.strokeStyle='#1f2937';c.lineWidth=1.5;c.beginPath();c.arc(x,y-92,5,.3,Math.PI-.3);c.stroke();}
+function ondas(c,x,y,a0,a1,n,al,cor){c.strokeStyle=cor||ACC;c.lineWidth=2.5;c.lineCap='round';for(let k=0;k<n;k++){c.globalAlpha=al*(1-k/(n+1));c.beginPath();c.arc(x,y,12+k*9,a0,a1);c.stroke();}c.globalAlpha=1;c.lineCap='butt';}
+const hipL=c=>{if(G.hipT){c.fillStyle=MUT;c.font='600 10px system-ui';c.textAlign='left';quebra(c,`Hipótese: ${G.hipT}`,492,H-70,236,13);}};
+
+
+function placar(){S.fp=0;G.pop=[];G._lt=0;G.extra=c=>{if(!c||G.aD)return;const dt=Math.max(0,G.t-G._lt);G._lt=G.t;const t=`fase: ${S.fp} pts`;c.font='800 12px system-ui';const tw=c.measureText(t).width;c.fillStyle='#fff';c.strokeStyle=ACC;c.lineWidth=1.5;c.beginPath();c.roundRect(468-tw-18,6,tw+18,24,12);c.fill();c.stroke();c.fillStyle=ACC2;c.textAlign='center';c.fillText(t,468-tw/2-9,23);
+  G.pop.forEach(p=>{p.t+=dt;const a=Math.max(0,1-p.t/1.4);c.globalAlpha=a;c.font='800 24px system-ui';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#fff';const s=(p.n>0?'+':'')+p.n;c.strokeText(s,p.x,p.y-p.t*36);c.fillStyle=p.n>0?'#15803d':'#dc2626';c.fillText(s,p.x,p.y-p.t*36);c.globalAlpha=1;});G.pop=G.pop.filter(p=>p.t<1.4);};}
+function pt(n,x,y){S.fp=Math.max(0,S.fp+n);hud();if(G.pop)G.pop.push({n,x:x||240,y:y||150,t:0});}
+function fundo(c,cor){c.fillStyle=cor||'#fbfefd';c.fillRect(0,0,480,H);}
+function tit(c,t,cor,x){c.fillStyle=cor||INK;c.font='800 16px system-ui';c.textAlign='left';c.fillText(t,x||22,32);}
+function cad(c,t){painelR(c,20,H-40);rotulo(c,492,40,t||'Caderno de campo');}
+function marcaH(c,x,y0,y1,txt,cor){cor=cor||ACC;c.strokeStyle=cor;c.lineWidth=3;c.beginPath();c.moveTo(x,y0);c.lineTo(x,y1);c.stroke();alca(c,x,y1+18,'h',cor);c.font='800 15px system-ui';const tw=c.measureText(txt).width;c.fillStyle='#fff';c.strokeStyle=cor;c.lineWidth=2;c.beginPath();c.roundRect(x-tw/2-10,y1+42,tw+20,30,15);c.fill();c.stroke();c.fillStyle=cor;c.textAlign='center';c.fillText(txt,x,y1+62);}
+
+/* ---------- FASE 1 ---------- */
+function f1(){FSC=1.25;const TR={x:26,y:60,w:428,h:214},novo=()=>{const r=RNG(77),o={FE:[],FR:[],areia:1,tool:'mao',px:240,py:170,sh:0};for(let k=0;k<6;k++)o.FE.push({x:TR.x+46+r()*(TR.w-92),y:TR.y+36+r()*(TR.h-72),a:r()*3,ok:false});for(let k=0;k<6;k++)o.FR.push({x:TR.x+40+r()*(TR.w-80),y:TR.y+30+r()*(TR.h-60),a:r()*3,ok:false,z:0});return o;};
+ G=Object.assign(novo(),{t:0,sac:0,lx:0,drag:false,nf:0,ni:0,err:0,fim:0,aD:null,fase:'aula'});telaJogo('A bandeja bagunçada','mistura de 3 materiais');placar();
+ const ima=(c,x,y,n)=>{c.fillStyle='#dc2626';c.beginPath();c.roundRect(x-30,y-34,26,62,[9,0,0,4]);c.fill();c.fillStyle='#2563eb';c.beginPath();c.roundRect(x+4,y-34,26,62,[0,9,4,0]);c.fill();c.fillStyle='#94a3b8';c.fillRect(x-30,y-46,60,16);c.fillStyle='#e2e8f0';c.fillRect(x-30,y+16,26,12);c.fillRect(x+4,y+16,26,12);for(let k=0;k<n;k++){c.fillStyle='#334155';c.fillRect(x-26+(k%3)*18,y+32+Math.floor(k/3)*9,13,5);}};
+ const cena=(c,o,nf,ni)=>{fundo(c);tit(c,'Separe a mistura da bandeja');c.fillStyle='#d6d3d1';c.strokeStyle='#78716c';c.lineWidth=2;c.beginPath();c.roundRect(TR.x,TR.y,TR.w,TR.h,16);c.fill();c.stroke();c.fillStyle='#fafaf9';c.beginPath();c.roundRect(TR.x+8,TR.y+8,TR.w-16,TR.h-16,10);c.fill();
+  const r=RNG(5),n=Math.round(300*o.areia);c.fillStyle='#d6a85c';for(let k=0;k<n;k++)c.fillRect(TR.x+14+r()*(TR.w-32)+o.sh,TR.y+14+r()*(TR.h-32),3.5,3.5);
+  if(o.tool==='pen'){c.strokeStyle='rgba(87,83,78,.35)';c.lineWidth=1;c.beginPath();for(let x=TR.x+10;x<TR.x+TR.w-8;x+=13){c.moveTo(x+o.sh,TR.y+8);c.lineTo(x+o.sh,TR.y+TR.h-8);}for(let y=TR.y+10;y<TR.y+TR.h-8;y+=13){c.moveTo(TR.x+8,y);c.lineTo(TR.x+TR.w-8,y);}c.stroke();}
+  o.FR.forEach(f=>{if(f.ok)return;c.save();c.translate(f.x+(f.z?0:o.sh),f.y);c.rotate(f.a);c.fillStyle='#334155';c.fillRect(-8,-3,16,6);c.fillRect(-3,-7,5,5);c.restore();});
+  o.FE.forEach(f=>{if(f.ok)return;c.save();c.translate(f.x,f.y);c.rotate(f.a);c.fillStyle='#7c2d12';c.beginPath();c.ellipse(0,0,15,9.5,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(-4,-3,5,2.5,0,0,7);c.fill();c.restore();});
+  c.fillStyle='#fff';c.strokeStyle='#78716c';c.lineWidth=2.5;c.beginPath();c.moveTo(26,330);c.lineTo(50,530);c.lineTo(280,530);c.lineTo(304,330);c.closePath();c.fill();c.stroke();const hh=(1-o.areia)*130;if(hh>0){c.fillStyle='#d6a85c';c.beginPath();c.moveTo(50-(hh/200)*24+2,530-hh);c.lineTo(280+(hh/200)*24-2,530-hh);c.lineTo(279,529);c.lineTo(51,529);c.fill();}
+  c.fillStyle=MUT;c.font='700 12px system-ui';c.textAlign='center';c.fillText('bacia da areia',165,322);c.fillText('pote do feijão',392,392);c.fillStyle='#fff';c.strokeStyle='#78716c';c.beginPath();c.moveTo(326,400);c.lineTo(338,530);c.lineTo(446,530);c.lineTo(458,400);c.closePath();c.fill();c.stroke();
+  for(let k=0;k<nf;k++){c.fillStyle='#7c2d12';c.beginPath();c.ellipse(362+(k%3)*30,514-Math.floor(k/3)*22,13,8.5,.3,0,7);c.fill();}
+  o.FR.forEach(f=>{if(!f.ok&&f.z){}});if(o.tool==='ima')ima(c,o.px,o.py,ni);};
+ const P=[{t:'Mistura é quando juntamos dois ou mais materiais. Nesta bandeja alguém misturou feijão, areia e ferro em pó. Dá para ver cada um deles, e isso ajuda a separar.',d:c=>cena(c,novo(),0,0)},
+  {t:'Para separar, usamos o que cada material tem de diferente. O feijão é grande, a areia é miudinha e o ferro é puxado pelo ímã. Cada diferença pede uma ferramenta.',d:c=>{const o=novo();o.tool='ima';o.px=300;o.py=150;cena(c,o,0,2);}},
+  {t:'Escolha a ferramenta nos botões. Com a mão, toque nos feijões. Com o ímã, arraste por cima da mistura. Com a peneira, arraste para os lados para sacudir.',d:c=>{const o=novo();o.tool='pen';o.areia=.5;cena(c,o,3,0);}}];
+ const fimJ=()=>{if(G.fim||G.nf<6||G.ni<6||G.areia>0)return;pt(20,240,300);G.fim=1;$('ctrl').innerHTML='';acao(`Mistura separada: feijão no pote, areia na bacia e ferro no ímã. Sua hipótese foi: ${G.hipT}. ${G.hip===1?'Você acertou!':'O resultado foi outro, e é assim que a ciência funciona.'}`);
+  botao('Ver a explicação',()=>fimFase(S.fp,true,'Para separar uma mistura, procuramos uma diferença entre os materiais. O feijão é bem maior que a areia: dá para catar com a mão ou segurar na peneira, que deixa passar só os grãos pequenos. O ferro em pó é tão miúdo quanto a areia e passa junto pela peneira, mas só ele é puxado pelo ímã. Catação, peneiração e separação magnética são usadas todos os dias: na cozinha, na obra, na mineração e nas centrais de reciclagem. Escolher a ferramenta certa economiza muito tempo.','Como você separaria uma mistura de arroz, clipes de metal e farinha?'));};
+ const ctrl=()=>{if(G.fim)return;$('ctrl').innerHTML=[['mao','Mão'],['ima','Ímã'],['pen','Peneira']].map(t=>`<button class="tool${G.tool===t[0]?' on':''}" data-t="${t[0]}">${t[1]}</button>`).join('')+'<button class="btn ghost" id="bCf">Conferir a separação</button>';document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{G.tool=b.dataset.t;G.sh=0;ctrl();acao(G.tool==='mao'?'Mão: toque em cada feijão para catar.':G.tool==='ima'?'Ímã: arraste o dedo por cima da mistura para puxar o ferro em pó.':'Peneira: arraste o dedo para os lados, várias vezes, para sacudir.');});
+  $('bCf').onclick=()=>{const f=[];if(G.nf<6)f.push(`${6-G.nf} feijões fora do pote`);if(G.ni<6)f.push(`${6-G.ni} pedaços de ferro soltos`);if(G.areia>0)f.push('areia na bandeja');if(f.length){G.err++;pt(-10,240,300);acao(`Ainda falta separar: ${f.join(', ')}.`);}};};
+ G.tap=(x,y)=>{if(G.fase!=='jogo'||G.fim||G.tool!=='mao')return;const f=G.FE.find(q=>!q.ok&&Math.hypot(x-q.x,y-q.y)<24);if(f){f.ok=true;G.nf++;pt(10,f.x,f.y-10);fimJ();return;}if(y<290&&y>60)acao('Catar areia e ferro em pó grão por grão levaria horas. Para eles, troque de ferramenta.');};
+ const move=(x,y,novoT)=>{if(G.tool==='ima'){G.px=x;G.py=y;G.FR.forEach(f=>{if(!f.ok&&Math.hypot(x-f.x,y+30-f.y)<38){f.ok=true;G.ni++;pt(10,f.x,f.y-20);}});fimJ();}
+  else if(G.tool==='pen'&&G.areia>0){if(!novoT)G.sac+=Math.abs(x-G.lx);G.lx=x;G.sh=clamp((x-240)/16,-10,10);while(G.sac>=420&&G.areia>0){G.sac-=420;G.areia=Math.max(0,G.areia-.25);pt(15,240,300);if(G.areia===0){G.sh=0;let k=0;G.FR.forEach(f=>{if(!f.ok){f.z=1;f.x=80+k*34;f.y=500-(k%2)*14;k++;}});acao(`Toda a areia passou pela peneira e caiu na bacia. O feijão ficou em cima.${k?' O ferro em pó é miúdo e passou junto: use o ímã na bacia.':''}`);fimJ();}}}};
+ ptr((x,y)=>{if(G.fase!=='jogo'||G.fim||G.tool==='mao')return;G.drag=true;move(x,y,true);},'pointerdown');ptr((x,y)=>{if(G.drag)move(x,y);});ptr(()=>{G.drag=false;},'pointerup');
+ G.upd=()=>{};
+ G.desenha=c=>{if(AU(c))return;cena(c,G,G.nf,G.ni);if(G.tool==='pen'&&G.areia>0&&!G.drag)alca(c,240,170,'h');cad(c);linhaM(c,492,64,'Feijões no pote',`${G.nf} de 6`,G.nf===6?OK:ACC2);linhaM(c,492,88,'Ferro no ímã',`${G.ni} de 6`,G.ni===6?OK:ACC2);linhaM(c,492,112,'Areia peneirada',`${Math.round((1-G.areia)*100)} %`,G.areia===0?OK:ACC2);
+  c.fillStyle=MUT;c.font='500 10px system-ui';c.textAlign='left';quebra(c,'Mão: toque. Ímã: arraste por cima. Peneira: arraste para os lados.',492,140,236,13);hipL(c);};
+ rodar();aula(P,()=>hipotese('Qual ferramenta tira o ferro em pó do meio da areia?',['A peneira','O ímã','A mão, catando'],()=>{G.fase='jogo';ctrl();acao('Escolha uma ferramenta. A mão já está escolhida: toque em um feijão.');}));}
+
+/* ---------- FASE 2 ---------- */
+function f2(){FSC=1.25;const MT=[{n:'Cascalho',cor:'#a8a29e'},{n:'Areia grossa',cor:'#d6a85c'},{n:'Areia fina',cor:'#ecd9a0'},{n:'Algodão',cor:'#f1f5f9'}],OK_=[3,2,1,0],TL=[2,0,3,1],ty=k=>92+k*78;
+ G={t:0,pil:[],pago:{},test:0,res:null,err:0,fim:0,aD:null,fase:'aula'};telaJogo('O filtro de garrafa','0 de 4 camadas');placar();
+ const tex=(c,m,x,y,w,h,s)=>{const r=RNG(s+3);if(m===0){for(let k=0;k<w*h/260;k++){c.fillStyle=k%2?'#78716c':'#d6d3d1';c.beginPath();c.arc(x+8+r()*(w-16),y+8+r()*(h-16),5+r()*3,0,7);c.fill();}}else if(m===1){c.fillStyle='#a16207';for(let k=0;k<w*h/70;k++)c.fillRect(x+3+r()*(w-8),y+3+r()*(h-8),3,3);}else if(m===2){c.fillStyle='#ca8a04';for(let k=0;k<w*h/40;k++)c.fillRect(x+2+r()*(w-5),y+2+r()*(h-5),1.5,1.5);}else{c.strokeStyle='#cbd5e1';c.lineWidth=1.5;for(let k=0;k<w*h/500;k++){c.beginPath();c.arc(x+12+r()*(w-24),y+10+r()*(h-20),7+r()*5,0,5);c.stroke();}}};
+ const cena=(c,pil,test,res)=>{fundo(c);tit(c,'Monte o filtro');const SL=[[330,410],[268,330],[206,268],[144,206]];
+  c.save();c.beginPath();c.moveTo(70,60);c.lineTo(250,60);c.lineTo(250,330);c.lineTo(180,392);c.lineTo(180,412);c.lineTo(140,412);c.lineTo(140,392);c.lineTo(70,330);c.closePath();c.fillStyle='rgba(240,249,255,.8)';c.fill();c.clip();
+  pil.forEach((m,k)=>{const[y0,y1]=SL[k];c.fillStyle=MT[m].cor;c.fillRect(70,y0,180,y1-y0);tex(c,m,k?70:120,y0,k?180:80,y1-y0,k);c.strokeStyle='rgba(87,83,78,.5)';c.lineWidth=1;c.strokeRect(70,y0,180,y1-y0);});
+  if(test>0&&test<1){c.fillStyle='rgba(146,64,14,.55)';const top=pil.length?SL[pil.length-1][0]:330;c.fillRect(70,top-70*(1-test),180,70*(1-test));}c.restore();
+  c.strokeStyle='#64748b';c.lineWidth=3;c.beginPath();c.moveTo(70,60);c.lineTo(70,330);c.lineTo(140,392);c.lineTo(140,412);c.moveTo(180,412);c.lineTo(180,392);c.lineTo(250,330);c.lineTo(250,60);c.stroke();
+  [0,1,2,3].forEach(k=>{if(k>=pil.length){const[y0,y1]=SL[k];c.fillStyle=MUT;c.font='700 11px system-ui';c.textAlign='center';c.fillText(`camada ${k+1}`,160,(y0+y1)/2+4);}});
+  const cor=res==='ok'?'#bae6fd':'#b08968',niv=res?1:test;if(niv>0){c.fillStyle=test>0&&test<1?(pil.join('')===OK_.join('')?'#bae6fd':'#b08968'):cor;c.fillRect(104,538-70*niv,112,70*niv);}if(test>0&&test<1){c.fillStyle=pil.join('')===OK_.join('')?'#38bdf8':'#92400e';for(let k=0;k<3;k++){c.beginPath();c.ellipse(160,416+((G.t*90+k*18)%50),3,6,0,0,7);c.fill();}}
+  c.strokeStyle='#64748b';c.lineWidth=3;c.beginPath();c.moveTo(98,440);c.lineTo(104,540);c.lineTo(216,540);c.lineTo(222,440);c.stroke();if(res){c.fillStyle=res==='ok'?OK:VM;c.font='800 13px system-ui';c.textAlign='center';c.fillText(res==='ok'?'água clara':'água turva',160,432);}
+  TL.forEach((m,k)=>{const y=ty(k),us=pil.includes(m);c.fillStyle=us?'#f5f5f4':'#fff';c.strokeStyle=us?'#d6d3d1':ACC;c.lineWidth=us?1.5:2.5;c.beginPath();c.roundRect(284,y,178,66,12);c.fill();c.stroke();c.fillStyle=MT[m].cor;c.strokeStyle='#78716c';c.lineWidth=1.5;c.beginPath();c.roundRect(294,y+11,50,44,6);c.fill();c.stroke();c.save();c.beginPath();c.rect(294,y+11,50,44);c.clip();tex(c,m,294,y+11,50,44,9);c.restore();c.fillStyle=us?MUT:INK;c.font='800 13px system-ui';c.textAlign='left';c.fillText(MT[m].n,352,y+31);c.font='700 11px system-ui';c.fillStyle=MUT;c.fillText(us?'já colocado':'toque para pôr',352,y+50);});};
+ const P=[{t:'A água barrenta é uma mistura de água com terra, folhas e areia. Vamos limpar essa água com um filtro feito de garrafa cortada, de boca para baixo.',d:c=>cena(c,[],0,null)},
+  {t:'O filtro tem quatro camadas: algodão, areia fina, areia grossa e cascalho. Cada camada segura pedaços de um tamanho. A ordem delas faz toda a diferença.',d:c=>cena(c,[3,2],0,null)},
+  {t:'Toque nos materiais para empilhar de baixo para cima, começando pelo gargalo. Depois despeje a água barrenta. Se sair turva, desmonte e pense de novo na ordem.',d:c=>cena(c,[3,2,1,0],0,'ok')}];
+ const ctrl=()=>{if(G.fim)return;$('ctrl').innerHTML='<button class="btn ghost" id="bDm">Desmontar o filtro</button>'+(G.pil.length===4?'<button class="btn" id="bDp">Despejar a água barrenta</button>':'');$('bDm').onclick=()=>{if(G.test>0&&G.test<1)return;G.pil=[];G.res=null;G.test=0;$('info').textContent='0 de 4 camadas';acao('Filtro desmontado. Toque nos materiais para empilhar de novo, de baixo para cima.');ctrl();};if($('bDp'))$('bDp').onclick=()=>{if(G.test>0||G.res)return;G.test=.001;acao('A água barrenta está descendo pelas camadas...');};};
+ const fimT=()=>{G.test=1;if(G.pil.join('')===OK_.join('')){G.res='ok';pt(140,160,300);pt(20,160,250);G.fim=1;$('ctrl').innerHTML='';acao(`A água saiu clara! Ordem certa, de baixo para cima: algodão, areia fina, areia grossa e cascalho. Sua hipótese foi: ${G.hipT}. ${G.hip===0?'Você acertou!':'O resultado foi outro.'}`);
+   botao('Ver a explicação',()=>fimFase(S.fp,true,'No filtro, cada camada segura sujeira de um tamanho. O cascalho, em cima, barra folhas e pedaços grandes. A areia grossa segura os pedaços médios, e a areia fina, os bem pequenos. O algodão, no gargalo, impede que a areia escorra junto com a água. Se a ordem for trocada, a sujeira grossa entope as camadas finas ou a areia escapa pelo gargalo. Atenção: a água sai clara, mas ainda não é potável. O filtro caseiro não segura micróbios. Para beber, a água precisa ser fervida ou tratada com cloro, como se faz na estação de tratamento.','Se a água do filtro parece limpa, por que ainda não podemos beber?'));return;}
+  G.res='turva';G.err++;pt(-10,160,300);acao(G.pil[0]!==3?'A água saiu turva e cheia de areia. Sem o algodão no gargalo, os grãos escorreram junto com a água. Desmonte e tente outra ordem.':'A água saiu turva. Pense assim: a camada de cima deve segurar a sujeira maior, e cada camada de baixo, uma sujeira menor. Desmonte e tente outra ordem.');};
+ G.tap=(x,y)=>{if(G.fase!=='jogo'||G.fim||G.res||G.test>0)return;const k=TL.findIndex((m,q)=>x>=284&&x<=462&&y>=ty(q)&&y<=ty(q)+66);if(k<0)return;const m=TL[k];if(G.pil.includes(m)||G.pil.length>=4)return;G.pil.push(m);if(!G.pago[m]){G.pago[m]=1;pt(10,160,300);}$('info').textContent=`${G.pil.length} de 4 camadas`;acao(G.pil.length<4?`${MT[m].n} na camada ${G.pil.length}. Escolha a próxima camada, logo acima.`:'Filtro montado. Toque em Despejar a água barrenta.');ctrl();};
+ G.upd=dt=>{if(G.test>0&&G.test<1){G.test+=dt/2.6;if(G.test>=1)fimT();}};
+ G.desenha=c=>{if(AU(c))return;cena(c,G.pil,G.test,G.res);cad(c);c.font='700 11px system-ui';c.fillStyle=MUT;c.textAlign='left';c.fillText('Camada (de baixo para cima)',492,62);[0,1,2,3].forEach(k=>linhaM(c,492,86+k*24,`Camada ${k+1}`,G.pil[k]!=null?MT[G.pil[k]].n:'...',G.pil[k]!=null?ACC2:MUT));linhaM(c,492,190,'Água que saiu',G.res?(G.res==='ok'?'clara':'turva'):'...',G.res==='ok'?OK:G.res?VM:MUT);linhaM(c,492,214,'Testes com erro',`${G.err}`);hipL(c);};
+ rodar();aula(P,()=>hipotese('A água que sai clara do filtro caseiro já pode ser bebida?',['Não, ainda pode ter micróbios','Sim, se estiver transparente','Sim, o filtro mata os micróbios'],()=>{G.fase='jogo';ctrl();acao('Toque em um material para colocar na camada 1, no gargalo da garrafa.');}));}
+
+/* ---------- FASE 3 ---------- */
+function f3(){FSC=1.25;const DM=203,r0=RNG(11),GT=[];for(let k=0;k<26;k++)GT.push({x:150+r0()*180,y:215+r0()*220,r:6+r0()*7});
+ G={t:0,et:0,mix:0,w:0,d:0,open:false,drag:false,ly:0,err:0,fim:0,aD:null,fase:'aula'};telaJogo('Água e óleo','agitar');placar();
+ const pote=(c,mix,sep)=>{fundo(c);tit(c,'Pote com água e óleo');c.fillStyle='rgba(255,255,255,.8)';c.fillRect(130,100,220,350);const m=mix*(1-sep);c.fillStyle='#bae6fd';c.fillRect(132,210,216,238);c.fillStyle=`rgba(250,204,21,${.85-.5*m})`;c.fillRect(132,140,216,70);
+  GT.forEach((g,k)=>{const y=175+(g.y-175)*m-(1-m)*20+(k%5)*4*(1-m);if(m>.02){c.fillStyle='#facc15';c.strokeStyle='#ca8a04';c.lineWidth=1;c.beginPath();c.arc(g.x,y,g.r*(.5+.5*m),0,7);c.fill();c.stroke();}});
+  c.strokeStyle='#64748b';c.lineWidth=3;c.beginPath();c.roundRect(130,100,220,350,14);c.stroke();c.fillStyle='#94a3b8';c.beginPath();c.roundRect(122,84,236,22,6);c.fill();c.fillStyle=INK;c.font='800 13px system-ui';c.textAlign='left';if(m<.3){c.fillText('óleo',362,180);c.fillText('água',362,330);}else c.fillText('tudo misturado?',342,70);};
+ const funil=(c,d,open)=>{fundo(c);tit(c,'Funil de separação');c.save();c.beginPath();c.moveTo(222,70);c.lineTo(258,70);c.lineTo(258,100);c.bezierCurveTo(350,130,350,210,250,400);c.lineTo(250,424);c.lineTo(230,424);c.lineTo(230,400);c.bezierCurveTo(130,210,130,130,222,100);c.closePath();c.fillStyle='rgba(255,255,255,.85)';c.fill();c.clip();const oi=197+d;c.fillStyle='#facc15';c.fillRect(120,110+d,240,Math.max(0,Math.min(400,oi)-(110+d)));if(oi<400){c.fillStyle='#bae6fd';c.fillRect(120,oi,240,400-oi);}c.restore();
+  c.strokeStyle='#64748b';c.lineWidth=3;c.beginPath();c.moveTo(222,70);c.lineTo(222,100);c.bezierCurveTo(130,130,130,210,230,400);c.lineTo(230,424);c.moveTo(250,424);c.lineTo(250,400);c.bezierCurveTo(350,210,350,130,258,100);c.lineTo(258,70);c.stroke();
+  c.save();c.translate(240,410);c.rotate(open?Math.PI/2:0);c.fillStyle=open?OK:'#dc2626';c.beginPath();c.roundRect(-30,-6,60,12,6);c.fill();c.restore();c.fillStyle=open?OK:'#dc2626';c.font='800 12px system-ui';c.textAlign='left';c.fillText(open?'torneira aberta':'torneira fechada',280,414);
+  const ag=Math.min(d,DM)/DM*64,ol=Math.max(0,d-DM)/DM*64*3;c.fillStyle='#bae6fd';c.fillRect(186,538-ag,108,ag);if(ol>0){c.fillStyle='#facc15';c.fillRect(186,538-ag-ol,108,ol);}if(open){c.fillStyle=d<DM?'#38bdf8':'#eab308';c.fillRect(237,424,6,112-ag);}
+  c.strokeStyle='#64748b';c.lineWidth=3;c.beginPath();c.moveTo(180,452);c.lineTo(186,540);c.lineTo(294,540);c.lineTo(300,452);c.stroke();c.fillStyle=MUT;c.font='700 12px system-ui';c.textAlign='left';c.fillText('copo da água',308,510);c.fillStyle=INK;c.font='800 13px system-ui';if(d<70)c.fillText('óleo',330,160);c.fillText('água',40,330);};
+ const P=[{t:'Água e óleo são dois líquidos que não se misturam de verdade. Vamos colocar os dois no mesmo pote, agitar com força e ver o que acontece.',d:c=>pote(c,0,0)},
+  {t:'Depois de agitar, o pote fica cheio de gotinhas de óleo espalhadas. Vamos esperar alguns minutos, sem mexer, e observar para onde as gotinhas vão.',d:c=>pote(c,1,0)},
+  {t:'No final você vai usar um funil com torneira. Segure o dedo na tela para abrir a torneira e deixar a água sair. Solte para fechar, bem na hora em que a água acabar.',d:c=>funil(c,90,true)}];
+ const ctrl=()=>{$('ctrl').innerHTML=G.et===1?(G.w<3?'<button class="btn" id="bEs">Esperar 1 minuto</button>':'<button class="btn" id="bFu">Passar para o funil</button>'):'';if($('bEs'))$('bEs').onclick=()=>{G.w++;pt(10,240,200);$('info').textContent=`${G.w} min parado`;acao(G.w<3?`${G.w} minuto. As gotinhas de óleo estão subindo.`:'3 minutos. O óleo subiu todo e a água ficou embaixo. Toque em Passar para o funil.');ctrl();};
+  if($('bFu'))$('bFu').onclick=()=>{G.et=2;G.d=0;$('ctrl').innerHTML='';$('info').textContent='funil';acao('Segure o dedo na tela para abrir a torneira. Solte para fechar assim que a água acabar, antes de o óleo passar.');};};
+ const fecha=()=>{if(!G.open)return;G.open=false;const wl=(DM-G.d)/DM;if(wl>.1){acao(`Torneira fechada. Ainda há água no funil. Segure de novo para abrir mais um pouco.`);return;}
+  if(wl<-.04){G.err++;pt(-10,240,300);G.d=0;acao('Passou óleo para o copo da água. O funil foi enchido de novo: feche a torneira assim que a água acabar.');return;}
+  pt(120,240,300);pt(20,240,250);G.fim=1;acao(`Separado! A água ficou no copo e o óleo no funil. Sua hipótese foi: ${G.hipT}. ${G.hip===2?'Você acertou!':'O resultado foi outro.'}`);
+  botao('Ver a explicação',()=>fimFase(S.fp,true,'Água e óleo não se misturam. Mesmo agitando com força, o óleo só se quebra em gotinhas, que logo se juntam de novo. O óleo fica por cima porque é menos denso que a água: no mesmo espaço, ele tem menos massa. Deixar uma mistura parada até as partes se separarem sozinhas se chama decantação. O funil com torneira aproveita isso: a parte de baixo sai primeiro. O mesmo acontece quando há vazamento de óleo no mar. A mancha fica boiando na superfície, e é por cima que as equipes tentam recolher. Por isso nunca se joga óleo de cozinha na pia.','O que acontece com o óleo de fritura jogado na pia? Para onde ele deveria ir?'));};
+ ptr((x,y)=>{if(G.fase!=='jogo'||G.fim)return;if(G.et===0){G.drag=true;G.ly=y;}else if(G.et===2)G.open=true;},'pointerdown');
+ ptr((x,y)=>{if(G.et===0&&G.drag){G.mix=Math.min(1,G.mix+Math.abs(y-G.ly)/1300);G.ly=y;if(G.mix>=1){G.drag=false;G.et=1;pt(30,240,200);$('info').textContent='0 min parado';acao('Bem agitado! O pote está cheio de gotinhas de óleo. Agora deixe parado: toque em Esperar 1 minuto.');ctrl();}}});
+ ptr(()=>{G.drag=false;if(G.et===2)fecha();},'pointerup');
+ G.upd=dt=>{if(G.et===2&&G.open&&!G.fim){G.d+=dt*DM/6;if(G.d>DM*1.25)fecha();}};
+ G.desenha=c=>{if(AU(c))return;if(G.et<2){pote(c,G.mix,G.w/3);if(G.et===0&&!G.drag)alca(c,240,300,'v');}else funil(c,G.d,G.open);cad(c);linhaM(c,492,64,'Agitação',G.et?'feita':`${Math.round(G.mix*100)} %`,G.et?OK:ACC2);linhaM(c,492,88,'Tempo parado',`${G.w} min`);linhaM(c,492,112,'Quem ficou em cima',G.w>=3?'o óleo':'...',G.w>=3?ACC2:MUT);linhaM(c,492,136,'Água no funil',G.et===2?`${Math.max(0,Math.round((DM-G.d)/DM*100))} %`:'...');linhaM(c,492,160,'Óleo que escapou',`${G.err} vez${G.err===1?'':'es'}`,G.err?VM:MUT);hipL(c);};
+ rodar();aula(P,()=>hipotese('Depois de agitar água com óleo e esperar, o que acontece?',['Ficam misturados para sempre','O óleo desce e a água sobe','O óleo sobe e a água desce'],()=>{G.fase='jogo';acao('Arraste o dedo para cima e para baixo, várias vezes, para agitar o pote.');}));}
+
+/* ---------- FASE 4 ---------- */
+function f4(){FSC=1.25;const X0=60,PG=18,r0=RNG(23),CR=[];for(let k=0;k<40;k++){const a=r0()*6.28,d=Math.sqrt(r0());CR.push({x:240+Math.cos(a)*d*130,y:392+Math.sin(a)*d*26});}
+ G={t:0,h:0,et:0,mk:3,drag:false,err:0,fim:0,aD:null,fase:'aula'};telaJogo('O sal que voltou','0 horas de sol');placar();
+ const prato=(c,x,y,fr,esc)=>{c.save();c.translate(x,y);c.scale(esc,esc);c.fillStyle='#e7e5e4';c.strokeStyle='#78716c';c.lineWidth=2.5;c.beginPath();c.ellipse(0,0,176,46,0,0,7);c.fill();c.stroke();c.fillStyle='#fafaf9';c.beginPath();c.ellipse(0,0,150,34,0,0,7);c.fill();if(fr>0){c.fillStyle=`rgba(125,211,252,${.35+.4*fr})`;c.beginPath();c.ellipse(0,0,150*(.55+.45*fr),34*(.55+.45*fr),0,0,7);c.fill();}
+  const n=Math.round(40*(1-fr));for(let k=0;k<n;k++){const q=CR[k];c.fillStyle='#fff';c.strokeStyle='#94a3b8';c.lineWidth=1;c.fillRect(q.x-240-3,q.y-392-3,7,7);c.strokeRect(q.x-240-3,q.y-392-3,7,7);}c.restore();};
+ const cena=(c,h)=>{fundo(c,'#fffdf5');tit(c,'Prato com água salgada ao sol');const fr=1-h/8;c.fillStyle='#fde047';c.beginPath();c.arc(400,160,46,0,7);c.fill();c.strokeStyle='#facc15';c.lineWidth=4;for(let k=0;k<10;k++){const a=k/10*6.283+G.t*.2;c.beginPath();c.moveTo(400+Math.cos(a)*56,160+Math.sin(a)*56);c.lineTo(400+Math.cos(a)*74,160+Math.sin(a)*74);c.stroke();}
+  if(fr>0){c.strokeStyle='rgba(56,189,248,.6)';c.lineWidth=3;for(let k=0;k<4;k++){const x=150+k*60,o=(G.t*30+k*20)%60;c.beginPath();c.moveTo(x,340-o);c.bezierCurveTo(x-12,320-o,x+12,300-o,x,280-o);c.stroke();}}
+  c.fillStyle='#b45309';c.beginPath();c.roundRect(20,430,440,16,5);c.fill();prato(c,240,392,fr,1);c.fillStyle=INK;c.font='800 14px system-ui';c.textAlign='left';c.fillText('No começo: 100 mL de água e 10 g de sal',22,60);c.fillStyle=ACC2;c.font='800 15px system-ui';c.fillText(`${h} horas de sol · água no prato: ${Math.round(fr*100)} mL`,22,490);};
+ const bal=(c,mk)=>{fundo(c,'#fffdf5');tit(c,'Quanto sal ficou no prato?');c.fillStyle='#e2e8f0';c.strokeStyle='#94a3b8';c.lineWidth=2;c.beginPath();c.roundRect(110,236,260,60,12);c.fill();c.stroke();c.fillStyle='#94a3b8';c.fillRect(120,222,240,14);prato(c,240,196,0,.82);
+  c.fillStyle='#fff';c.strokeStyle=ACC;c.lineWidth=2.5;c.beginPath();c.roundRect(X0-22,340,PG*20+44,64,10);c.fill();c.stroke();for(let g=0;g<=20;g++){const x=X0+g*PG;c.fillStyle=INK;c.fillRect(x-.75,372,1.5,g%5?10:20);if(g%5===0){c.font='800 13px system-ui';c.textAlign='center';c.fillText(g,x,366);}}c.fillStyle=MUT;c.font='700 11px system-ui';c.textAlign='right';c.fillText('balança em gramas',X0+PG*20+20,332);
+  c.fillStyle='#dc2626';c.beginPath();c.moveTo(X0+10*PG,372);c.lineTo(X0+10*PG-9,346);c.lineTo(X0+10*PG+9,346);c.fill();c.strokeStyle='#dc2626';c.lineWidth=2;c.beginPath();c.moveTo(X0+10*PG,346);c.lineTo(240,296);c.stroke();if(mk!=null)marcaH(c,X0+mk*PG,396,430,`${mk} g`);};
+ const P=[{t:'Quando dissolvemos sal na água, ele some da vista. Mas será que ele sumiu de verdade? Colocamos 10 gramas de sal em 100 mililitros de água, mexemos e despejamos em um prato raso.',d:c=>cena(c,0)},
+  {t:'O prato vai ficar ao sol o dia inteiro. O calor do sol faz a água virar vapor e subir para o ar. Esse processo se chama evaporação.',d:c=>cena(c,4)},
+  {t:'Quando o prato secar, toque nele para levar à balança. Arraste o marcador até o ponteiro vermelho para ler quantos gramas ficaram, e anote.',d:c=>bal(c,10)}];
+ const ctrl=()=>{if(G.et===1){$('ctrl').innerHTML='<button class="btn ghost" id="bMn">- 1 g</button><button class="btn ghost" id="bMa">+ 1 g</button><button class="btn" id="bAn">Anotar</button>';$('bMn').onclick=()=>{G.mk=Math.max(0,G.mk-1);};$('bMa').onclick=()=>{G.mk=Math.min(20,G.mk+1);};$('bAn').onclick=()=>{if(G.fim)return;if(G.mk!==10){G.err++;pt(-10,240,300);acao(`Confira: o marcador está em ${G.mk} g. Arraste até ficar bem embaixo do ponteiro vermelho.`);return;}pt(120,240,300);pt(20,240,250);G.fim=1;$('ctrl').innerHTML='';
+    acao(`Anotado: 10 g de sal no prato seco. É a mesma quantidade que foi dissolvida no começo. Sua hipótese foi: ${G.hipT}. ${G.hip===0?'Você acertou!':'O resultado foi outro.'}`);
+    botao('Ver a explicação',()=>fimFase(S.fp,true,'O sal dissolvido não desaparece: ele fica espalhado na água em pedacinhos pequenos demais para ver. Quando a água evapora, só ela vai para o ar. O sal não evapora e fica no prato, formando cristais. Por isso a balança mostrou os mesmos 10 gramas do começo. É assim que as salinas tiram o sal da água do mar: tanques rasos, sol e vento. Dissolver sal na água é uma mudança que dá para desfazer. Os 10 gramas e os 100 mililitros são do modelo do jogo. No experimento de verdade, um pouquinho de sal pode ficar grudado na colher e no copo.','A água do mar evapora e forma nuvens. Por que a chuva não é salgada?'));};return;}
+  $('ctrl').innerHTML=G.h<8?'<button class="btn" id="bSol">Passar 2 horas de sol</button>':'';if($('bSol'))$('bSol').onclick=()=>{G.h+=2;pt(10,240,300);$('info').textContent=`${G.h} horas de sol`;acao(G.h<8?`${G.h} horas de sol. A água está diminuindo e já aparecem cristais brancos.`:'8 horas de sol. O prato secou e ficou coberto de cristais brancos. Toque no prato para levar à balança.');ctrl();};};
+ G.tap=(x,y)=>{if(G.fase!=='jogo'||G.fim||G.et||G.h<8)return;if(Math.abs(x-240)<180&&Math.abs(y-392)<60){G.et=1;G.novo=true;pt(20,240,300);$('info').textContent='balança';acao('Prato na balança. Arraste o marcador até ficar embaixo do ponteiro vermelho e toque em Anotar.');ctrl();}};
+ const mv=x=>clamp(Math.round((x-X0)/PG),0,20);
+ ptr((x,y)=>{if(G.fase!=='jogo'||G.fim||G.et!==1)return;if(G.novo){G.novo=false;return;}if(y<320)return;G.drag=true;G.mk=mv(x);},'pointerdown');ptr(x=>{if(G.drag)G.mk=mv(x);});ptr(()=>{G.drag=false;},'pointerup');
+ G.upd=()=>{};
+ G.desenha=c=>{if(AU(c))return;if(G.et)bal(c,G.mk);else cena(c,G.h);cad(c);linhaM(c,492,64,'Sal dissolvido','10 g');linhaM(c,492,88,'Água no começo','100 mL');linhaM(c,492,112,'Horas de sol',`${G.h} h`);linhaM(c,492,136,'Água no prato',`${Math.round((1-G.h/8)*100)} mL`,ACC2);linhaM(c,492,160,'Sal pesado no fim',G.fim?'10 g':'...',G.fim?OK:MUT);hipL(c);};
+ rodar();aula(P,()=>hipotese('Quando a água salgada seca ao sol, para onde vai o sal?',['Fica no prato','Evapora junto com a água','Desaparece de vez'],()=>{G.fase='jogo';ctrl();acao('O prato com água salgada está ao sol. Toque em Passar 2 horas de sol.');}));}
+
+/* ---------- FASE 5 ---------- */
+function f5(){FSC=1.25;const IT=[{n:'Gelo',r:1,q:'derreteu e virou água',v:'congelou e virou gelo de novo'},{n:'Papel',r:0,q:'queimou e virou cinza',v:'continua sendo cinza'},{n:'Chocolate',r:1,q:'derreteu',v:'endureceu de novo'},{n:'Ovo',r:0,q:'cozinhou e ficou firme',v:'continua cozido'},{n:'Manteiga',r:1,q:'derreteu',v:'endureceu de novo'},{n:'Milho de pipoca',r:0,q:'estourou e virou pipoca',v:'continua sendo pipoca'}],tx=i=>14+(i%3)*152,ty=i=>362+Math.floor(i/3)*96,TW=146,TH=84;
+ G={t:0,cur:-1,st:IT.map(()=>0),R:{},err:0,fim:0,aD:null,fase:'aula'};telaJogo('Volta ou não volta','0 de 6 materiais');placar();
+ const poca=(c,cor,b)=>{c.fillStyle=cor;c.strokeStyle=b;c.lineWidth=2;c.beginPath();c.ellipse(0,40,96,26,0,0,7);c.fill();c.stroke();c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.ellipse(-30,34,26,6,0,0,7);c.fill();};
+ const bloco=(c,cor,b,w,h)=>{c.fillStyle=cor;c.strokeStyle=b;c.lineWidth=2.5;c.beginPath();c.roundRect(-w/2,50-h,w,h,10);c.fill();c.stroke();c.fillStyle='rgba(255,255,255,.4)';c.fillRect(-w/2+10,50-h+10,w-20,10);};
+ const des=(c,i,f,mini)=>{const q=f===0||(f===2&&IT[i].r);
+  if(i===0){q?bloco(c,'#dbeafe','#60a5fa',110,100):poca(c,'#bae6fd','#38bdf8');}
+  else if(i===2){if(q){bloco(c,'#78350f','#451a03',150,70);c.strokeStyle='#451a03';c.lineWidth=2;c.beginPath();c.moveTo(-25,-20);c.lineTo(-25,50);c.moveTo(25,-20);c.lineTo(25,50);c.moveTo(-75,15);c.lineTo(75,15);c.stroke();}else poca(c,'#78350f','#451a03');}
+  else if(i===4){q?bloco(c,'#fde047','#ca8a04',130,64):poca(c,'#fde047','#ca8a04');}
+  else if(i===1){if(f===0){c.fillStyle='#fff';c.strokeStyle='#94a3b8';c.lineWidth=2.5;c.beginPath();c.roundRect(-60,-70,120,130,6);c.fill();c.stroke();c.strokeStyle='#cbd5e1';for(let k=0;k<6;k++){c.beginPath();c.moveTo(-44,-48+k*20);c.lineTo(44,-48+k*20);c.stroke();}}else{c.fillStyle='#57534e';c.beginPath();c.ellipse(0,42,90,20,0,0,7);c.fill();const r=RNG(3);for(let k=0;k<26;k++){c.fillStyle=k%2?'#292524':'#a8a29e';c.fillRect(-80+r()*160,22+r()*30,8,5);}}}
+  else if(i===3){c.fillStyle='#57534e';c.beginPath();c.ellipse(0,44,112,24,0,0,7);c.fill();if(!mini)c.fillRect(100,38,70,10);c.fillStyle=f===0?'rgba(254,249,195,.55)':'#fff';c.strokeStyle=f===0?'#fde68a':'#e2e8f0';c.lineWidth=2;c.beginPath();c.ellipse(0,36,80,18,0,0,7);c.fill();c.stroke();c.fillStyle=f===0?'#f59e0b':'#fbbf24';c.beginPath();c.ellipse(0,32,24,f===0?10:13,0,0,7);c.fill();}
+  else{const r=RNG(8);for(let k=0;k<9;k++){const x=-70+(k%5)*34+r()*8,y=20+Math.floor(k/5)*28+r()*8;if(f===0){c.fillStyle='#f59e0b';c.strokeStyle='#b45309';c.lineWidth=1.5;c.beginPath();c.ellipse(x,y+10,9,12,.3,0,7);c.fill();c.stroke();}else{c.fillStyle='#fffbeb';c.strokeStyle='#d6d3d1';c.lineWidth=1.5;[[0,0,13],[-10,8,10],[10,7,11],[0,14,10]].forEach(p=>{c.beginPath();c.arc(x+p[0],y-6+p[1],p[2],0,7);c.fill();c.stroke();});}}}};
+ const cena=(c,cur,st,R)=>{fundo(c);tit(c,'Aquecer e depois resfriar');c.fillStyle='#fff';c.strokeStyle='#e7e5e4';c.lineWidth=1.5;c.beginPath();c.roundRect(22,48,436,296,14);c.fill();c.stroke();
+  if(cur>=0){const f=st[cur];c.save();c.translate(240,200);c.scale(1.25,1.25);des(c,cur,f);c.restore();c.fillStyle=INK;c.font='800 16px system-ui';c.textAlign='center';c.fillText(IT[cur].n,240,80);const et=f===0?'como estava':f===1?'depois de aquecer':'depois de esfriar';c.fillStyle=f===1?'#dc2626':f===2?'#0369a1':MUT;c.font='800 13px system-ui';c.fillText(et,240,102);
+   if(f===1){for(let k=0;k<5;k++){const x=120+k*60,h=16+6*Math.sin(G.t*8+k);c.fillStyle='#f97316';c.beginPath();c.moveTo(x-10,330);c.quadraticCurveTo(x,330-h*2,x+10,330);c.fill();c.fillStyle='#fde047';c.beginPath();c.moveTo(x-5,330);c.quadraticCurveTo(x,330-h,x+5,330);c.fill();}}
+   if(f===2){c.strokeStyle='#38bdf8';c.lineWidth=2.5;[[70,120],[410,130],[80,290],[400,280]].forEach(p=>{for(let a=0;a<3;a++){const an=a*Math.PI/3;c.beginPath();c.moveTo(p[0]-Math.cos(an)*13,p[1]-Math.sin(an)*13);c.lineTo(p[0]+Math.cos(an)*13,p[1]+Math.sin(an)*13);c.stroke();}});}}
+  else{c.fillStyle=MUT;c.font='700 14px system-ui';c.textAlign='center';c.fillText('toque em um material abaixo',240,200);}
+  IT.forEach((m,i)=>{const x=tx(i),y=ty(i),f=R[i]!=null;c.fillStyle=f?'#f0fdf4':'#fff';c.strokeStyle=i===cur?ACC:f?OK:'#d6d3d1';c.lineWidth=i===cur?3:1.5;c.beginPath();c.roundRect(x,y,TW,TH,12);c.fill();c.stroke();c.save();c.translate(x+34,y+30);c.scale(.26,.26);des(c,i,0,1);c.restore();c.fillStyle=INK;c.font='800 12px system-ui';c.textAlign='left';c.fillText(m.n.replace(' de pipoca',''),x+68,y+32);c.font='700 12px system-ui';c.fillStyle=f?(R[i]?OK:'#b91c1c'):MUT;c.fillText(f?(R[i]?'volta':'não volta'):'toque para testar',x+12,y+68);});};
+ const P=[{t:'O calor muda os materiais. Alguns derretem, outros queimam, outros cozinham. A pergunta de hoje é: quando o material esfria de novo, ele volta a ser o que era?',d:c=>cena(c,0,IT.map(()=>0),{})},
+  {t:'Mudança que dá para desfazer é chamada de reversível. Mudança que não dá para desfazer é chamada de irreversível. Vamos testar seis materiais da cozinha.',d:c=>cena(c,0,IT.map(()=>1),{})},
+  {t:'Toque em um material e em Aquecer. Olhe o que aconteceu e diga se ele vai voltar ao que era. Depois o material é resfriado e você confere.',d:c=>cena(c,1,IT.map(()=>1),{})}];
+ const ctrl=()=>{const i=G.cur;if(G.fim||i<0||G.st[i]===2){$('ctrl').innerHTML='';return;}if(G.st[i]===0){$('ctrl').innerHTML='<button class="btn" id="bAq">Aquecer</button>';$('bAq').onclick=()=>{G.st[i]=1;pt(10,240,180);acao(`${IT[i].n}: ${IT[i].q}. E se esfriar agora, volta ao que era?`);ctrl();};return;}
+  $('ctrl').innerHTML='<button class="btn" id="bSi">Vai voltar ao que era</button><button class="btn" id="bNa">Não vai voltar</button>';const esc=v=>{const m=IT[i],ok=v===!!m.r;G.st[i]=2;G.R[i]=m.r;if(ok)pt(20,240,180);else{G.err++;pt(-10,240,180);}const n=Object.keys(G.R).length;$('info').textContent=`${n} de 6 materiais`;const tx_=`${m.n} resfriado: ${m.v}. É uma mudança ${m.r?'reversível':'irreversível'}. ${ok?'Previsão certa!':'A previsão não bateu.'}`;
+   if(n<6){acao(tx_+' Toque em outro material.');ctrl();return;}pt(20,240,130);G.fim=1;$('ctrl').innerHTML='';acao(`${tx_} Sua hipótese foi: ${G.hipT}. ${G.hip===2?'Você acertou!':'O resultado foi outro.'}`);
+   botao('Ver a explicação',()=>fimFase(S.fp,true,'O gelo, o chocolate e a manteiga derreteram com o calor e endureceram de novo com o frio. O material continuou o mesmo, só mudou de estado: são mudanças reversíveis. O papel queimado, o ovo cozido e a pipoca estourada não voltaram. Neles o calor transformou o material em outra coisa: são mudanças irreversíveis. Saber a diferença ajuda no dia a dia. Dá para derreter e moldar de novo o chocolate, o vidro e muitos metais, e é assim que eles são reciclados. Já o que foi queimado ou cozido não tem volta.','Derreter uma latinha de alumínio para fazer outra é uma mudança reversível ou irreversível? Por quê?'));};$('bSi').onclick=()=>esc(true);$('bNa').onclick=()=>esc(false);};
+ G.tap=(x,y)=>{if(G.fase!=='jogo'||G.fim)return;const i=IT.findIndex((m,k)=>x>=tx(k)&&x<=tx(k)+TW&&y>=ty(k)&&y<=ty(k)+TH);if(i<0)return;if(G.cur>=0&&G.st[G.cur]===1&&i!==G.cur){acao(`Primeiro termine o teste de ${IT[G.cur].n.toLowerCase()}: diga se vai voltar ou não.`);return;}G.cur=i;acao(G.st[i]===2?`${IT[i].n}: já testado. ${IT[i].r?'Voltou ao que era.':'Não voltou.'}`:`${IT[i].n} escolhido. Toque em Aquecer.`);ctrl();};
+ G.upd=()=>{};
+ G.desenha=c=>{if(AU(c))return;cena(c,G.cur,G.st,G.R);cad(c);IT.forEach((m,i)=>linhaM(c,492,64+i*24,m.n,G.R[i]!=null?(G.R[i]?'reversível':'irreversível'):'...',G.R[i]!=null?(G.R[i]?OK:'#b91c1c'):MUT));hipL(c);};
+ rodar();aula(P,()=>hipotese('Toda mudança causada pelo calor pode ser desfeita com o frio?',['Nenhuma mudança pode ser desfeita','Sim, todas voltam ao que eram','Não, só algumas voltam'],()=>{G.fase='jogo';acao('Toque em um material para colocar na bancada.');}));}
+const _fimFase=fimFase;
+fimFase=function(pts,ok,oque,perg,extra){let img='';try{const cv=$('cv');if(cv)img=`<img alt="Resultado da fase" src="${cv.toDataURL('image/png')}" style="display:block;width:100%;max-width:640px;margin:12px auto;border:1px solid var(--line);border-radius:10px">`;}catch(e){}
+ _fimFase(pts,ok,oque,perg,(extra||'')+img);const el=document.querySelector('.card.res');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};
+
+/* ================= INICIO / AVATAR ================= */
+function inicio(){parar();G=null;cx=null;$('hud').style.display='none';$('rankBox').style.display='block';
+ $('tela').innerHTML=`<div class="card"><div class="capa"><canvas id="cA" width="560" height="560"></canvas>
+ <div><h2>Seu perfil de pesquisador</h2><div class="opts">
+ <div class="l">Pele</div><div class="sw" id="sP">${PELES.map((c,i)=>`<button style="background:${c}" data-i="${i}" class="${A.pele===i?'on':''}" aria-label="pele ${i+1}"></button>`).join('')}</div>
+ <div class="l">Cabelo</div><div class="sw" id="sE">${ESTILOS.map(([k,t])=>`<button class="tx ${A.estilo===k?'on':''}" data-k="${k}">${t}</button>`).join('')}</div>
+ <div class="sw" id="sC">${CABS.map((c,i)=>`<button style="background:${c}" data-i="${i}" class="${A.cab===i?'on':''}" aria-label="cor ${i+1}"></button>`).join('')}</div>
+ <div class="l">Camiseta</div><div class="sw" id="sT">${CAMISAS.map((c,i)=>`<button style="background:${c}" data-i="${i}" class="${A.camisa===i?'on':''}" aria-label="camiseta ${i+1}"></button>`).join('')}</div>
+ <div class="l">Chapéu</div><div class="sw" id="sH">${CHAPEUS.map(([k,t])=>`<button class="tx ${A.chapeu===k?'on':''}" data-k="${k}">${t}</button>`).join('')}</div>
+ <input class="nome" id="iN" maxlength="20" placeholder="Seu nome" value="${esc(A.nome)}">
+ </div></div></div>
+ <div class="row" style="margin-top:14px"><button class="btn" id="bJ">Iniciar as 5 fases</button><button class="btn ghost" id="bG">Guia do professor</button></div>
+ <p class="small" style="margin-top:10px">Ciências e Matemática · 4º ano · BNCC EF04CI01, EF04CI02, EF04CI03, EF04MA20</p></div>`;
+ const pinta=()=>{const c=$('cA').getContext('2d');c.clearRect(0,0,560,560);c.fillStyle='#f0fdfa';c.fillRect(0,0,560,560);c.fillStyle='#99f6e4';c.beginPath();c.arc(280,600,260,0,7);c.fill();avatar(c,280,560,6.4,A,true);};
+ pinta();
+ const liga=(id,f)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{f(b);salvaA();document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));pinta();});
+ liga('sP',b=>A.pele=+b.dataset.i);liga('sC',b=>A.cab=+b.dataset.i);liga('sT',b=>A.camisa=+b.dataset.i);liga('sE',b=>A.estilo=b.dataset.k);liga('sH',b=>A.chapeu=b.dataset.k);
+ $('iN').oninput=e=>{A.nome=e.target.value;salvaA();};
+ $('bJ').onclick=novo;$('bG').onclick=guia;
+}
+function novo(){S={f:0,tot:0,fp:0,res:[],fichas:0};salvo=false;intro();}
+function relatorio(){parar();G=null;cx=null;$('rankBox').style.display='block';const nome=A.nome.trim()||'Pesquisador';
+ $('tela').innerHTML=`<div class="card"><div class="rel"><canvas id="cR" width="240" height="240"></canvas><div><div class="small">Relatório de campo</div><h2>${esc(nome)}</h2><div class="big" style="font-size:2rem;font-weight:800;color:var(--deep)">${S.tot} pts</div></div></div>
+ <table class="tab" style="margin-top:12px"><tr><th>Fase</th><th>Pontos</th><th>Meta</th></tr>${FASES.map((F,i)=>{const r=S.res[i]||{pts:0,ok:false};return`<tr><td>${F.ic} ${F.nome}</td><td>${r.pts}</td><td>${r.ok?'✓':'✗'}</td></tr>`;}).join('')}</table>
+ <div class="pensa"><b>Para escrever no caderno:</b> explique, usando uma medida do jogo, como separar uma mistura e por que algumas mudanças não têm volta.</div>
+ <div class="savebox noprint"><input id="pName" maxlength="20" value="${esc(nome)}"><button class="btn" id="bS">Salvar no ranking</button></div><p class="small" id="sSt"></p>
+ <div class="row noprint" style="margin-top:12px"><button class="btn ghost" id="bI">Imprimir relatório</button><button class="btn ghost" id="bN">Jogar de novo</button><button class="btn ghost" id="bV">Início</button></div></div>`;
+ const c=$('cR').getContext('2d');c.fillStyle='#f0fdfa';c.fillRect(0,0,240,240);avatar(c,120,240,3.2,A,true);
+ $('bS').onclick=()=>salvar('5 fases');$('bI').onclick=()=>window.print();$('bN').onclick=novo;$('bV').onclick=inicio;
+}
+
+/* ================= GUIA DO PROFESSOR ================= */
+function guia(){parar();$('hud').style.display='none';$('rankBox').style.display='none';
+ $('tela').innerHTML=`<div class="card guia">
+ <div class="row top noprint"><button class="btn ghost sm" id="bVt">← Voltar</button><button class="btn sm" id="bPr">Imprimir guia</button></div>
+ <h2 style="margin-top:10px">Guia do professor · Mistura e Separa</h2>
+ <p class="small">4º ano do Ensino Fundamental · Ciências e Matemática</p>
+ <h3>Como o jogo conduz a aula</h3>
+ <p>Cada fase segue a sequência de uma aula prática. Uma professora na tela apresenta o experimento em 3 passos, com desenhos. O aluno escolhe uma hipótese, faz o experimento, mede, anota no caderno de campo e compara o resultado com a própria hipótese antes da explicação. O experimento ocupa a tela inteira do celular.</p>
+ <h3>Pontuação</h3>
+ <p>Cada fase vale até 200 pontos. O aluno ganha pontos a cada feijão catado, ferro puxado, sacudida de peneira, camada montada, líquido separado, medida anotada e previsão certa. Perde pontos quando confere a separação antes da hora, monta o filtro na ordem errada, deixa o óleo passar, anota a medida errada ou erra a previsão. Os ganhos e as perdas aparecem na hora, em cima do experimento. A hipótese não vale ponto: errar a hipótese não tira nada.</p>
+ <h3>Habilidades da BNCC</h3>
+ <div class="hab"><b>EF04CI01 (Ciências).</b> Identificar misturas na vida diária, com base em suas propriedades físicas observáveis, reconhecendo sua composição.</div>
+ <div class="hab"><b>EF04CI02 (Ciências).</b> Testar e relatar transformações nos materiais do dia a dia quando expostos a diferentes condições (aquecimento, resfriamento, luz e umidade).</div>
+ <div class="hab"><b>EF04CI03 (Ciências).</b> Concluir que algumas mudanças causadas por aquecimento ou resfriamento são reversíveis (como as mudanças de estado físico da água) e outras não (como o cozimento do ovo, a queima do papel etc.).</div>
+ <div class="hab"><b>EF04MA20 (Matemática).</b> Medir e estimar comprimentos (incluindo perímetros), massas e capacidades, utilizando unidades de medida padronizadas mais usuais, valorizando e respeitando a cultura local.</div>
+ <h3>Competências gerais da BNCC mobilizadas</h3>
+ <ul><li><b>2. Pensamento científico, crítico e criativo:</b> hipótese, teste, erro e nova tentativa na ordem do filtro.</li><li><b>7. Argumentação:</b> justificar a escolha da ferramenta de separação.</li><li><b>10. Responsabilidade e cidadania:</b> água potável e destino do óleo de cozinha.</li></ul>
+ <h3>Temas contemporâneos transversais</h3>
+ <p>Educação Ambiental, Saúde e Educação para o Consumo (água tratada, óleo usado, reciclagem).</p>
+ <h3>Como as áreas se encontram</h3>
+ <table class="tab"><tr><th>Área</th><th>Onde aparece</th></tr>
+ <tr><td>Ciências</td><td>Misturas, separação, evaporação e mudanças reversíveis e irreversíveis (todas as fases).</td></tr>
+ <tr><td>Matemática</td><td>Massa em gramas e capacidade em mililitros, contagem e porcentagem simples (fases 1 e 4).</td></tr>
+ <tr><td>Geografia</td><td>Tratamento de água, salinas e destino dos resíduos no município (fases 2, 3 e 4).</td></tr>
+ <tr><td>Língua Portuguesa</td><td>Registro de hipóteses e relato de um experimento.</td></tr></table>
+ <h3>Eixo transdisciplinar</h3>
+ <p>Quase tudo o que usamos é mistura, e quase tudo o que jogamos fora também. Pergunta para a turma: o que é fácil misturar e difícil separar? Quem paga o trabalho de separar a água suja, o óleo e o lixo que cada casa mistura todos os dias?</p>
+ <h3>Faça de verdade: material</h3>
+ <ul><li><b>Fase 1:</b> bandeja, feijão, areia seca, clipes ou palha de aço picada, ímã e peneira.</li>
+ <li><b>Fase 2:</b> garrafa PET cortada, algodão, areia fina, areia grossa, cascalho lavado e água com terra.</li>
+ <li><b>Fase 3:</b> pote transparente com tampa, água e óleo de cozinha. O funil pode ser uma garrafa PET virada, com a tampa furada.</li>
+ <li><b>Fase 4:</b> prato raso, água, sal, colher e balança de cozinha. Deixe ao sol por um ou dois dias.</li>
+ <li><b>Fase 5:</b> gelo, chocolate e manteiga em potinhos. Queimar papel, cozinhar ovo e estourar pipoca são demonstrações do professor.</li></ul>
+ <h3>Roteiro de 50 minutos</h3>
+ <table class="tab"><tr><th>Tempo</th><th>O que fazer</th></tr>
+ <tr><td>5 min</td><td>Mostre um copo de água barrenta e pergunte: como deixar essa água limpa?</td></tr>
+ <tr><td>30 min</td><td>Duplas jogam; um lê a professora da tela, o outro anota as hipóteses.</td></tr>
+ <tr><td>10 min</td><td>Discussão: quais hipóteses a turma acertou e o que surpreendeu.</td></tr>
+ <tr><td>5 min</td><td>Cada dupla relata por escrito um dos experimentos.</td></tr></table>
+ <h3>Fase por fase</h3>
+ <table class="tab"><tr><th>Fase</th><th>O aluno faz</th><th>Para discutir</th><th>Conceitos</th></tr>
+ <tr><td>1. A bandeja bagunçada</td><td>Separa feijão, areia e ferro com 3 ferramentas</td><td>Como separar arroz, clipes e farinha?</td><td>Catação, peneiração, separação magnética.</td></tr>
+ <tr><td>2. O filtro de garrafa</td><td>Monta 4 camadas e testa com água barrenta</td><td>Por que água clara ainda não é potável?</td><td>Filtração, água potável.</td></tr>
+ <tr><td>3. Água e óleo</td><td>Agita, espera e separa com o funil</td><td>Para onde vai o óleo de fritura?</td><td>Decantação, densidade.</td></tr>
+ <tr><td>4. O sal que voltou</td><td>Evapora a água e pesa o sal</td><td>Por que a chuva não é salgada?</td><td>Dissolução, evaporação, grama e mililitro.</td></tr>
+ <tr><td>5. Volta ou não volta</td><td>Aquece 6 materiais e prevê se voltam</td><td>Reciclar latinha é reversível?</td><td>Mudança reversível e irreversível.</td></tr></table>
+ <h3>Avaliação</h3>
+ <p>Use o relatório de campo impresso, o registro de hipóteses e o relato escrito pela dupla. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
+ <h3>Sequência de 3 aulas</h3>
+ <ol><li><b>Aula 1.</b> Jogo completo e separação real da bandeja com ímã e peneira.</li><li><b>Aula 2.</b> Filtro de garrafa em grupos e pote de água com óleo. Monte o prato de água salgada ao sol.</li><li><b>Aula 3.</b> Pesagem do sal do prato, teste de gelo, chocolate e manteiga, e demonstração das mudanças irreversíveis.</li></ol>
+ <h3>Cuidados na mediação</h3>
+ <p>A água do filtro caseiro não pode ser bebida: reforce isso antes e depois da atividade. As demonstrações com fogo e fogão são feitas apenas pelo professor. As quantidades de feijão e de ferro, os tempos, os 10 g de sal e os 100 mL de água são de um modelo do jogo; não são medidas. No experimento real da fase 4, o sal pesado costuma dar um pouco menos, porque parte fica no copo e na colher.</p>
+ <h3>De onde vem a ordem do filtro</h3>
+ <p>A ordem das camadas (algodão no gargalo, depois areia e por fim cascalho, do mais fino para o mais grosso) e o aviso de que o filtro não torna a água boa para beber seguem o roteiro "Cria o teu filtro de água", do portal Educar para o Ambiente, do Governo dos Açores.</p>
+ <h3>Referências</h3>
+ <ul class="ref">
+ <li>Brasil. Ministério da Educação. Base Nacional Comum Curricular. Brasília: MEC, 2018.</li>
+ <li>Governo dos Açores. Experiências com ambiente: cria o teu filtro de água. Portal Educar para o Ambiente. Disponível em: educarparaoambiente.azores.gov.pt.</li></ul>
+ </div>`;
+ $('bVt').onclick=inicio;$('bPr').onclick=()=>window.print();
+}
+
+/* ================= RANKING ================= */
+const firebaseConfig={apiKey:"AIzaSyCbXi3UCVl8oLleBzGb6DqWSxbZmZU2yDQ",authDomain:"jogos-ranking.firebaseapp.com",projectId:"jogos-ranking",storageBucket:"jogos-ranking.firebasestorage.app",messagingSenderId:"958784915420",appId:"1:958784915420:web:4212d3ad278f02d600f119"};
+const GAME_ID="mistura-e-separa";let db=null,fs=null,salvo=false;
+(async()=>{try{const a=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");const f=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");db=f.getFirestore(a.initializeApp(firebaseConfig));fs=f;carregar();}catch(e){$('rankList').innerHTML='<li><span>Ranking indisponível sem internet.</span></li>';$('rankNote').textContent='O jogo funciona normalmente. O ranking volta quando houver conexão.';}})();
+async function carregar(){if(!db)return;try{const q=fs.query(fs.collection(db,'games',GAME_ID,'scores'),fs.orderBy('score','desc'),fs.limit(10));const sn=await fs.getDocs(q);const r=[];sn.forEach(d=>r.push(d.data()));$('rankNote').textContent='Maior pontuação primeiro.';$('rankList').innerHTML=r.length?r.map((x,i)=>`<li><span><span class="rp">${i+1}º</span>${esc(x.name||'?')}</span><span>${(Number(x.score)||0).toLocaleString('pt-BR')} pts · ${esc(x.level||'')}</span></li>`).join(''):'<li><span>Seja o primeiro do ranking!</span></li>';}catch(e){$('rankList').innerHTML='<li><span>Não foi possível carregar o ranking.</span></li>';}}
+async function salvar(nivel){if(salvo)return;const nome=$('pName').value.trim(),st=$('sSt');if(!nome){st.textContent='Digite seu nome primeiro.';return;}if(!db){st.textContent='Sem conexão com o ranking. O resultado não foi enviado.';return;}
+ $('bS').disabled=true;try{await fs.addDoc(fs.collection(db,'games',GAME_ID,'scores'),{name:nome.slice(0,20),score:Math.max(0,S.tot),level:nivel,ts:fs.serverTimestamp()});salvo=true;st.textContent='Salvo no Ranking Global!';carregar();}catch(e){$('bS').disabled=false;st.textContent='Erro ao salvar. Tente de novo.';}}
+window.__a={get S(){return S},get G(){return G},FASES,inicio,novo,intro,guia};
+inicio();
+</script>
+</body>
+</html>
