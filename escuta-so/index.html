@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escuta Só</title>
+<style>
+:root{--main:#1d4ed8;--deep:#1e3a8a;--soft:#eff6ff;--line:#bfdbfe;--ink:#10212b;--mut:#4d6370;--co2:#e53935;--ch4:#ef6c00;--ok:#2e7d32;--bad:#c62828}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#fff;color:var(--ink);line-height:1.45}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 40px}
+a.hub{color:var(--deep);font-weight:700;text-decoration:none;font-size:.9rem}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+h1{font-size:1.4rem;color:var(--deep);letter-spacing:-.01em}
+h2{font-size:1.2rem;color:var(--deep);margin-bottom:6px;letter-spacing:-.01em}
+h3{font-size:1rem;color:var(--deep);margin:14px 0 6px}
+.hud{display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:var(--soft);color:var(--deep);border-radius:99px;padding:5px 12px;font-weight:700;font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{border:2px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px;background:#fff}
+.btn{background:var(--main);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:1rem;font-weight:700;cursor:pointer;font-family:inherit;touch-action:manipulation}
+.btn:hover{background:var(--deep)}.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:#fff;color:var(--deep);border:2px solid var(--main)}
+.btn.sm{padding:9px 14px;font-size:.92rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.small{font-size:.86rem;color:var(--mut)}
+canvas.cena{width:100%;height:auto;display:block;border:2px solid var(--line);border-radius:16px;touch-action:none;background:#fff;margin-top:10px}
+.top{justify-content:space-between}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--main);color:#fff;border-radius:14px;padding:8px 14px;font-weight:800;font-size:1.05rem}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tool{border:2px solid var(--line);background:#fff;color:var(--deep);border-radius:12px;padding:9px 12px;font-weight:700;font-family:inherit;font-size:.92rem;cursor:pointer;touch-action:manipulation}
+.tool.on{border-color:var(--main);background:var(--soft)}
+.tool:disabled{opacity:.4}
+.mets{display:grid;gap:8px;margin-top:10px}
+.met{display:grid;grid-template-columns:92px 1fr 52px;gap:8px;align-items:center;font-weight:700;font-size:.9rem}
+.met .bar{position:relative;height:18px;background:#f1f4f5;border-radius:99px;overflow:hidden}
+.met .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .15s}
+.met .alvo{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--ink);border-radius:2px}
+.met .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+.met.co2 .fill{background:var(--co2)}.met.ch4 .fill{background:var(--ch4)}
+.saldo .bar{background:linear-gradient(90deg,#e8f5e9 50%,#ffebee 50%)}
+.saldo .zero{position:absolute;left:50%;top:-3px;bottom:-3px;width:3px;background:var(--ink)}
+.saldo .fill{border-radius:0}
+.obj{display:flex;gap:10px;align-items:flex-start;background:#fff8e1;border:2px solid #ffe082;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:.95rem}
+.obj b{color:#8d6e00;white-space:nowrap}
+.acao{display:flex;gap:10px;align-items:center;background:var(--soft);border-left:5px solid var(--main);border-radius:0 12px 12px 0;padding:9px 12px;margin-top:8px;font-weight:600;font-size:.95rem;min-height:64px}@media(max-width:640px){.acao{min-height:5.4em}}
+.acao .dedo{font-size:1.25rem;animation:pulo 1s ease-in-out infinite}
+@keyframes pulo{50%{transform:translateX(4px)}}
+.help{width:34px;height:34px;border-radius:50%;border:2px solid var(--main);background:#fff;color:var(--deep);font-weight:800;font-size:1rem;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(16,33,43,.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal .card{max-width:460px;width:100%}
+.intro{text-align:center;padding:26px 18px}
+.intro .ic{font-size:3rem;line-height:1}
+.intro .n{color:var(--mut);font-weight:700;font-size:.85rem;margin-top:8px}
+.passos{display:grid;gap:8px;margin:16px auto;max-width:420px;text-align:left}
+.passos div{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:600}
+.passos b{font-size:1.3rem;min-width:1.6em;text-align:center}
+.res{text-align:center}
+.res .big{font-size:2.6rem;font-weight:800;color:var(--deep);line-height:1.1}
+.res .ok{color:var(--ok);font-weight:800}.res .no{color:var(--bad);font-weight:800}
+.pensa{background:var(--soft);border-radius:14px;padding:12px 14px;margin:14px auto;max-width:520px;text-align:left}
+.pensa b{color:var(--deep)}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.box{border:2px dashed var(--line);border-radius:14px;padding:10px;min-height:110px;cursor:pointer}
+.box h4{font-size:.92rem;color:var(--deep);margin-bottom:6px}
+.box.alvo{border-color:var(--main);background:var(--soft)}
+.cards{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;min-height:48px}
+.ct{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 11px;font-weight:700;font-size:.9rem;cursor:pointer;box-shadow:0 2px 0 var(--line);font-family:inherit;color:var(--ink);transition:transform .5s}
+.ct.sel{border-color:var(--main);background:var(--soft);transform:translateY(-2px)}
+.ct.certo{border-color:var(--ok);background:#e8f5e9}.ct.errado{border-color:var(--bad);background:#ffebee}
+.ct.movido{animation:voa .8s ease}
+@keyframes voa{0%{transform:translateY(-30px) scale(1.1);opacity:.3}100%{transform:none;opacity:1}}
+.capa{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+.capa canvas{width:100%;height:auto;display:block;border-radius:16px;background:var(--soft)}
+.opts{display:grid;gap:8px;margin-top:6px}
+.opts .l{font-size:.8rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);cursor:pointer}
+.sw button.on{box-shadow:0 0 0 3px var(--deep)}
+.sw .tx{width:auto;height:auto;border-radius:10px;padding:6px 10px;font-weight:700;font-size:.85rem;background:#fff;color:var(--deep);font-family:inherit;border:0}
+input.nome{border:2px solid var(--line);border-radius:12px;padding:11px;font-size:1rem;font-family:inherit;width:100%}
+input[type=range]{width:100%;accent-color:var(--main)}
+.tab{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:6px}
+.tab th{text-align:left;background:var(--soft);color:var(--deep);padding:7px 6px}
+.tab td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:top}
+.guia p,.guia li{font-size:.95rem;margin-bottom:6px}
+.guia ul,.guia ol{padding-left:20px}
+.hab{border-left:5px solid var(--main);background:var(--soft);padding:10px 14px;border-radius:0 12px 12px 0;font-size:.95rem}
+.ref li{font-size:.86rem;color:var(--mut)}
+.ranking{border:3px solid var(--main);border-radius:18px;padding:0 16px 12px;overflow:hidden;margin-top:12px}
+.ranking h3{font-size:1rem;margin:0 -16px 8px;padding:10px 16px;background:var(--main);color:#fff}
+.ranking ol{list-style:none}.ranking li{display:flex;justify-content:space-between;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:.92rem}
+.ranking li:last-child{border-bottom:0}.rp{display:inline-block;min-width:2.1em;font-weight:800;color:var(--deep)}
+.savebox{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.savebox input{flex:1;min-width:160px;border:2px solid var(--line);border-radius:12px;padding:11px;font-size:1rem;font-family:inherit}
+.rel{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center}
+.rel canvas{width:120px;height:120px;border-radius:50%;background:var(--soft)}
+.mini{width:100%;max-width:420px;height:auto;display:block;margin:10px auto 0}
+@media (max-width:620px){.wrap{padding:10px 8px 30px}.card{padding:12px;border-radius:16px}.capa{grid-template-columns:1fr}.met{grid-template-columns:70px 1fr 44px;font-size:.82rem}.chip{font-size:.95rem}.rel{grid-template-columns:80px 1fr}.rel canvas{width:80px;height:80px}}
+@media print{a.hub,header .hud,.ranking,.noprint{display:none!important}.card{border:1px solid #ccc;break-inside:avoid}body{font-size:12px}}
+
+/* ===== pele profissional ===== */
+:root{--main:#1d4ed8;--deep:#1e3a8a;--soft:#eff6ff;--line:#bfdbfe;--ink:#1f2421;--mut:#5f6b66;--ok:#15803d;--bad:#b3261e}
+body{background:#f6f7f5;color:var(--ink);-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px}
+h1{font-size:1.35rem;font-weight:750;letter-spacing:-.015em;color:var(--ink)}
+h2{color:var(--ink);font-weight:750}
+h3{color:var(--deep);font-size:.95rem;text-transform:uppercase;letter-spacing:.04em}
+a.hub{color:var(--mut);font-weight:600}
+.card{border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(16,24,20,.05)}
+.pill{border-radius:4px;background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn{border-radius:6px;font-weight:650;padding:11px 20px;letter-spacing:.01em}
+.btn.ghost{border:1px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{background:var(--soft)}
+.tool{border:1px solid var(--line);border-radius:6px;font-weight:600;color:var(--ink)}
+.tool.on{border-color:var(--main);background:var(--soft);box-shadow:inset 0 0 0 1px var(--main)}
+.eyebrow{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.titulo{font-size:1.15rem;font-weight:750;color:var(--ink);letter-spacing:-.01em}
+.obj{background:#fafbfa;border:1px solid var(--line);border-left:3px solid var(--main);border-radius:6px;font-size:.92rem}
+.obj b{color:var(--deep);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding-top:2px}
+.acao{background:#fff;border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:6px;font-weight:500;font-size:.93rem}
+canvas.cena{border:1px solid var(--line);border-radius:8px;background:#fbfcfb}
+.help{border:1px solid var(--line);color:var(--ink);font-weight:700}
+.intro .ic{font-size:2.6rem;font-weight:800;color:var(--main);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.passos div{background:#fafbfa;border:1px solid var(--line);border-radius:6px;font-weight:500}
+.passos b{font-size:.85rem;color:#fff;background:var(--main);border-radius:4px;min-width:1.7em;padding:2px 0}
+.res .big{color:var(--ink)}
+.pensa{background:#fafbfa;border:1px solid var(--line);border-radius:6px}
+.pensa b{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+.hab{border-left:3px solid var(--main);border-radius:0 6px 6px 0}
+.tab th{background:#f2f5f3;color:var(--ink);font-size:.82rem}
+.ranking{border:1px solid var(--line);border-radius:10px}
+.ranking h3{background:var(--ink);text-transform:none;letter-spacing:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="hub" href="https://ernandes-sobreira.github.io/jogos-ambientais/">← Todos os jogos</a>
+<header>
+  <h1>Escuta Só</h1>
+  <div class="hud" id="hud" style="display:none"><span class="pill" id="hF"></span><span class="pill" id="hP"></span></div>
+</header>
+<main id="tela"></main>
+<div class="ranking" id="rankBox"><h3>Ranking Global</h3><ol id="rankList"><li><span>Carregando o ranking...</span></li></ol><p class="small" id="rankNote"></p></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const rr=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W=760,H=372;
+function hex(h){h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(a,b,t){const A=hex(a),B=hex(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`;}
+
+/* ================= AVATAR ================= */
+const PELES=['#f6d3b8','#e3b18b','#c68a5e','#94603e','#5d3b26'];
+const CABS=['#1b1b1b','#4e342e','#8d6e63','#d4a85a','#b5532f'];
+const CAMISAS=['#00838f','#2e7d32','#f9a825','#c62828','#6a1b9a','#37474f'];
+const ESTILOS=[['curto','Curto'],['cacheado','Cacheado'],['longo','Longo'],['coque','Coque'],['raspado','Raspado']];
+const CHAPEUS=[['nenhum','Sem'],['bone','Boné'],['campo','Chapéu']];
+let A={pele:2,cab:0,estilo:'cacheado',camisa:0,chapeu:'campo',nome:''};
+try{const s=JSON.parse(localStorage.getItem('bc_avatar')||'null');if(s)A=Object.assign(A,s);}catch(e){}
+function salvaA(){try{localStorage.setItem('bc_avatar',JSON.stringify(A));}catch(e){}}
+function avatar(c,x,y,s,a,prancheta){
+ c.save();c.translate(x,y);c.scale(s,s);
+ const pele=PELES[a.pele],cab=CABS[a.cab],cam=CAMISAS[a.camisa];
+ if(a.estilo==='longo'){c.fillStyle=cab;c.beginPath();c.ellipse(0,-39,12.5,15,0,0,7);c.fill();c.fillRect(-12.5,-40,25,22);}
+ if(a.estilo==='cacheado'){c.fillStyle=cab;c.beginPath();c.ellipse(0,-40,15,14.5,0,0,7);c.fill();}
+ c.fillStyle=cam;c.beginPath();c.moveTo(-16,0);c.quadraticCurveTo(-17,-21,-6,-25);c.lineTo(6,-25);c.quadraticCurveTo(17,-21,16,0);c.closePath();c.fill();
+ c.fillStyle='rgba(0,0,0,.12)';c.fillRect(-1,-24,2,24);
+ c.fillStyle=pele;c.fillRect(-3.5,-29,7,6);
+ if(prancheta){c.fillStyle='#8d6e63';c.fillRect(4,-19,13,16);c.fillStyle='#fff';c.fillRect(5.5,-17,10,12);c.strokeStyle='#90a4ae';c.lineWidth=.8;for(let i=0;i<4;i++){c.beginPath();c.moveTo(7,-14+i*2.6);c.lineTo(14,-14+i*2.6);c.stroke();}}
+ c.strokeStyle=cam;c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(-11,-20);c.lineTo(-4,-9);c.stroke();
+ c.fillStyle=pele;c.beginPath();c.arc(-3,-8,3,0,7);c.fill();
+ c.fillStyle=pele;c.beginPath();c.ellipse(0,-39,9.5,11,0,0,7);c.fill();
+ c.beginPath();c.arc(-9.4,-38,2.3,0,7);c.arc(9.4,-38,2.3,0,7);c.fill();
+ c.fillStyle=cab;
+ if(a.estilo==='curto'){c.beginPath();c.ellipse(0,-44.5,10,6.8,0,Math.PI,0);c.fill();c.fillRect(-10,-46,2.8,7);c.fillRect(7.2,-46,2.8,7);}
+ if(a.estilo==='cacheado'){for(let i=0;i<13;i++){const an=Math.PI*(.8+i*1.4/12);c.beginPath();c.arc(Math.cos(an)*12,-41+Math.sin(an)*11.5,4.2,0,7);c.fill();}}
+ if(a.estilo==='longo'){c.beginPath();c.ellipse(0,-44.5,10.6,7.2,0,Math.PI,0);c.fill();}
+ if(a.estilo==='coque'){c.beginPath();c.ellipse(0,-44.5,10,6.4,0,Math.PI,0);c.fill();c.beginPath();c.arc(0,-53,5.2,0,7);c.fill();}
+ if(a.estilo==='raspado'){c.globalAlpha=.5;c.beginPath();c.ellipse(0,-44,9.8,6.2,0,Math.PI,0);c.fill();c.globalAlpha=1;}
+ c.fillStyle='#2b2a26';c.beginPath();c.arc(-3.4,-39,1.25,0,7);c.arc(3.4,-39,1.25,0,7);c.fill();
+ c.strokeStyle='#2b2a26';c.lineWidth=1;c.beginPath();c.arc(0,-35.6,2.6,.25,Math.PI-.25);c.stroke();
+ if(a.chapeu==='bone'){c.fillStyle=cam;c.beginPath();c.ellipse(0,-46,10.6,5.8,0,Math.PI,0);c.fill();c.fillRect(-10.6,-47,21.2,2.6);c.beginPath();c.ellipse(8.5,-46.2,8,2.2,0,0,7);c.fill();}
+ if(a.chapeu==='campo'){c.fillStyle='#d7c49e';c.beginPath();c.ellipse(0,-46,16.5,3.6,0,0,7);c.fill();c.beginPath();c.ellipse(0,-48,9.2,6.4,0,Math.PI,0);c.fill();c.fillStyle='#8d6e63';c.fillRect(-9.2,-49,18.4,1.9);}
+ c.restore();
+}
+function pernas(c,x,y,s,a){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='#455a64';c.fillRect(-11,0,9,20);c.fillRect(2,0,9,20);c.fillStyle='#3e2723';c.fillRect(-12,18,11,4);c.fillRect(1,18,11,4);c.restore();}
+
+/* ================= CENA ================= */
+const CORES={main:'#1d4ed8',deep:'#1e3a8a'};
+function sr(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+function syncMol(){}function partic(){}
+function drawCena(c,G){if(G.desenha)G.desenha(c);}
+/* ================= TELA / LOOP ================= */
+let G=null,S=null,raf=0,ultimo=0,cx=null;
+function laco(ts){const dt=Math.min(.05,(ts-ultimo)/1000||0);ultimo=ts;if(G){G.t+=dt;if(G.upd)G.upd(dt);syncMol(G,dt);partic(G,dt);if(cx)drawCena(cx,G);if(G.extra)G.extra(cx);}raf=requestAnimationFrame(laco);}
+function parar(){cancelAnimationFrame(raf);raf=0;}
+function rodar(){parar();ultimo=performance.now();raf=requestAnimationFrame(laco);}
+function hud(){$('hud').style.display='flex';$('hF').textContent=`Fase ${S.f+1} de ${FASES.length}`;$('hP').textContent=`${Math.max(0,S.tot+S.fp)} pts`;}
+function telaJogo(chip,info){
+ const F=FASES[S.f];
+ $('tela').innerHTML=`<div class="card"><div class="row top"><span class="chip" id="chip">${chip}</span><div class="row"><span class="pill" id="info">${info||''}</span><button class="help" id="bAj" aria-label="Como jogar">?</button></div></div>
+ <div class="obj"><b>🎯 Objetivo</b><span>${F.obj}</span></div><div class="acao"><span class="dedo">👉</span><span id="acao"></span></div>
+ <canvas class="cena" id="cv"></canvas><div class="ctrl" id="ctrl"></div><div class="mets" id="mets"></div></div>`;
+ $('bAj').onclick=ajuda;
+ const cv=$('cv'),dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cx=cv.getContext('2d');cx.setTransform(dpr,0,0,dpr,0,0);
+ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(G&&G.tap)G.tap(x,y);});
+}
+function acao(t){const e=$('acao');if(e&&e.innerHTML!==t)e.innerHTML=t;}
+function ajuda(){const F=FASES[S.f],d=document.createElement('div');d.className='modal';
+ d.innerHTML=`<div class="card intro"><div class="ic">${F.ic}</div><h2>${F.nome}</h2><div class="obj" style="text-align:left"><b>🎯 Objetivo</b><span>${F.obj}</span></div><div class="passos">${F.passos.map(p=>`<div><b>${p[0]}</b><span>${p[1]}</span></div>`).join('')}</div><button class="btn">Entendi</button></div>`;
+ d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON')d.remove();};document.body.appendChild(d);}
+function medidor(id,rot,cls,max,alvo){const a=alvo!=null?`<span class="alvo" style="left:${alvo/max*100}%"></span>`:'';return`<div class="met ${cls}" id="${id}" data-max="${max}"><span>${rot}</span><div class="bar"><span class="fill"></span>${a}</div><span class="v"></span></div>`;}
+function poeMed(id,v){const e=$(id);if(!e)return;const m=+e.dataset.max;e.querySelector('.fill').style.width=clamp(v/m*100,0,100)+'%';e.querySelector('.v').textContent=Math.round(v);}
+function poeSaldo(v,max){const e=$('mSaldo');if(!e)return;const f=e.querySelector('.fill'),p=clamp(Math.abs(v)/max*50,0,50);if(v<0){f.style.left=(50-p)+'%';f.style.width=p+'%';f.style.background='#43a047';}else{f.style.left='50%';f.style.width=p+'%';f.style.background='#e53935';}e.querySelector('.v').textContent=(v>0?'+':'')+Math.round(v);}
+
+/* ================= FASES ================= */
+const FASES=[
+ {nome:'A régua que canta',ic:'01',obj:'Fazer uma régua vibrar na beira da mesa com três tamanhos para fora e descobrir quando o som sai grave e quando sai agudo.',passos:[['1','Ouça a professora e ligue o som do aparelho.'],['2','Arraste a ponta da régua para mudar o tamanho.'],['3','Solte a régua e escute. Teste 5, 15 e 25 cm.']],ini:()=>f1()},
+ {nome:'Garrafas musicais',ic:'02',obj:'Bater em garrafas com quantidades diferentes de água e montar uma escada de sons, do mais grave ao mais agudo.',passos:[['1','Toque em cada garrafa para bater com a colher.'],['2','Arraste o nível da água para cima e para baixo.'],['3','Toque a escada do grave ao agudo.']],ini:()=>f2()},
+ {nome:'Telefone de barbante',ic:'03',obj:'Descobrir como o som viaja pelo barbante de um copo ao outro, testando o fio frouxo, esticado e preso com o dedo.',passos:[['1','Arraste a criança para esticar ou afrouxar o fio.'],['2','Toque em Falar no copo.'],['3','Faça os três testes.']],ini:()=>f3()},
+ {nome:'Caça ao barulho',ic:'04',obj:'Medir o som de cinco lugares da escola com o medidor de decibéis e montar um gráfico de barras.',passos:[['1','Arraste o medidor até um lugar da escola.'],['2','Espere o número parar e toque em Anotar.'],['3','Leia o gráfico para achar o lugar mais silencioso e o mais barulhento.']],ini:()=>f4()},
+ {nome:'Volume seguro',ic:'05',obj:'Ajudar três amigos a escolher o volume do fone de ouvido que protege a audição pelo tempo que cada um escuta.',passos:[['1','Arraste o botão de volume para cima e para baixo.'],['2','Veja o tempo seguro por semana.'],['3','Ache o volume mais alto que ainda é seguro.']],ini:()=>f5()}
+];
+function telaJogo(chip,info){const F=FASES[S.f];
+ $('tela').innerHTML=`<div class="card"><div class="row top"><div><div class="eyebrow">Fase ${S.f+1} de ${FASES.length}</div><div class="titulo" id="chip">${chip}</div></div><div class="row"><span class="pill" id="info">${info||''}</span><button class="help" id="bAj" aria-label="Como jogar">?</button></div></div>
+ <div class="obj"><b>Objetivo</b><span>${F.obj}</span></div><div class="acao"><span id="acao"></span></div>
+ <div class="row" id="vBar" style="display:none;gap:6px;margin-top:10px;flex-wrap:wrap"><button class="tool" data-v="int">Tela inteira</button><button class="tool" data-v="exp">Experimento</button><button class="tool" data-v="cad">Caderno</button></div>
+ <div id="cvW" style="overflow:hidden;border-radius:10px"><canvas class="cena" id="cv"></canvas></div><div class="ctrl" id="ctrl"></div><div class="mets" id="mets"></div></div>`;
+ $('bAj').onclick=ajuda;
+ const cv=$('cv');document.querySelectorAll('#vBar button').forEach(b=>b.onclick=()=>vista(b.dataset.v));vista('exp');
+ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(G&&G.tap)G.tap(x,y);});}
+function intro(){parar();G=null;cx=null;hud();const F=FASES[S.f];$('rankBox').style.display='none';
+ $('tela').innerHTML=`<div class="card intro"><div class="ic">${F.ic}</div><div class="n">FASE ${S.f+1} DE ${FASES.length}</div><h2>${F.nome}</h2><div class="obj" style="text-align:left;max-width:460px;margin:12px auto 0"><b>Objetivo</b><span>${F.obj}</span></div>
+ <div class="passos">${F.passos.map(p=>`<div><b>${p[0]}</b><span>${p[1]}</span></div>`).join('')}</div><button class="btn" id="bGo">Começar</button></div>`;
+ $('bGo').onclick=()=>{S.fp=0;F.ini();};}
+function fimFase(pts,ok,oque,pergunta,extraHtml){
+ parar();pts=Math.max(0,Math.round(pts));S.fp=0;S.tot+=pts;S.res[S.f]={pts,ok,oque};hud();
+ $('tela').innerHTML=`<div class="card res"><div class="eyebrow">Fase ${S.f+1} · ${FASES[S.f].nome}</div><div class="big">+${pts}</div>
+ <p class="${ok?'ok':'no'}">${ok?'Meta cumprida':'Meta não cumprida'}</p>${extraHtml||''}
+ <div class="pensa"><b>Síntese</b><br>${oque}</div><div class="pensa"><b>Para discutir</b><br>${pergunta}</div>
+ <div class="row" style="justify-content:center"><button class="btn" id="bNx">${S.f<FASES.length-1?'Próxima fase':'Ver relatório'}</button></div></div>`;
+ $('bNx').onclick=()=>{S.f++;if(S.f<FASES.length)intro();else relatorio();};}
+function ptr(fn,ev){const cv=$('cv');cv.style.touchAction='none';cv.addEventListener(ev||'pointermove',e=>{const r=cv.getBoundingClientRect();fn((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,e);});}
+function opcoes(perg,ops,cb){$('ctrl').innerHTML=`<div style="width:100%"><b>${perg}</b><div style="display:grid;gap:6px;margin-top:8px">${ops.map((t,i)=>`<button class="tool" style="text-align:left" data-o="${i}">${t}</button>`).join('')}</div></div>`;
+ document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-o]').forEach(x=>x.classList.toggle('on',x===b));cb(+b.dataset.o,b);});}
+
+let VISTA='exp';
+function nitido(){const cv=$('cv');if(!cv)return;const r=cv.getBoundingClientRect().width||W;const s=Math.min(4,Math.max(1.5,r*(window.devicePixelRatio||1)/W));cv.width=Math.round(W*s);cv.height=Math.round(H*s);cx=cv.getContext('2d');cx.setTransform(s,0,0,s,0,0);}
+function vista(v){VISTA=v;const cv=$('cv'),w=$('cvW');if(!cv||!w)return;const mob=w.clientWidth<600,bar=$('vBar');if(bar)bar.style.display=mob?'flex':'none';
+ if(!mob||v==='int'){cv.style.width='100%';cv.style.transform='';}else{cv.style.width=(760/480*100)+'%';cv.style.transform=v==='cad'?'translateX(-36.84%)':'';}
+ document.querySelectorAll('#vBar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));nitido();}
+window.addEventListener('resize',()=>{if($('cv'))vista(VISTA);});
+const f1x=v=>(Math.round(v*10)/10).toFixed(1).replace('.',',');
+const INK='#1f2421',MUT='#5f6b66',LINE='#dfe3e0',ACC='#1d4ed8',ACC2='#1e3a8a',BLUE='#2563a8';
+const ajuste=(xs,ys)=>{const n=xs.length,mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2;});const b=sxy/sxx;return{b,a:my-b*mx};};
+function eixos(c,o){const{x0,y0,w,h,xmin,xmax,ymin,ymax,xt,yt,xf,yf,titulo}=o;const X=v=>x0+(v-xmin)/(xmax-xmin)*w,Y=v=>y0+h-(v-ymin)/(ymax-ymin)*h;
+ c.fillStyle='#fff';c.fillRect(x0,y0,w,h);c.strokeStyle='#eef0ee';c.lineWidth=1;c.font='500 10.5px system-ui';c.fillStyle=MUT;
+ yt.forEach(v=>{c.beginPath();c.moveTo(x0,Y(v)+.5);c.lineTo(x0+w,Y(v)+.5);c.stroke();c.textAlign='right';c.fillText(yf?yf(v):v,x0-6,Y(v)+3.5);});
+ xt.forEach(v=>{c.textAlign='center';c.fillText(xf?xf(v):v,X(v),y0+h+14);c.fillStyle=MUT;c.fillRect(X(v)-.5,y0+h,1,4);});
+ c.strokeStyle=INK;c.lineWidth=1;c.beginPath();c.moveTo(x0,y0);c.lineTo(x0,y0+h);c.lineTo(x0+w,y0+h);c.stroke();
+ if(titulo){c.fillStyle=INK;c.font='700 11px system-ui';c.textAlign='left';c.fillText(titulo.toUpperCase(),x0,y0-10);}return{X,Y};}
+function painelR(c,y,h){c.fillStyle='#fff';c.fillRect(478,y,268,h);c.strokeStyle=LINE;c.lineWidth=1;c.strokeRect(478.5,y+.5,267,h-1);}
+function rotulo(c,x,y,t,cor){c.fillStyle=cor||MUT;c.font='700 10px system-ui';c.textAlign='left';c.fillText(t.toUpperCase(),x,y);}
+function linhaM(c,x,y,lab,val,cor){c.font='500 12.5px system-ui';c.fillStyle=INK;c.textAlign='left';c.fillText(lab,x,y);c.font='700 12.5px system-ui';c.textAlign='right';c.fillStyle=cor||INK;c.fillText(val,x+240,y);c.strokeStyle='#f0f2f0';c.lineWidth=1;c.beginPath();c.moveTo(x,y+6);c.lineTo(x+240,y+6);c.stroke();}
+function fonte(c,t){c.fillStyle=MUT;c.font='500 10px system-ui';c.textAlign='left';c.fillText(t,24,H-8);}
+
+(()=>{const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'font');Object.defineProperty(CanvasRenderingContext2D.prototype,'font',{get(){return d.get.call(this);},set(v){d.set.call(this,String(v).replace(/(\d+(?:\.\d+)?)px/,(m,n)=>(+n*FSC).toFixed(1)+'px'));},configurable:true});})();
+let FSC=1.25;
+const ptrU=fn=>ptr(fn,'pointerup');
+const AZ='#0ea5e9',AZ2='#0369a1';
+const nf=v=>Math.round(v).toLocaleString('pt-BR');
+function quebra(c,t,x,y,w,lh){lh*=FSC;const ws=t.split(' ');let l='';for(const p of ws){if(c.measureText(l+p).width>w&&l){c.fillText(l,x,y);l='';y+=lh;}l+=p+' ';}c.fillText(l,x,y);return y;}
+function botao(txt,fn,extra){$('ctrl').innerHTML=(extra||'')+`<span class="small" style="color:var(--mut)">Analise o resultado com calma.</span><button class="btn" id="bCont">${txt}</button>`;$('bCont').onclick=()=>{$('ctrl').innerHTML='';fn();};}
+const RNG=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+const MOB=()=>window.innerWidth<600;
+const TE='#92400e',TE2='#b45309',VM='#dc2626',OK='#15803d',AGUA='#bae6fd';
+function selo(c,x,y,ok,t){c.fillStyle=ok?'#dcfce7':'#fee2e2';c.beginPath();c.roundRect(x,y,240,30,6);c.fill();c.fillStyle=ok?OK:'#b91c1c';c.font='800 13px system-ui';c.textAlign='center';c.fillText(t,x+120,y+20);}
+/* ---------- professora e hipótese ---------- */
+function prof(c){const x=704,y=262;c.fillStyle='#78350f';c.beginPath();c.arc(x,y-56,17,Math.PI,0);c.fill();c.fillRect(x-17,y-56,6,16);c.fillRect(x+11,y-56,6,16);
+ c.fillStyle='#e0ac69';c.beginPath();c.arc(x,y-52,14,0,7);c.fill();c.fillStyle='#1f2937';c.beginPath();c.arc(x-5,y-54,1.8,0,7);c.arc(x+5,y-54,1.8,0,7);c.fill();
+ c.strokeStyle='#1f2937';c.lineWidth=1.5;c.beginPath();c.arc(x,y-49,5,.3,Math.PI-.3);c.stroke();c.fillStyle=ACC;c.beginPath();c.roundRect(x-20,y-36,40,62,10);c.fill();
+ c.strokeStyle='#78350f';c.lineWidth=3;c.beginPath();c.moveTo(x-18,y-18);c.lineTo(x-58,y-52);c.stroke();c.fillStyle='#e0ac69';c.beginPath();c.arc(x-18,y-18,5,0,7);c.fill();
+ c.fillStyle=INK;c.font='800 11px system-ui';c.textAlign='center';c.fillText('Professora',x,y+44);}
+function quadro(c){c.fillStyle='#fafaf9';c.fillRect(0,0,W,H);c.strokeStyle='#e7e5e4';c.lineWidth=2;c.strokeRect(8,8,640,H-16);}
+function aula(P,depois){let i=0;vista('int');const vai=()=>{G.aD=P[i].d;acao(`<b style="color:var(--main)">Professora:</b> ${P[i].t}`);
+  $('ctrl').innerHTML=(i?'<button class="btn ghost" id="bAv">Voltar</button>':'')+`<button class="btn" id="bAp">${i<P.length-1?'Continuar':'Começar'}</button><span class="small" style="color:var(--mut);margin-left:6px">explicação ${i+1} de ${P.length}</span>`;
+  if(i)$('bAv').onclick=()=>{i--;vai();};$('bAp').onclick=()=>{if(i<P.length-1){i++;vai();}else{G.aD=null;$('ctrl').innerHTML='';vista('exp');depois();}};};vai();}
+function hipotese(perg,ops,depois){acao(`<b style="color:var(--main)">Sua hipótese:</b> ${perg} Escolha antes de fazer o experimento.`);$('ctrl').innerHTML=ops.map((o,k)=>`<button class="tool" data-h="${k}">${o}</button>`).join('');
+ document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{G.hip=+b.dataset.h;G.hipT=ops[G.hip];$('ctrl').innerHTML='';depois();});}
+const AU=c=>{if(!G.aD)return false;quadro(c);G.aD(c);prof(c);return true;};
+function txtQ(c,lin,x,y,tam){c.textAlign='left';lin.forEach((l,i)=>{c.fillStyle=l[0]==='*'?ACC2:INK;c.font=`${l[0]==='*'?800:500} ${tam||13}px system-ui`;c.fillText(l.replace(/^\*/,''),x,y+i*(tam||13)*1.9);});}
+function seta(c,x1,y1,x2,y2,cor){c.strokeStyle=cor||ACC2;c.fillStyle=cor||ACC2;c.lineWidth=2;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();const a=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-9*Math.cos(a-.4),y2-9*Math.sin(a-.4));c.lineTo(x2-9*Math.cos(a+.4),y2-9*Math.sin(a+.4));c.fill();}
+/* ---------- desenhos ---------- */
+function cobertura(c,tipo,x0,x1,y,ys){const r=RNG(Math.round(x0*7+y));for(let x=x0+4;x<x1-2;x+=tipo==='grama'?5:9){const yy=ys?ys(x):y;
+ if(tipo==='grama'){c.strokeStyle=r()<.5?'#16a34a':'#22c55e';c.lineWidth=1.6;c.beginPath();c.moveTo(x,yy);c.lineTo(x+(r()-.5)*4,yy-8-r()*6);c.stroke();}
+ else if(tipo==='palhada'){c.strokeStyle=r()<.5?'#ca8a04':'#a16207';c.lineWidth=2;c.beginPath();const a=(r()-.5)*.6;c.moveTo(x-5,yy-1-r()*2);c.lineTo(x+5*Math.cos(a)+3,yy-1-r()*3+5*Math.sin(a));c.stroke();}}}
+function garrafa(c,x,y,w,h,tipo){c.fillStyle='rgba(224,242,254,.5)';c.strokeStyle='#94a3b8';c.lineWidth=1.5;c.beginPath();c.roundRect(x,y,w,h,8);c.fill();c.stroke();
+ c.beginPath();c.moveTo(x+w,y+6);c.lineTo(x+w+22,y+h*.45);c.lineTo(x+w+22,y+h*.75);c.lineTo(x+w,y+h-4);c.stroke();
+ c.fillStyle='#a16207';c.fillRect(x+2,y+h*.38,w-4,h*.6);c.fillStyle='#854d0e';for(let k=0;k<12;k++)c.fillRect(x+8+k*(w-16)/12,y+h*.6+(k%3)*4,3,3);
+ if(tipo!=='nu')cobertura(c,tipo,x+2,x+w-2,y+h*.38);}
+function copo(c,x,y,vol,tur){c.fillStyle=mix('#bae6fd','#92400e',tur/5);const hh=56*Math.min(1,vol/400);c.fillRect(x+3,y+59-hh,38,hh);c.strokeStyle='#64748b';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y);c.lineTo(x+3,y+60);c.lineTo(x+41,y+60);c.lineTo(x+44,y);c.stroke();
+ c.fillStyle=MUT;c.font='600 8px system-ui';c.textAlign='left';[100,200,300,400].forEach(v=>{c.fillRect(x+40,y+59-56*v/400,4,1);});}
+function gotas(c,x0,x1,y0,y1,t){c.fillStyle='#38bdf8';for(let k=0;k<14;k++){const x=x0+((k*37)%(x1-x0)),yy=y0+((t*160+k*23)%(y1-y0));c.beginPath();c.ellipse(x,yy,1.6,4,0,0,7);c.fill();}}
+
+let AC=null;
+function tom(f,d,tipo,vol){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;d=d||.6;o.type=tipo||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol||.2,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05);}catch(e){}}
+function alca(c,x,y,dir,cor){c.save();c.shadowColor='rgba(15,23,42,.3)';c.shadowBlur=6;c.shadowOffsetY=2;c.fillStyle=cor||ACC;c.beginPath();c.arc(x,y,17,0,7);c.fill();c.restore();c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(x,y,17,0,7);c.stroke();c.fillStyle='#fff';
+ const T=(a,b,d,e,g,h)=>{c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.lineTo(g,h);c.fill();};
+ if(dir==='v'){T(x,y-12,x-6,y-3,x+6,y-3);T(x,y+12,x-6,y+3,x+6,y+3);}else{T(x-12,y,x-3,y-6,x-3,y+6);T(x+12,y,x+3,y-6,x+3,y+6);}}
+function sombra(c,x,y,w){c.fillStyle='rgba(15,23,42,.12)';c.beginPath();c.ellipse(x,y,w,w*.2,0,0,7);c.fill();}
+function chao(c,y){const g=c.createLinearGradient(0,0,0,y);g.addColorStop(0,'#eff6ff');g.addColorStop(1,'#f8fafc');c.fillStyle=g;c.fillRect(0,0,W,y);c.fillStyle='#e2e8f0';c.fillRect(0,y,W,H-y);c.fillStyle='#cbd5e1';c.fillRect(0,y,W,2);}
+function crianca(c,x,y,cam,cab,pele){sombra(c,x,y,22);c.fillStyle='#334155';c.beginPath();c.roundRect(x-11,y-36,9,36,3);c.roundRect(x+2,y-36,9,36,3);c.fill();
+ c.fillStyle=cam;c.beginPath();c.roundRect(x-16,y-80,32,50,10);c.fill();c.fillStyle=pele;c.beginPath();c.arc(x,y-96,15,0,7);c.fill();
+ c.fillStyle=cab;c.beginPath();c.arc(x,y-100,15.5,Math.PI,0);c.fill();c.fillStyle='#1f2937';c.beginPath();c.arc(x-5,y-96,1.8,0,7);c.arc(x+5,y-96,1.8,0,7);c.fill();
+ c.strokeStyle='#1f2937';c.lineWidth=1.5;c.beginPath();c.arc(x,y-92,5,.3,Math.PI-.3);c.stroke();}
+function ondas(c,x,y,a0,a1,n,al,cor){c.strokeStyle=cor||ACC;c.lineWidth=2.5;c.lineCap='round';for(let k=0;k<n;k++){c.globalAlpha=al*(1-k/(n+1));c.beginPath();c.arc(x,y,12+k*9,a0,a1);c.stroke();}c.globalAlpha=1;c.lineCap='butt';}
+const hipL=c=>{if(G.hipT){c.fillStyle=MUT;c.font='600 10px system-ui';c.textAlign='left';quebra(c,`Hipótese: ${G.hipT}`,492,286,236,13);}};
+
+/* ---------- FASE 1 ---------- */
+function f1(){FSC=1.25;const EX=200,TY=200,PX=9,MIS=[5,15,25];G={t:0,L:15,drag:false,vib:0,R:{},fim:0,aD:null,fase:'aula'};telaJogo('A régua que canta','0 de 3 testes');
+ const fq=L=>Math.round(30000/(L*L)),tp=L=>L<=8?'agudo':L<=17?'médio':'grave';
+ const cena=(c,L,amp,alc)=>{chao(c,330);c.fillStyle='#92400e';c.fillRect(40,TY+14,14,116);c.fillRect(160,TY+14,14,116);c.fillStyle='#b45309';c.beginPath();c.roundRect(10,TY,EX-10,16,4);c.fill();c.fillStyle='#d97706';c.fillRect(12,TY,EX-14,4);
+  const x0=EX-(30-L)*PX,Lp=L*PX,f=fq(L),w=Math.min(40,5+f/14),tx=EX+Lp;
+  const curva=(ph,al)=>{c.globalAlpha=al;c.fillStyle='#fde047';c.strokeStyle='#a16207';c.lineWidth=1.2;c.beginPath();c.moveTo(EX,TY-9);for(let s=0;s<=1.001;s+=.1)c.lineTo(EX+s*Lp,TY-9+amp*s*s*ph);for(let s=1;s>=-.001;s-=.1)c.lineTo(EX+s*Lp,TY-1+amp*s*s*ph);c.closePath();c.fill();c.stroke();c.globalAlpha=1;};
+  c.fillStyle='#fde047';c.strokeStyle='#a16207';c.lineWidth=1.2;c.fillRect(x0,TY-9,EX-x0,8);c.strokeRect(x0,TY-9,EX-x0,8);
+  if(amp>0&&f>400){[-1,-.5,.5,1].forEach(p=>curva(p,.35));curva(0,.6);}else curva(amp>0?Math.sin(G.t*w):0,1);
+  if(!(amp>0))for(let k=0;k<=L;k++){c.fillStyle='#713f12';c.fillRect(EX+k*PX-.5,TY-9,1,k%5?3:6);}
+  c.fillStyle='#e0ac69';c.beginPath();c.roundRect(EX-80,TY-27,72,19,9);c.fill();c.beginPath();c.roundRect(EX-118,TY-44,50,26,12);c.fill();
+  if(amp>0)ondas(c,tx+6,TY-20,-1.2,.3,4,Math.min(1,amp/8),f>400?'#dc2626':f>90?'#f59e0b':'#1d4ed8');
+  c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();c.moveTo(EX,TY+84);c.lineTo(tx,TY+84);c.moveTo(EX,TY+76);c.lineTo(EX,TY+92);c.moveTo(tx,TY+76);c.lineTo(tx,TY+92);c.stroke();
+  c.fillStyle=INK;c.font='800 14px system-ui';c.textAlign='center';c.fillText(`${L} cm para fora da mesa`,EX+110,TY+112);
+  if(alc)alca(c,tx,TY+40,'h');};
+ const P=[{t:'O som nasce quando alguma coisa vibra, isto é, balança muito rápido para lá e para cá. Vamos ver isso com uma régua. Seguramos uma parte firme na mesa e deixamos a outra parte para fora.',d:c=>cena(c,15,0,false)},
+  {t:'Quando puxamos a ponta para baixo e soltamos, a régua vibra e faz som. Som fino, como um apito, chamamos de agudo. Som grosso, como um trovão, chamamos de grave.',d:c=>{cena(c,18,14,false);c.fillStyle='#fff';c.strokeStyle='#e7e5e4';c.beginPath();c.roundRect(430,40,200,110,10);c.fill();c.stroke();txtQ(c,['*agudo','som fino, como apito','*grave','som grosso, como trovão'],446,66,12.5);}},
+  {t:'Você vai testar três tamanhos: 5, 15 e 25 centímetros para fora da mesa. Arraste a ponta da régua com o dedo, toque em Soltar a régua e escute. Ligue o som do aparelho.',d:c=>cena(c,25,0,true)}];
+ const ctrl=()=>{$('ctrl').innerHTML='<button class="btn ghost" id="bMn">- 1 cm</button><button class="btn ghost" id="bMa">+ 1 cm</button><button class="btn" id="bSo">Soltar a régua</button>';
+  $('bMn').onclick=()=>{if(!G.vib)G.L=Math.max(5,G.L-1);};$('bMa').onclick=()=>{if(!G.vib)G.L=Math.min(25,G.L+1);};$('bSo').onclick=()=>{if(G.vib>0||G.fim)return;G.vib=1.5;tom(fq(G.L),1.2,'sawtooth',.14);};};
+ const reg=()=>{const L=G.L,t=`${L} cm para fora: a régua vibrou cerca de ${fq(L)} vezes por segundo e fez um som ${tp(L)}.`;if(MIS.includes(L))G.R[L]=1;const n=MIS.filter(m=>G.R[m]).length;$('info').textContent=`${n} de 3 testes`;
+  if(n<3){acao(`${t} ${MIS.includes(L)?'Teste outro tamanho.':'Os testes do caderno são 5, 15 e 25 cm.'}`);return;}
+  G.fim=1;$('ctrl').innerHTML='';const certo=G.hip===0;acao(`${t} Régua comprida, som grave. Régua curta, som agudo. Sua hipótese foi: ${G.hipT}. ${certo?'Você acertou!':'O resultado foi outro, e é assim que a ciência funciona.'}`);
+  botao('Ver a explicação',()=>fimFase(200,true,'Todo som vem de uma vibração. A régua empurra o ar para lá e para cá, o ar leva essa vibração até o nosso ouvido, e nós escutamos. A parte curta da régua é leve e vibra muito rápido: o som sai agudo. A parte comprida vibra mais devagar: o som sai grave. O violão funciona do mesmo jeito. Quando o músico aperta a corda no braço do violão, o pedaço que vibra fica mais curto e a nota fica mais aguda. Os números de vibrações deste jogo são de um modelo, mas o padrão é o mesmo da régua de verdade.','Coloque a mão na garganta e fale bem alto. O que você sente? O que está vibrando?'));};
+ ptr((x,y)=>{if(G.fase!=='jogo'||G.fim||G.vib>0)return;if(x>EX-10&&x<475&&y>TY-70&&y<TY+125){G.drag=true;G.L=clamp(Math.round((x-EX)/PX),5,25);}},'pointerdown');
+ ptr(x=>{if(G.drag)G.L=clamp(Math.round((x-EX)/PX),5,25);});ptr(()=>{G.drag=false;},'pointerup');
+ G.upd=dt=>{if(G.vib>0){G.vib-=dt;if(G.vib<=0){G.vib=0;reg();}}};
+ G.desenha=c=>{if(AU(c))return;cena(c,G.L,G.vib>0?26*Math.min(1,G.L/12)*(G.vib/1.5):0,!G.fim&&!G.vib);
+  painelR(c,20,320);rotulo(c,492,40,'Caderno de campo');c.font='700 11px system-ui';c.fillStyle=MUT;c.textAlign='left';c.fillText('Para fora',492,62);c.textAlign='right';c.fillText('Vibrações por segundo',732,62);
+  MIS.forEach((m,i)=>linhaM(c,492,84+i*24,`${m} cm`,G.R[m]?`${fq(m)} · som ${tp(m)}`:'...',G.R[m]?ACC2:MUT));
+  c.fillStyle=MUT;c.font='500 10px system-ui';c.textAlign='left';quebra(c,'Quanto mais vibrações por segundo, mais agudo é o som. Números do modelo do jogo.',492,170,236,13);hipL(c);};
+ rodar();aula(P,()=>hipotese('Com a régua mais comprida para fora da mesa, o som fica:',['Mais grave (grosso)','Mais agudo (fino)','Igual'],()=>{G.fase='jogo';ctrl();acao('Arraste a ponta da régua até 5 cm e toque em Soltar a régua.');}));}
+
+/* ---------- FASE 2 ---------- */
+function f2(){FSC=1.25;const BX=[70,170,270,370],BY=92,BH=200,COR=['#38bdf8','#34d399','#fbbf24','#f472b6'];
+ G={t:0,lv:[.3,.85,.1,.55],toc:new Set(),drag:-1,et:0,hit:-1,ht:0,seq:false,err:0,fim:0,aD:null,fase:'aula'};telaJogo('Garrafas musicais','ouvir as 4 garrafas');
+ const fq=l=>Math.round(880-560*l),tp=l=>l>=.65?'grave':l>=.35?'médio':'agudo',wy=l=>BY+BH-8-l*118;
+ const garr=(c,i,l,alc)=>{const x=BX[i];const p=()=>{c.beginPath();c.moveTo(x-11,BY);c.lineTo(x+11,BY);c.lineTo(x+11,BY+34);c.quadraticCurveTo(x+29,BY+50,x+29,BY+70);c.lineTo(x+29,BY+BH-10);c.quadraticCurveTo(x+29,BY+BH,x+19,BY+BH);c.lineTo(x-19,BY+BH);c.quadraticCurveTo(x-29,BY+BH,x-29,BY+BH-10);c.lineTo(x-29,BY+70);c.quadraticCurveTo(x-29,BY+50,x-11,BY+34);c.closePath();};
+  c.save();p();c.clip();c.fillStyle='rgba(255,255,255,.7)';c.fillRect(x-30,BY,60,BH);c.globalAlpha=.8;c.fillStyle=COR[i];c.fillRect(x-30,wy(l),60,BH);c.globalAlpha=1;c.fillStyle='rgba(255,255,255,.6)';c.fillRect(x-30,wy(l),60,3);c.restore();
+  p();c.strokeStyle='#64748b';c.lineWidth=2;c.stroke();c.strokeStyle='rgba(255,255,255,.95)';c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(x-20,BY+78);c.lineTo(x-20,BY+BH-26);c.stroke();c.lineCap='butt';
+  c.fillStyle='#64748b';c.fillRect(x-13,BY-4,26,6);
+  if(G.hit===i&&G.ht>0){const k=G.ht/.5;ondas(c,x+30,BY+110,-.9,.9,4,k,COR[i]);ondas(c,x-30,BY+110,Math.PI-.9,Math.PI+.9,4,k,COR[i]);c.strokeStyle='#94a3b8';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(x-64,BY+54);c.lineTo(x-36,BY+98);c.stroke();c.lineCap='butt';c.fillStyle='#cbd5e1';c.beginPath();c.ellipse(x-34,BY+102,7,10,-.5,0,7);c.fill();}
+  if(alc)alca(c,x+46,wy(l),'v',COR[i]==='#fbbf24'?'#d97706':COR[i]==='#38bdf8'?'#0284c7':COR[i]==='#34d399'?'#059669':'#db2777');};
+ const cena=(c,lv,alc)=>{chao(c,330);c.fillStyle='#92400e';c.fillRect(40,BY+BH+16,14,40);c.fillRect(420,BY+BH+16,14,40);c.fillStyle='#b45309';c.beginPath();c.roundRect(14,BY+BH,452,18,4);c.fill();c.fillStyle='#d97706';c.fillRect(16,BY+BH,448,4);
+  lv.forEach((l,i)=>{garr(c,i,l,alc);c.fillStyle='#fff';c.font='800 12px system-ui';c.textAlign='center';c.fillText(`${i+1}`,BX[i],BY+BH+15);});};
+ const P=[{t:'Agora os instrumentos são garrafas de vidro com água. Batemos de leve com uma colher, e a garrafa vibra junto com a água que está dentro dela.',d:c=>cena(c,[.5,.5,.5,.5],false)},
+  {t:'Cada garrafa tem uma quantidade diferente de água. Será que a quantidade de água muda o som? Primeiro você vai bater nas quatro garrafas e escutar com atenção.',d:c=>cena(c,G.lv,false)},
+  {t:'Depois vem o desafio: arrastar o nível da água para cima e para baixo até formar uma escada de sons, do mais grave ao mais agudo, e tocar a escada inteira.',d:c=>cena(c,[.9,.65,.4,.15],true)}];
+ const bate=i=>{G.hit=i;G.ht=.5;tom(fq(G.lv[i]),.9,'sine',.22);};
+ const ctrl=()=>{$('ctrl').innerHTML='<button class="btn" id="bEs">Tocar a escada</button>';$('bEs').onclick=()=>{if(G.seq||G.fim)return;G.seq=true;const g=G;[0,1,2,3].forEach(i=>setTimeout(()=>{if(G===g)bate(i);},i*480));setTimeout(()=>{if(G!==g)return;G.seq=false;confere();},4*480+150);};};
+ const confere=()=>{const bad=[0,1,2].find(i=>G.lv[i]-G.lv[i+1]<.1);if(bad!=null){G.err++;acao(`Da garrafa ${bad+1} para a garrafa ${bad+2} o som não ficou mais agudo. A garrafa ${bad+2} precisa ter menos água que a garrafa ${bad+1}.`);return;}
+  G.fim=1;$('ctrl').innerHTML='';acao('Que escada bonita! Cada garrafa tem menos água que a anterior, e o som sobe do grave ao agudo.');
+  botao('Ver a explicação',()=>fimFase(Math.max(80,200-10*G.err),true,'Quando batemos na garrafa, o vidro e a água vibram juntos. A garrafa cheia é mais pesada e vibra mais devagar: o som sai grave. A garrafa quase vazia é leve e vibra rápido: o som sai agudo. É a mesma regra da régua: o que vibra devagar faz som grave, o que vibra rápido faz som agudo. No xilofone, as barras grandes dão as notas graves e as pequenas dão as notas agudas. Uma curiosidade: se você soprar na boca da garrafa, em vez de bater, acontece o contrário, porque aí quem vibra é o ar de dentro.','Que objetos da sua casa fazem som grave? E quais fazem som agudo?'));};
+ const perto=(x,y)=>BX.findIndex((b,i)=>Math.abs(x-(b+46))<24&&y>BY+50&&y<BY+BH+6);
+ G.tap=(x,y)=>{if(G.fase!=='jogo'||G.fim||G.seq)return;if(G.et>=1&&perto(x,y)>=0)return;const i=BX.findIndex(b=>Math.abs(x-b)<32);if(i<0||y<BY-6||y>BY+BH+6)return;bate(i);
+  if(G.et===0){G.toc.add(i);if(G.toc.size<4){acao(`Garrafa ${i+1}: som ${tp(G.lv[i])}. Bata nas outras garrafas.`);return;}G.et=1;$('info').textContent='montar a escada';const certo=G.hip===0;
+   acao(`Você ouviu as quatro. A garrafa 2, a mais cheia, fez o som mais grave. Sua hipótese foi: ${G.hipT}. ${certo?'Você acertou!':'O resultado foi outro.'} Agora arraste o nível da água e monte a escada: da esquerda para a direita, do grave ao agudo.`);ctrl();}};
+ ptr((x,y)=>{if(G.fase!=='jogo'||G.fim||G.seq||G.et<1)return;const i=perto(x,y);if(i>=0){G.drag=i;G.lv[i]=clamp(Math.round((BY+BH-8-y)/118*20)/20,.05,1);}},'pointerdown');
+ ptr((x,y)=>{if(G.drag>=0)G.lv[G.drag]=clamp(Math.round((BY+BH-8-y)/118*20)/20,.05,1);});ptr(()=>{if(G.drag>=0){const i=G.drag;G.drag=-1;bate(i);}},'pointerup');
+ G.upd=dt=>{if(G.ht>0)G.ht-=dt;};
+ G.desenha=c=>{if(AU(c))return;cena(c,G.lv,G.et>=1&&!G.fim);
+  painelR(c,20,320);rotulo(c,492,40,'Caderno de campo');c.font='700 11px system-ui';c.fillStyle=MUT;c.textAlign='left';c.fillText('Garrafa',492,62);c.textAlign='right';c.fillText('água · som',732,62);
+  G.lv.forEach((l,i)=>linhaM(c,492,84+i*24,`Garrafa ${i+1}`,G.toc.has(i)||G.et>=1?`${Math.round(l*100)}% · ${tp(l)}`:'...',G.toc.has(i)||G.et>=1?ACC2:MUT));
+  c.fillStyle=MUT;c.font='500 10px system-ui';c.textAlign='left';quebra(c,G.et?'Arraste a bolinha ao lado de cada garrafa para mudar a água. Toque na garrafa para ouvir.':'Toque em cada garrafa para bater com a colher.',492,196,236,13);hipL(c);if(G.fim)selo(c,492,310,true,'CORRETO');};
+ rodar();aula(P,()=>hipotese('Batendo com a colher, qual garrafa faz o som mais grave?',['A mais cheia','A mais vazia','Todas iguais'],()=>{G.fase='jogo';acao('Toque em cada garrafa para bater com a colher e escutar.');}));}
+
+/* ---------- FASE 3 ---------- */
+function f3(){FSC=1.25;const LX=108,CY=206,S=292;G={t:0,rx:300,dedo:false,p:-1,R:{},drag:false,cheg:0,fim:0,aD:null,fase:'aula'};telaJogo('Telefone de barbante','0 de 3 testes');
+ const est=rx=>rx>=394;
+ const cena=(c,rx,dedo,p,alc)=>{chao(c,300);const d=rx-LX,sag=est(rx)?0:Math.sqrt(Math.max(0,S*S-d*d))*.3,mx=(LX+rx)/2;
+  const pt=t=>[(1-t)*(1-t)*LX+2*(1-t)*t*mx+t*t*rx,(1-t)*(1-t)*CY+2*(1-t)*t*(CY+sag*2)+t*t*CY];
+  crianca(c,62,300,'#f97316','#78350f','#e0ac69');crianca(c,rx+44,300,'#8b5cf6','#1f2937','#c68642');
+  c.strokeStyle='#e0ac69';c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(74,238);c.lineTo(LX-14,CY+8);c.stroke();c.strokeStyle='#c68642';c.beginPath();c.moveTo(rx+32,238);c.lineTo(rx+14,CY+8);c.stroke();c.lineCap='butt';
+  c.strokeStyle='#a16207';c.lineWidth=2.2;c.beginPath();for(let t=0;t<=1.001;t+=.04){const[x,y]=pt(t);const wob=p>=0&&Math.abs(t-p)<.12?Math.sin((t-p)*60+G.t*40)*5*(est(rx)?1:Math.max(0,1-p/.35)):0;t?c.lineTo(x,y+wob):c.moveTo(x,y+wob);}c.stroke();
+  [[LX,-1],[rx,1]].forEach(([x,s])=>{c.fillStyle='#ef4444';c.beginPath();c.moveTo(x,CY-6);c.lineTo(x,CY+6);c.lineTo(x+s*26,CY+14);c.lineTo(x+s*26,CY-14);c.closePath();c.fill();c.fillStyle='#b91c1c';c.beginPath();c.ellipse(x+s*26,CY,4,14,0,0,7);c.fill();});
+  if(dedo){const[x,y]=pt(.5);c.fillStyle='#e0ac69';c.beginPath();c.roundRect(x-7,y-46,14,48,7);c.fill();c.fillStyle='#f5d0a9';c.beginPath();c.roundRect(x-4,y-8,8,8,3);c.fill();c.fillStyle=INK;c.font='700 10px system-ui';c.textAlign='center';c.fillText('dedo',x,y-52);}
+  if(p>=0&&p<.15)ondas(c,LX-30,CY,Math.PI-.8,Math.PI+.8,3,1,'#f97316');
+  if(G.cheg>0){ondas(c,rx+30,CY,-.8,.8,4,Math.min(1,G.cheg),'#8b5cf6');c.fillStyle='#8b5cf6';c.font='800 13px system-ui';c.textAlign='center';c.fillText('Ouvi!',rx+24,150);}
+  c.fillStyle=est(rx)?OK:'#b45309';c.font='800 13px system-ui';c.textAlign='center';c.fillText(est(rx)?'fio esticado':'fio frouxo',240,60);
+  if(alc)alca(c,rx+44,334,'h');};
+ const P=[{t:'Este brinquedo é o telefone de barbante: dois copos ligados por um fio. Uma criança fala dentro de um copo e a outra encosta o outro copo no ouvido.',d:c=>cena(c,400,false,-1,false)},
+  {t:'A voz faz o fundo do copo vibrar. Será que essa vibração consegue viajar pelo barbante até o outro copo? Vamos testar com o fio frouxo e com o fio bem esticado.',d:c=>cena(c,300,false,-1,false)},
+  {t:'Arraste a criança da direita para afastar ou aproximar. Faça três testes: fio frouxo, fio esticado e fio esticado com um dedo segurando o barbante no meio. Em cada um, toque em Falar no copo.',d:c=>cena(c,400,true,-1,true)}];
+ const ctrl=()=>{$('ctrl').innerHTML=`<button class="btn ghost" id="bPe">Aproximar</button><button class="btn ghost" id="bLo">Afastar</button><button class="tool${G.dedo?' on':''}" id="bDe">Dedo no fio: ${G.dedo?'sim':'não'}</button><button class="btn" id="bFa">Falar no copo</button>`;
+  $('bPe').onclick=()=>{if(G.p<0)G.rx=Math.max(230,G.rx-26);};$('bLo').onclick=()=>{if(G.p<0)G.rx=Math.min(400,G.rx+26);};$('bDe').onclick=()=>{if(G.p<0){G.dedo=!G.dedo;ctrl();}};
+  $('bFa').onclick=()=>{if(G.p>=0||G.fim)return;G.p=0;G.cheg=0;tom(260,.35,'sawtooth',.12);};};
+ const fimP=()=>{const k=!est(G.rx)?'frouxo':G.dedo?'dedo':'esticado';G.R[k]=k==='esticado'?'chegou forte':'não chegou';if(k==='esticado'){G.cheg=1.4;tom(260,.35,'sawtooth',.12);}
+  const n=Object.keys(G.R).length;$('info').textContent=`${n} de 3 testes`;const msg={frouxo:'Fio frouxo: a vibração morreu no caminho e o som não chegou.',esticado:'Fio esticado: a vibração correu pelo barbante e o som chegou forte!',dedo:'Com o dedo no fio: a vibração parou no dedo e o som não chegou.'}[k];
+  const falta=[['frouxo','fio frouxo'],['esticado','fio esticado sem dedo'],['dedo','fio esticado com dedo']].filter(q=>!G.R[q[0]]).map(q=>q[1]);
+  if(falta.length){acao(`${msg} Falta testar: ${falta.join(' e ')}.`);return;}G.fim=1;$('ctrl').innerHTML='';const certo=G.hip===1;
+  acao(`${msg} Os três testes estão no caderno. Sua hipótese foi: ${G.hipT}. ${certo?'Você acertou!':'O resultado foi outro.'}`);
+  botao('Ver a explicação',()=>fimFase(200,true,'O som é uma vibração que viaja. Ele precisa de algum material para passar: o ar, a água ou um sólido, como o barbante. A voz faz o fundo do copo vibrar. Com o fio esticado, cada pedacinho do barbante puxa o pedacinho seguinte, e a vibração corre até o outro copo. Com o fio frouxo, um pedacinho não consegue puxar o outro, e a vibração morre. O dedo segura o barbante e absorve a vibração. No espaço, onde quase não há ar, o som não tem por onde viajar.','Encoste o ouvido na mesa e peça a um colega para bater de leve na outra ponta. O som chega pelo ar ou pela madeira?'));};
+ ptr((x,y)=>{if(G.fase!=='jogo'||G.fim||G.p>=0)return;if(x>200&&y>120){G.drag=true;G.rx=clamp(x-44,230,400);}},'pointerdown');ptr(x=>{if(G.drag)G.rx=clamp(x-44,230,400);});ptr(()=>{G.drag=false;},'pointerup');
+ G.upd=dt=>{if(G.cheg>0)G.cheg-=dt;if(G.p>=0){G.p+=dt/1.1;const lim=est(G.rx)?(G.dedo?.5:1):.35;if(G.p>=lim){G.p=-1;fimP();}}};
+ G.desenha=c=>{if(AU(c))return;cena(c,G.rx,G.dedo,G.p,!G.fim&&G.p<0);
+  painelR(c,20,320);rotulo(c,492,40,'Caderno de campo');[['frouxo','Fio frouxo'],['esticado','Fio esticado'],['dedo','Esticado com dedo']].forEach(([k,n],i)=>linhaM(c,492,64+i*24,n,G.R[k]||'...',G.R[k]?(k==='esticado'?OK:VM):MUT));
+  c.fillStyle=MUT;c.font='500 10px system-ui';c.textAlign='left';quebra(c,'O fio só fica esticado quando as crianças estão bem afastadas.',492,150,236,13);hipL(c);};
+ rodar();aula(P,()=>hipotese('Quando o som chega melhor ao outro copo?',['Com o fio frouxo','Com o fio bem esticado','Tanto faz'],()=>{G.fase='jogo';ctrl();acao('O fio está frouxo. Toque em Falar no copo e veja o que acontece. Depois arraste a criança para esticar.');}));}
+
+/* ---------- FASE 4 ---------- */
+const LOC4=[{n:'Biblioteca',x:28,y:26,w:132,h:104,db:40,cor:'#dbeafe'},{n:'Sala de aula',x:168,y:26,w:142,h:104,db:60,cor:'#dcfce7'},{n:'Refeitório',x:318,y:26,w:134,h:104,db:78,cor:'#ffedd5'},{n:'Pátio no recreio',x:28,y:138,w:272,h:118,db:86,cor:'#fef9c3'},{n:'Portão da rua',x:308,y:138,w:144,h:118,db:80,cor:'#e5e7eb'}];
+function f4(){FSC=1.25;G={t:0,mx:240,my:314,em:-1,tm:0,val:32,R:{},drag:false,et:0,err:0,fim:0,aD:null,fase:'aula'};telaJogo('Caça ao barulho','0 de 5 lugares');
+ const dentro=(x,y)=>LOC4.findIndex(l=>x>=l.x&&x<=l.x+l.w&&y>=l.y&&y<=l.y+l.h),zona=v=>v<=55?'#16a34a':v<=75?'#d97706':'#dc2626';
+ const medidor=(c,x,y,v,s)=>{c.save();c.translate(x,y);c.scale(s||1,s||1);c.save();c.shadowColor='rgba(15,23,42,.35)';c.shadowBlur=8;c.shadowOffsetY=3;c.fillStyle='#1e293b';c.beginPath();c.roundRect(-22,-30,44,64,9);c.fill();c.restore();
+  c.fillStyle='#64748b';c.fillRect(-3,-40,6,12);c.fillStyle='#94a3b8';c.beginPath();c.arc(0,-44,9,0,7);c.fill();c.fillStyle='#f0f9ff';c.beginPath();c.roundRect(-17,-23,34,26,5);c.fill();
+  c.fillStyle=zona(v);c.font='800 17px system-ui';c.textAlign='center';c.fillText(Math.round(v),0,-4);c.fillStyle='#cbd5e1';c.font='800 9px system-ui';c.fillText('dB',0,18);c.restore();};
+ const icone=(c,i,l)=>{const x=l.x,y=l.y;if(i===0){for(let k=0;k<10;k++){c.fillStyle=['#1d4ed8','#b91c1c','#15803d','#7c3aed','#ca8a04'][k%5];c.fillRect(x+16+k*10,y+50+(k%3)*3,8,34-(k%3)*3);}c.fillStyle='#78350f';c.fillRect(x+12,y+84,108,5);}
+  if(i===1){c.fillStyle='#166534';c.fillRect(x+30,y+38,82,10);for(let k=0;k<6;k++){c.fillStyle='#d6a574';c.beginPath();c.roundRect(x+18+(k%3)*40,y+58+Math.floor(k/3)*22,26,13,3);c.fill();}}
+  if(i===2){for(let k=0;k<2;k++){c.fillStyle='#d6a574';c.beginPath();c.roundRect(x+14,y+46+k*28,106,16,4);c.fill();for(let q=0;q<4;q++){c.fillStyle='#fff';c.beginPath();c.arc(x+28+q*26,y+54+k*28,5,0,7);c.fill();}}}
+  if(i===3){for(let k=0;k<9;k++){const px=x+30+((k*53+Math.sin(G.t*2+k)*14+260)%230),py=y+44+((k*37)%58)+Math.cos(G.t*2.4+k)*5;c.fillStyle=['#f97316','#8b5cf6','#0ea5e9','#ec4899','#22c55e'][k%5];c.beginPath();c.arc(px,py,6,0,7);c.fill();c.fillStyle='#e0ac69';c.beginPath();c.arc(px,py-8,4,0,7);c.fill();}c.fillStyle='#fff';c.strokeStyle='#1f2937';c.lineWidth=1;c.beginPath();c.arc(x+136+Math.sin(G.t*3)*40,y+92,5,0,7);c.fill();c.stroke();}
+  if(i===4){c.fillStyle='#475569';c.fillRect(x+6,y+62,l.w-12,36);c.fillStyle='#fde047';for(let k=0;k<5;k++)c.fillRect(x+14+k*28,y+79,14,2);[['#dc2626',0],['#2563eb',70]].forEach(([cor,o],k)=>{const cxp=x+12+((G.t*(k?46:60)+o)%(l.w-50));c.fillStyle=cor;c.beginPath();c.roundRect(cxp,y+(k?84:66),26,11,3);c.fill();});}};
+ const mapa=c=>{c.fillStyle='#f1f5f9';c.fillRect(0,0,480,H);LOC4.forEach((l,i)=>{c.fillStyle=l.cor;c.beginPath();c.roundRect(l.x,l.y,l.w,l.h,10);c.fill();c.strokeStyle=G.em===i?ACC:'#94a3b8';c.lineWidth=G.em===i?3:1.5;c.stroke();c.save();c.beginPath();c.rect(l.x,l.y,l.w,l.h);c.clip();icone(c,i,l);c.restore();
+   c.font='800 11px system-ui';const tw=c.measureText(l.n).width;c.fillStyle='#fff';c.beginPath();c.roundRect(l.x+8,l.y+8,tw+14,20,10);c.fill();c.fillStyle=INK;c.textAlign='left';c.fillText(l.n,l.x+15,l.y+22);
+   if(G.R[i]){c.fillStyle=zona(G.R[i]);c.beginPath();c.roundRect(l.x+l.w-58,l.y+l.h-28,50,20,10);c.fill();c.fillStyle='#fff';c.font='800 11px system-ui';c.textAlign='center';c.fillText(`${G.R[i]} dB`,l.x+l.w-33,l.y+l.h-14);}});
+  c.fillStyle='#fff';c.strokeStyle='#cbd5e1';c.lineWidth=1.5;c.beginPath();c.roundRect(28,266,424,90,10);c.fill();c.stroke();c.fillStyle=MUT;c.font='700 10px system-ui';c.textAlign='left';c.fillText('base do medidor',40,284);};
+ const P=[{t:'O som pode ser fraco ou forte. Para medir, usamos um aparelho que mostra um número em decibéis, que escrevemos dB. Quanto maior o número, mais forte é o som.',d:c=>{medidor(c,150,190,60,2.6);c.fillStyle='#fff';c.strokeStyle='#e7e5e4';c.beginPath();c.roundRect(300,70,320,150,10);c.fill();c.stroke();txtQ(c,['*exemplos do dia a dia','sussurro: cerca de 30 dB','conversa: cerca de 60 dB','motor de moto ligado: cerca de 95 dB'],318,100,12.5);}},
+  {t:'Vamos passear pela escola com o medidor: biblioteca, sala de aula, refeitório, pátio na hora do recreio e portão da rua.',d:c=>mapa(c)},
+  {t:'Arraste o medidor até um lugar, ou toque no lugar. Espere o número parar de subir e toque em Anotar a medida. No fim, o caderno vira um gráfico de barras.',d:c=>{mapa(c);medidor(c,240,314,32,1);alca(c,290,314,'h');}}];
+ const ctrl=()=>{$('ctrl').innerHTML='<button class="btn" id="bAn">Anotar a medida</button>';$('bAn').onclick=()=>{const i=G.em;if(i<0){acao('O medidor está na base. Leve o medidor até um lugar da escola.');return;}if(G.tm<1.2){acao('Espere o número parar de subir.');return;}if(G.R[i]){acao('Esse lugar já foi anotado. Leve o medidor a outro lugar.');return;}
+   G.R[i]=LOC4[i].db;const n=Object.keys(G.R).length;$('info').textContent=`${n} de 5 lugares`;if(n<5){acao(`Anotado: ${LOC4[i].n}, ${LOC4[i].db} dB. Leve o medidor a outro lugar.`);return;}
+   G.et=1;$('ctrl').innerHTML='';G.mx=240;G.my=314;acao('As cinco medidas viraram um gráfico de barras no caderno. Leia o gráfico e toque, no mapa, no lugar mais silencioso.');};};
+ G.tap=(x,y)=>{if(G.fase!=='jogo'||G.fim)return;const i=dentro(x,y);if(G.et===0){if(Math.hypot(x-G.mx,y-G.my)<36)return;if(i>=0){G.mx=LOC4[i].x+LOC4[i].w/2;G.my=LOC4[i].y+LOC4[i].h/2+22;}return;}
+  if(i<0)return;if(G.et===1){if(i===0){G.et=2;acao('Isso! A biblioteca teve a menor barra: 40 dB. Agora toque no lugar mais barulhento.');}else{G.err++;acao('Olhe de novo o gráfico: a menor barra é a do lugar mais silencioso.');}return;}
+  if(i===3){G.fim=1;const certo=G.hip===3;acao(`Isso! O pátio no recreio teve a maior barra: 86 dB. São 46 dB a mais que a biblioteca. Sua hipótese foi: ${G.hipT}. ${certo?'Você acertou!':'O resultado foi outro.'}`);
+   botao('Ver a explicação',()=>fimFase(Math.max(80,200-10*G.err),true,'Som forte demais e fora de hora se chama poluição sonora. Ela não suja o chão nem a água, mas cansa, atrapalha a concentração e o sono e, com o tempo, pode prejudicar a audição e a saúde (Basner e colegas, 2014). Para a turma entender bem a fala do professor, a Organização Mundial da Saúde recomenda que o ruído de fundo dentro da sala de aula não passe de 35 dB (Berglund e colegas, 1999). Por isso a biblioteca pede silêncio, e por isso vale combinar regras de voz na sala. As medidas deste jogo são de um modelo: a sua escola pode ter números diferentes.','Qual é o lugar mais barulhento da sua escola? O que a turma poderia combinar para diminuir esse barulho?'));}
+  else{G.err++;acao('Olhe de novo o gráfico: a maior barra é a do lugar mais barulhento.');}};
+ ptr((x,y)=>{if(G.fase!=='jogo'||G.fim||G.et)return;if(Math.hypot(x-G.mx,y-G.my)<40)G.drag=true;},'pointerdown');ptr((x,y)=>{if(G.drag){G.mx=clamp(x,30,450);G.my=clamp(y+10,50,330);}});ptr(()=>{G.drag=false;},'pointerup');
+ G.upd=dt=>{const i=G.et?-1:dentro(G.mx,G.my);if(i!==G.em){G.em=i;G.tm=0;}else G.tm+=dt;const alvo=i>=0?LOC4[i].db:32;G.val+=(alvo-G.val)*Math.min(1,dt*3.2);};
+ G.desenha=c=>{if(AU(c))return;c.fillStyle='#fafaf9';c.fillRect(0,0,W,H);mapa(c);if(G.et===0){medidor(c,G.mx,G.my,G.val+(G.em>=0?Math.sin(G.t*9)*1.4:0),1);if(!G.drag)alca(c,G.mx+46,G.my,'h');}
+  painelR(c,20,320);rotulo(c,492,40,'Barulho em cada lugar (dB)');const cur=['Biblioteca','Sala de aula','Refeitório','Pátio (recreio)','Portão da rua'];
+  cur.forEach((n,i)=>{const y=58+i*38,v=G.R[i];c.fillStyle=INK;c.font='600 11px system-ui';c.textAlign='left';c.fillText(n,492,y+6);c.fillStyle='#e5e7eb';c.fillRect(492,y+12,200,13);if(v){c.fillStyle=zona(v);c.fillRect(492,y+12,200*v/100,13);c.fillStyle=INK;c.font='800 11px system-ui';c.fillText(`${v}`,698,y+23);}});
+  [['#16a34a','tranquilo'],['#d97706','barulhento'],['#dc2626','muito barulhento']].forEach(([cor,t],k)=>{c.fillStyle=cor;c.fillRect(492+k*74,254,9,9);c.fillStyle=MUT;c.font='600 8.5px system-ui';c.textAlign='left';c.fillText(t,504+k*74,262);});hipL(c);};
+ rodar();aula(P,()=>hipotese('Qual lugar da escola é o mais barulhento?',LOC4.map(l=>l.n),()=>{G.fase='jogo';ctrl();acao('Arraste o medidor até um lugar da escola, ou toque no lugar.');}));}
+
+/* ---------- FASE 5 ---------- */
+function f5(){FSC=1.25;const SX=350,Y0=306,ST=24,MIS=[{n:'Bia',h:20,a:78,cam:'#f97316',cab:'#78350f',pele:'#e0ac69'},{n:'Caio',h:5,a:84,cam:'#0ea5e9',cab:'#1f2937',pele:'#c68642'},{n:'Duda',h:40,a:75,cam:'#ec4899',cab:'#a16207',pele:'#f5d0a9'}];
+ G={t:0,v:69,k:0,drag:false,ok:false,err:0,fim:0,aD:null,fase:'aula'};telaJogo('Volume seguro','missão 1 de 3');
+ const yv=v=>Y0-(v-63)/3*ST,tempo=v=>40/Math.pow(2,(v-75)/3),zona=v=>v<=75?'#16a34a':v<=84?'#d97706':'#dc2626';
+ const tf=v=>{if(v<75)return'mais de 40 horas';const h=tempo(v);if(h>=1){const i=Math.floor(h),m=Math.round((h-i)*60);return m?`${i} h e ${m} min`:`${i} horas`;}return`${Math.round(h*60)} minutos`;};
+ const cena=(c,v,M,alc)=>{chao(c,330);c.save();c.translate(150,330);c.scale(1.9,1.9);crianca(c,0,0,M.cam,M.cab,M.pele);c.strokeStyle='#1e293b';c.lineWidth=3.5;c.beginPath();c.arc(0,-98,18,Math.PI+.15,-.15);c.stroke();c.fillStyle='#1e293b';c.beginPath();c.roundRect(-22,-102,8,16,3);c.roundRect(14,-102,8,16,3);c.fill();c.restore();
+  const n=1+Math.floor((v-63)/7),pul=.6+.4*Math.sin(G.t*6);ondas(c,150+48,330-96*1.9+6,-.8,.8,n,pul,zona(v));ondas(c,150-48,330-96*1.9+6,Math.PI-.8,Math.PI+.8,n,pul,zona(v));
+  c.fillStyle=INK;c.font='800 14px system-ui';c.textAlign='center';c.fillText(M.n,150,60);
+  const g=c.createLinearGradient(0,Y0-240,0,Y0);g.addColorStop(0,'#dc2626');g.addColorStop(.5,'#f59e0b');g.addColorStop(1,'#16a34a');c.fillStyle=g;c.beginPath();c.roundRect(SX-9,Y0-250,18,260,9);c.fill();
+  for(let q=63;q<=93;q+=3){c.fillStyle='#fff';c.fillRect(SX-9,yv(q)-1,18,2);c.fillStyle=INK;c.font='700 10px system-ui';c.textAlign='right';c.fillText(q,SX-16,yv(q)+4);}
+  c.fillStyle=MUT;c.font='800 10px system-ui';c.textAlign='center';c.fillText('volume (dB)',SX,Y0-258);
+  if(alc)alca(c,SX,yv(v),'v',zona(v));else{c.fillStyle=zona(v);c.beginPath();c.arc(SX,yv(v),10,0,7);c.fill();}
+  const t=`${v} dB`;c.font='800 13px system-ui';const tw=c.measureText(t).width;c.fillStyle='#fff';c.strokeStyle=zona(v);c.lineWidth=2;c.beginPath();c.roundRect(SX+26,yv(v)-13,tw+16,26,13);c.fill();c.stroke();c.fillStyle=zona(v);c.textAlign='left';c.fillText(t,SX+34,yv(v)+5);};
+ const P=[{t:'Nosso ouvido tem partes muito delicadas. Som forte demais, por muito tempo, pode machucar o ouvido aos poucos, e a audição perdida não volta. Isso vale muito para quem usa fone de ouvido.',d:c=>cena(c,90,MIS[0],false)},
+  {t:'A Organização Mundial da Saúde criou uma regra para os aparelhos. No modo para crianças, o limite é de 75 decibéis por 40 horas na semana. Som mais forte carrega mais energia: a cada 3 decibéis a mais, o tempo seguro cai pela metade.',d:c=>{c.fillStyle='#fff';c.strokeStyle='#e7e5e4';c.beginPath();c.roundRect(60,40,520,260,10);c.fill();c.stroke();c.font='800 12px system-ui';c.fillStyle=MUT;c.textAlign='left';c.fillText('VOLUME',90,74);c.textAlign='right';c.fillText('TEMPO SEGURO POR SEMANA',550,74);
+   [75,78,81,84,87].forEach((v,i)=>{c.font='800 15px system-ui';c.fillStyle=zona(v);c.textAlign='left';c.fillText(`${v} dB`,90,112+i*40);c.fillStyle=INK;c.textAlign='right';c.fillText(tf(v),550,112+i*40);});}},
+  {t:'Você vai ajudar três amigos. Cada um escuta música por um tempo diferente na semana. Arraste o botão de volume para cima e para baixo até achar o volume mais alto que ainda é seguro para esse tempo.',d:c=>cena(c,78,MIS[0],true)}];
+ const M=()=>MIS[Math.min(2,G.k)];
+ const mud=v=>{v=clamp(v,63,93);if(v!==G.v){G.v=v;tom(440,.25,'sine',.03+(v-63)/30*.16);}};
+ const ini=()=>{G.ok=false;G.v=69;$('info').textContent=`missão ${G.k+1} de 3`;acao(`${M().n} escuta música no fone ${M().h} horas por semana. Arraste o volume até o mais alto que ainda é seguro para ${M().h} horas.`);ctrl();};
+ const ctrl=()=>{$('ctrl').innerHTML='<button class="btn ghost" id="bMn">- volume</button><button class="btn ghost" id="bMa">+ volume</button><button class="btn" id="bCf">Conferir</button>';$('bMn').onclick=()=>{if(!G.ok)mud(G.v-3);};$('bMa').onclick=()=>{if(!G.ok)mud(G.v+3);};
+  $('bCf').onclick=()=>{const m=M();if(G.v>m.a){G.err++;acao(`Em ${G.v} dB o tempo seguro é de ${tf(G.v)} por semana, e ${m.n} escuta ${m.h} horas. Está alto demais: abaixe o volume.`);return;}if(G.v<m.a){acao(`Em ${G.v} dB é seguro, mas a missão pede o volume mais alto que ainda é seguro para ${m.h} horas. Dá para subir um pouco.`);return;}
+   G.ok=true;acao(`Correto! Em ${m.a} dB o tempo seguro é de ${tf(m.a)} por semana, exatamente o que ${m.n} escuta.`);$('ctrl').innerHTML=`<button class="btn" id="bNx5">${G.k<2?'Próxima missão':'Concluir'}</button>`;$('bNx5').onclick=()=>{G.k++;if(G.k<3)ini();else fecha();};};};
+ const fecha=()=>{G.fim=1;$('ctrl').innerHTML='';const certo=G.hip===0;acao(`As três missões foram cumpridas. Sua hipótese foi: ${G.hipT}. ${certo?'Você acertou!':'O resultado foi outro.'}`);
+  botao('Ver a explicação',()=>fimFase(Math.max(80,200-10*G.err),true,'O que machuca o ouvido é a soma de volume e tempo. Um som um pouco mais forte carrega bem mais energia, e por isso o tempo seguro cai pela metade a cada 3 decibéis. A regra deste jogo vem do padrão da Organização Mundial da Saúde e da União Internacional de Telecomunicações para aparelhos de som: no modo para crianças, 75 dB por 40 horas na semana. Para cuidar da audição: abaixe o volume, faça pausas, fique longe das caixas de som e peça ajuda se ouvir um zumbido. O barulho também incomoda os animais: perto do trânsito das cidades, pássaros passam a cantar mais agudo para serem ouvidos (Slabbekoorn e Peet, 2003).','Quantas horas por semana você usa fone de ouvido? O que pode fazer para proteger os seus ouvidos?'));};
+ ptr((x,y)=>{if(G.fase!=='jogo'||G.fim||G.ok)return;if(x>SX-70&&x<SX+110&&y>30&&y<340){G.drag=true;mud(63+3*Math.round((Y0-y)/ST));}},'pointerdown');ptr((x,y)=>{if(G.drag)mud(63+3*Math.round((Y0-y)/ST));});ptr(()=>{G.drag=false;},'pointerup');
+ G.upd=()=>{};
+ G.desenha=c=>{if(AU(c))return;cena(c,G.v,M(),!G.ok&&!G.fim);
+  painelR(c,20,320);rotulo(c,492,40,`Missão ${Math.min(3,G.k+1)} de 3`);linhaM(c,492,64,'Quem',M().n);linhaM(c,492,88,'Escuta por semana',`${M().h} horas`);linhaM(c,492,116,'Volume agora',`${G.v} dB`,zona(G.v));linhaM(c,492,140,'Tempo seguro',tf(G.v),tempo(G.v)>=M().h?OK:VM);
+  c.fillStyle=MUT;c.font='500 10px system-ui';c.textAlign='left';quebra(c,'Regra do modo para crianças: 75 dB por 40 horas na semana. A cada 3 dB a mais, metade do tempo.',492,166,236,13);hipL(c);if(G.ok)selo(c,492,310,true,'CORRETO');};
+ rodar();aula(P,()=>hipotese('Se o volume sobe só um pouco (3 decibéis), o tempo seguro:',['Cai pela metade','Diminui só um pouquinho','Não muda'],()=>{G.fase='jogo';ini();}));}
+const _fimFase=fimFase;
+fimFase=function(pts,ok,oque,perg,extra){let img='';try{const cv=$('cv');if(cv)img=`<img alt="Resultado da fase" src="${cv.toDataURL('image/png')}" style="display:block;width:100%;max-width:640px;margin:12px auto;border:1px solid var(--line);border-radius:10px">`;}catch(e){}
+ _fimFase(pts,ok,oque,perg,(extra||'')+img);const el=document.querySelector('.card.res');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};
+
+/* ================= INICIO / AVATAR ================= */
+function inicio(){parar();G=null;cx=null;$('hud').style.display='none';$('rankBox').style.display='block';
+ $('tela').innerHTML=`<div class="card"><div class="capa"><canvas id="cA" width="560" height="560"></canvas>
+ <div><h2>Seu perfil de pesquisador</h2><div class="opts">
+ <div class="l">Pele</div><div class="sw" id="sP">${PELES.map((c,i)=>`<button style="background:${c}" data-i="${i}" class="${A.pele===i?'on':''}" aria-label="pele ${i+1}"></button>`).join('')}</div>
+ <div class="l">Cabelo</div><div class="sw" id="sE">${ESTILOS.map(([k,t])=>`<button class="tx ${A.estilo===k?'on':''}" data-k="${k}">${t}</button>`).join('')}</div>
+ <div class="sw" id="sC">${CABS.map((c,i)=>`<button style="background:${c}" data-i="${i}" class="${A.cab===i?'on':''}" aria-label="cor ${i+1}"></button>`).join('')}</div>
+ <div class="l">Camiseta</div><div class="sw" id="sT">${CAMISAS.map((c,i)=>`<button style="background:${c}" data-i="${i}" class="${A.camisa===i?'on':''}" aria-label="camiseta ${i+1}"></button>`).join('')}</div>
+ <div class="l">Chapéu</div><div class="sw" id="sH">${CHAPEUS.map(([k,t])=>`<button class="tx ${A.chapeu===k?'on':''}" data-k="${k}">${t}</button>`).join('')}</div>
+ <input class="nome" id="iN" maxlength="20" placeholder="Seu nome" value="${esc(A.nome)}">
+ </div></div></div>
+ <div class="row" style="margin-top:14px"><button class="btn" id="bJ">Iniciar as 5 fases</button><button class="btn ghost" id="bG">Guia do professor</button></div>
+ <p class="small" style="margin-top:10px">Ciências e Matemática · 3º ano · BNCC EF03CI01, EF03CI03, EF03MA26</p></div>`;
+ const pinta=()=>{const c=$('cA').getContext('2d');c.clearRect(0,0,560,560);c.fillStyle='#eff6ff';c.fillRect(0,0,560,560);c.fillStyle='#bfdbfe';c.beginPath();c.arc(280,600,260,0,7);c.fill();avatar(c,280,560,6.4,A,true);};
+ pinta();
+ const liga=(id,f)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{f(b);salvaA();document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));pinta();});
+ liga('sP',b=>A.pele=+b.dataset.i);liga('sC',b=>A.cab=+b.dataset.i);liga('sT',b=>A.camisa=+b.dataset.i);liga('sE',b=>A.estilo=b.dataset.k);liga('sH',b=>A.chapeu=b.dataset.k);
+ $('iN').oninput=e=>{A.nome=e.target.value;salvaA();};
+ $('bJ').onclick=novo;$('bG').onclick=guia;
+}
+function novo(){S={f:0,tot:0,fp:0,res:[],fichas:0};salvo=false;intro();}
+function relatorio(){parar();G=null;cx=null;$('rankBox').style.display='block';const nome=A.nome.trim()||'Pesquisador';
+ $('tela').innerHTML=`<div class="card"><div class="rel"><canvas id="cR" width="240" height="240"></canvas><div><div class="small">Relatório de campo</div><h2>${esc(nome)}</h2><div class="big" style="font-size:2rem;font-weight:800;color:var(--deep)">${S.tot} pts</div></div></div>
+ <table class="tab" style="margin-top:12px"><tr><th>Fase</th><th>Pontos</th><th>Meta</th></tr>${FASES.map((F,i)=>{const r=S.res[i]||{pts:0,ok:false};return`<tr><td>${F.ic} ${F.nome}</td><td>${r.pts}</td><td>${r.ok?'✓':'✗'}</td></tr>`;}).join('')}</table>
+ <div class="pensa"><b>Para escrever no caderno:</b> explique, usando uma medida do jogo, de onde vem o som e como cuidar dos ouvidos.</div>
+ <div class="savebox noprint"><input id="pName" maxlength="20" value="${esc(nome)}"><button class="btn" id="bS">Salvar no ranking</button></div><p class="small" id="sSt"></p>
+ <div class="row noprint" style="margin-top:12px"><button class="btn ghost" id="bI">Imprimir relatório</button><button class="btn ghost" id="bN">Jogar de novo</button><button class="btn ghost" id="bV">Início</button></div></div>`;
+ const c=$('cR').getContext('2d');c.fillStyle='#eff6ff';c.fillRect(0,0,240,240);avatar(c,120,240,3.2,A,true);
+ $('bS').onclick=()=>salvar('5 fases');$('bI').onclick=()=>window.print();$('bN').onclick=novo;$('bV').onclick=inicio;
+}
+
+/* ================= GUIA DO PROFESSOR ================= */
+function guia(){parar();$('hud').style.display='none';$('rankBox').style.display='none';
+ $('tela').innerHTML=`<div class="card guia">
+ <div class="row top noprint"><button class="btn ghost sm" id="bVt">← Voltar</button><button class="btn sm" id="bPr">Imprimir guia</button></div>
+ <h2 style="margin-top:10px">Guia do professor · Escuta Só</h2>
+ <p class="small">3º ano do Ensino Fundamental · Ciências e Matemática, com diálogo com Arte (Música)</p>
+ <h3>Como o jogo conduz a aula</h3>
+ <p>Cada fase segue a sequência de uma aula prática. Uma professora na tela apresenta o experimento em 3 passos, com desenhos. O aluno escolhe uma hipótese, sem nota, faz o experimento, anota no caderno de campo e compara o resultado com a própria hipótese antes da explicação. O jogo toca sons de verdade: use caixa de som ou o volume do aparelho num nível confortável. Todas as fases também mostram o som em desenho, para quem joga sem áudio.</p>
+ <h3>Habilidades da BNCC</h3>
+ <div class="hab"><b>EF03CI01 (Ciências).</b> Produzir diferentes sons a partir da vibração de variados objetos e identificar variáveis que influem nesse fenômeno.</div>
+ <div class="hab"><b>EF03CI03 (Ciências).</b> Discutir hábitos necessários para a manutenção da saúde auditiva e visual considerando as condições do ambiente em termos de som e luz.</div>
+ <div class="hab"><b>EF03MA26 (Matemática).</b> Resolver problemas cujos dados estão apresentados em tabelas de dupla entrada, gráficos de barras ou de colunas.</div>
+ <h3>Competências gerais da BNCC mobilizadas</h3>
+ <ul><li><b>2. Pensamento científico, crítico e criativo:</b> hipótese, teste de uma variável por vez e registro.</li><li><b>3. Repertório cultural:</b> sons graves e agudos nos instrumentos musicais.</li><li><b>8. Autoconhecimento e autocuidado:</b> hábitos para proteger a audição.</li></ul>
+ <h3>Temas contemporâneos transversais</h3>
+ <p>Saúde e Educação Ambiental. A poluição sonora aparece como problema ambiental da escola e da cidade.</p>
+ <h3>Como as áreas se encontram</h3>
+ <table class="tab"><tr><th>Área</th><th>Onde aparece</th></tr>
+ <tr><td>Ciências</td><td>Vibração, grave e agudo, propagação do som, saúde auditiva (todas as fases).</td></tr>
+ <tr><td>Matemática</td><td>Medida em centímetros, gráfico de barras, metade e dobro (fases 1, 4 e 5).</td></tr>
+ <tr><td>Arte (Música)</td><td>Altura do som e construção de instrumentos com garrafas (fase 2).</td></tr>
+ <tr><td>Geografia</td><td>Mapa da escola e lugares mais e menos barulhentos (fase 4).</td></tr></table>
+ <h3>Eixo transdisciplinar</h3>
+ <p>O mesmo som que vira música na garrafa pode virar poluição no pátio. Pergunta para a turma: quando um som é bom e quando ele faz mal? A resposta junta ciência, música, saúde e as regras de convivência da escola.</p>
+ <h3>Faça de verdade: material</h3>
+ <ul><li><b>Fase 1:</b> uma régua de plástico de 30 cm e a beira de uma mesa.</li>
+ <li><b>Fase 2:</b> 4 garrafas ou copos de vidro iguais, água, corante (opcional) e uma colher de metal. Bata de leve.</li>
+ <li><b>Fase 3:</b> 2 copos de plástico ou de papel, um prego para furar o fundo (uso do adulto) e 4 a 5 metros de barbante.</li>
+ <li><b>Fase 4:</b> um celular com aplicativo gratuito de medidor de decibéis. As leituras de celular são aproximadas e servem para comparar lugares.</li></ul>
+ <h3>Roteiro de 50 minutos</h3>
+ <table class="tab"><tr><th>Tempo</th><th>O que fazer</th></tr>
+ <tr><td>5 min</td><td>Um minuto de silêncio de olhos fechados: que sons a turma escutou?</td></tr>
+ <tr><td>30 min</td><td>Duplas jogam; o professor lê as falas da professora com a turma.</td></tr>
+ <tr><td>10 min</td><td>Roda de conversa: hipóteses que deram certo e que deram errado.</td></tr>
+ <tr><td>5 min</td><td>Cada dupla escreve um combinado para uma sala menos barulhenta.</td></tr></table>
+ <h3>Fase por fase</h3>
+ <table class="tab"><tr><th>Fase</th><th>O aluno faz</th><th>Para conversar</th><th>Conceitos</th></tr>
+ <tr><td>1. A régua que canta</td><td>Testa a régua com 5, 15 e 25 cm para fora</td><td>O que vibra quando falamos?</td><td>Vibração, grave e agudo.</td></tr>
+ <tr><td>2. Garrafas musicais</td><td>Bate nas garrafas e monta a escada de sons</td><td>Que objetos de casa são graves ou agudos?</td><td>Variável que muda o som.</td></tr>
+ <tr><td>3. Telefone de barbante</td><td>Testa fio frouxo, esticado e com dedo</td><td>O som chega pelo ar ou pela madeira?</td><td>Propagação do som em materiais.</td></tr>
+ <tr><td>4. Caça ao barulho</td><td>Mede 5 lugares e lê o gráfico de barras</td><td>Qual o lugar mais barulhento da escola?</td><td>Decibel, poluição sonora, gráfico.</td></tr>
+ <tr><td>5. Volume seguro</td><td>Ajusta o volume do fone para 3 amigos</td><td>Quantas horas de fone por semana?</td><td>Saúde auditiva, metade e dobro.</td></tr></table>
+ <h3>Avaliação</h3>
+ <p>Use o relatório de campo impresso, o registro de hipóteses e o combinado escrito pela dupla. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
+ <h3>Sequência de 3 aulas</h3>
+ <ol><li><b>Aula 1.</b> Jogo completo e experimento real da régua.</li><li><b>Aula 2.</b> Garrafas musicais e telefone de barbante de verdade, em grupos.</li><li><b>Aula 3.</b> Medição do som em lugares da escola com celular, gráfico de barras no caderno e cartaz de combinados.</li></ol>
+ <h3>Cuidados na mediação</h3>
+ <p>As vibrações por segundo da régua, as notas das garrafas e os decibéis dos lugares da escola são de um modelo do jogo; não são medidas. No experimento real os números mudam. Na fase 2, batendo na garrafa, mais água dá som mais grave; soprando na boca da garrafa acontece o contrário. O decibel não é uma escala comum: 6 dB a mais não é "um pouco" a mais. Por isso o jogo só compara barras e usa a regra de metade do tempo a cada 3 dB.</p>
+ <h3>De onde vêm os números</h3>
+ <p><b>Fase 4.</b> Exemplos de sussurro (cerca de 30 dB), conversa (cerca de 60 dB) e motor de moto (cerca de 95 dB): Centers for Disease Control and Prevention (CDC). Ruído de fundo de até 35 dB na sala de aula: Berglund e colegas (1999). <b>Fase 5.</b> Modo para crianças de 75 dB por 40 horas na semana: padrão OMS-UIT (2019). A regra de metade do tempo a cada 3 dB é a regra de troca usada em saúde auditiva (NIOSH, 1998).</p>
+ <h3>Referências</h3>
+ <ul class="ref">
+ <li>Basner M, Babisch W, Davis A, Brink M, Clark C, Janssen S, Stansfeld S. Auditory and non-auditory effects of noise on health. The Lancet, 383(9925):1325-1332, 2014.</li>
+ <li>Berglund B, Lindvall T, Schwela DH (eds). Guidelines for community noise. Geneva: World Health Organization, 1999.</li>
+ <li>Centers for Disease Control and Prevention. What noises cause hearing loss? Atlanta: CDC, National Center for Environmental Health.</li>
+ <li>National Institute for Occupational Safety and Health. Criteria for a recommended standard: occupational noise exposure. Publication 98-126. Cincinnati: NIOSH, 1998.</li>
+ <li>Slabbekoorn H, Peet M. Birds sing at a higher pitch in urban noise. Nature, 424:267, 2003.</li>
+ <li>World Health Organization, International Telecommunication Union. Safe listening devices and systems: a WHO-ITU standard. Geneva: WHO, 2019.</li></ul>
+ </div>`;
+ $('bVt').onclick=inicio;$('bPr').onclick=()=>window.print();
+}
+
+/* ================= RANKING ================= */
+const firebaseConfig={apiKey:"AIzaSyCbXi3UCVl8oLleBzGb6DqWSxbZmZU2yDQ",authDomain:"jogos-ranking.firebaseapp.com",projectId:"jogos-ranking",storageBucket:"jogos-ranking.firebasestorage.app",messagingSenderId:"958784915420",appId:"1:958784915420:web:4212d3ad278f02d600f119"};
+const GAME_ID="escuta-so";let db=null,fs=null,salvo=false;
+(async()=>{try{const a=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");const f=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");db=f.getFirestore(a.initializeApp(firebaseConfig));fs=f;carregar();}catch(e){$('rankList').innerHTML='<li><span>Ranking indisponível sem internet.</span></li>';$('rankNote').textContent='O jogo funciona normalmente. O ranking volta quando houver conexão.';}})();
+async function carregar(){if(!db)return;try{const q=fs.query(fs.collection(db,'games',GAME_ID,'scores'),fs.orderBy('score','desc'),fs.limit(10));const sn=await fs.getDocs(q);const r=[];sn.forEach(d=>r.push(d.data()));$('rankNote').textContent='Maior pontuação primeiro.';$('rankList').innerHTML=r.length?r.map((x,i)=>`<li><span><span class="rp">${i+1}º</span>${esc(x.name||'?')}</span><span>${(Number(x.score)||0).toLocaleString('pt-BR')} pts · ${esc(x.level||'')}</span></li>`).join(''):'<li><span>Seja o primeiro do ranking!</span></li>';}catch(e){$('rankList').innerHTML='<li><span>Não foi possível carregar o ranking.</span></li>';}}
+async function salvar(nivel){if(salvo)return;const nome=$('pName').value.trim(),st=$('sSt');if(!nome){st.textContent='Digite seu nome primeiro.';return;}if(!db){st.textContent='Sem conexão com o ranking. O resultado não foi enviado.';return;}
+ $('bS').disabled=true;try{await fs.addDoc(fs.collection(db,'games',GAME_ID,'scores'),{name:nome.slice(0,20),score:Math.max(0,S.tot),level:nivel,ts:fs.serverTimestamp()});salvo=true;st.textContent='Salvo no Ranking Global!';carregar();}catch(e){$('bS').disabled=false;st.textContent='Erro ao salvar. Tente de novo.';}}
+window.__a={get S(){return S},get G(){return G},FASES,inicio,novo,intro,guia};
+inicio();
+</script>
+</body>
+</html>
