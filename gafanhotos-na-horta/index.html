@@ -259,12 +259,12 @@ GF.uv=(sub,i)=>sub?[(i%4+.5)/4,(Math.floor(i/4)+.5)/5]:[(i%3+1)/4,(Math.floor(i/
 GF.xy=function(o,u,v){return o.alto?{x:o.A.x+u*o.A.w,y:o.top+v*o.ph}:{x:o.A.x+v*o.A.w,y:o.top+u*o.ph};};
 GF.pos=function(g,h,o){o=o||GF.geo();const a=GF.uv(h.sub,h.i),p=GF.xy(o,a[0],a[1]);p.x+=h.jx*o.rp;p.y+=h.jy*o.rp;if(h.pulo>0&&h.de){const q=h.pulo,d=GF.xy(o,h.de[0],h.de[1]);p.x=d.x+(p.x-d.x)*(1-q);p.y=d.y+(p.y-d.y)*(1-q)-Math.sin((1-q)*Math.PI)*o.rp*1.2;}return p;};
 GF.livre=function(g,sub){const n=sub?20:12;for(let k=0;k<40;k++){const i=Math.floor(Math.random()*n);if(!g.gs.some(h=>h.sub===sub&&h.i===i))return i;}return 0;};
-GF.pousa=function(g,h){const F=FASES[S.f],comb=Math.random()<F.camo;h.sub=(h.verde?comb:!comb)?1:0;h.i=GF.livre(g,h.sub);h.jx=(Math.random()-.5)*(h.sub?1.1:.7);h.jy=(Math.random()-.5)*(h.sub?1.1:.7);h.t=F.fica*(.8+Math.random()*.4);h.f=Math.random()<.5?1:-1;h.tw=1+Math.random()*1.5;};
-GF.init=function(g){const F=FASES[S.f];g.gs=[];g.n=0;g.horta=1;g.hp=Array(20).fill(1);g.sp=.5;g.acabou=0;g.fx=[];g.js=[];for(let i=0;i<F.joa;i++)g.js.push({u:Math.random(),v:Math.random(),a:Math.floor(Math.random()*20)});
+GF.pousa=function(g,h){const F=FASES[S.f],comb=Math.random()<F.camo;h.sub=(h.verde?comb:!comb)?1:0;h.i=GF.livre(g,h.sub);h.jx=(Math.random()-.5)*(h.sub?1.1:.7);h.jy=(Math.random()-.5)*(h.sub?1.1:.7);h.t=F.fica*(.8+Math.random()*.4);h.id=0;h.f=Math.random()<.5?1:-1;h.tw=1+Math.random()*1.5;};
+GF.init=function(g){const F=FASES[S.f];g.gs=[];g.n=0;g.seq=0;g.horta=1;g.hp=Array(20).fill(1);g.sp=.5;g.acabou=0;g.fx=[];g.js=[];for(let i=0;i<F.joa;i++)g.js.push({u:Math.random(),v:Math.random(),a:Math.floor(Math.random()*20)});
  g.is=[];for(let i=0;i<F.isca;i++){const sub=Math.random()<.5?1:0;g.is.push({sub,i:Math.floor(Math.random()*(sub?20:12)),jx:(Math.random()-.5)*1.2,jy:(Math.random()-.5)*1.2,rot:Math.random()*6.3,pulo:0});}};
 GF.update=function(g,dt){const F=FASES[S.f],o=GF.geo();
  g.sp-=dt;if(g.sp<=0&&g.gs.length<F.n){g.sp=F.sp;const h={verde:Math.random()<.5,pulo:0,de:null,ch:.35};GF.pousa(g,h);g.gs.push(h);}
- let com=0;for(const h of g.gs){if(h.ch>0)h.ch-=dt;if(h.pulo>0){h.pulo-=dt/.4;continue;}h.t-=dt;h.tw-=dt;if(h.tw<-.15)h.tw=(1.2+Math.random()*1.6)*(S.f===2?1.8:1);
+ let com=0;for(const h of g.gs){if(h.ch>0)h.ch-=dt;if(h.pulo>0){h.pulo-=dt/.4;continue;}h.t-=dt;h.id+=dt;h.tw-=dt;if(h.tw<-.15)h.tw=(1.2+Math.random()*1.6)*(S.f===2?1.8:1);
   if(h.sub){com++;g.hp[h.i]=Math.max(.25,g.hp[h.i]-dt*.12);}
   if(h.t<=0){const a=GF.uv(h.sub,h.i);h.de=[a[0]+h.jx*.05,a[1]+h.jy*.05];GF.pousa(g,h);h.pulo=1;}}
  g.horta=Math.max(0,g.horta-com*F.dano*dt);
@@ -272,9 +272,9 @@ GF.update=function(g,dt){const F=FASES[S.f],o=GF.geo();
  for(const f of g.fx)f.t+=dt;g.fx=g.fx.filter(f=>f.t<.4);
  const t=inp.tap;if(t&&t.y>o.top-6){let ac=null,bd=1e9;for(const h of g.gs){const p=GF.pos(g,h,o),d=Math.hypot(t.x-p.x,t.y-p.y);if(d<o.rp*.5*F.tam+14&&d<bd){bd=d;ac=h;}}
   g.fx.push({x:t.x,y:t.y,t:0});
-  if(ac){g.gs=g.gs.filter(h=>h!==ac);g.n++;g.horta=Math.min(1,g.horta+.03);ganha(10,t.x,t.y-12);g.sp=Math.min(g.sp,F.sp*.6);if(g.n>=F.meta){K.fimOk(g);return;}}
-  else if(g.js.some(j=>{const p=GF.xy(o,j.u,j.v);return Math.hypot(t.x-p.x,t.y-p.y)<o.rp*.4+10;})){ganha(-10,t.x,t.y-12);msg('Joaninha é aliada: ela come pulgões.');}
-  else ganha(-2,t.x,t.y-12);}
+  if(ac){g.gs=g.gs.filter(h=>h!==ac);g.n++;g.seq++;g.horta=Math.min(1,g.horta+.03);ganha(10+(ac.pulo<=0&&ac.id<1.2?5:0)+Math.min(10,Math.max(0,g.seq-2)*2),t.x,t.y-12);g.sp=Math.min(g.sp,F.sp*.6);if(g.n>=F.meta){K.fimOk(g);return;}}
+  else if(g.js.some(j=>{const p=GF.xy(o,j.u,j.v);return Math.hypot(t.x-p.x,t.y-p.y)<o.rp*.4+10;})){g.seq=0;ganha(-10,t.x,t.y-12);msg('Joaninha é aliada: ela come pulgões.');}
+  else{g.seq=0;ganha(-2,t.x,t.y-12);}}
  if(g.horta<=0){g.acabou=1;}};
 GF.bicho=function(k,x,y,s,f,cor){k.save();k.translate(x,y);k.scale(f,1);k.lineJoin='round';k.lineCap='round';k.strokeStyle=cor[1];k.fillStyle=cor[0];k.lineWidth=Math.max(1.2,s*.13);
  k.beginPath();k.moveTo(-s*.15,s*.05);k.lineTo(-s*.75,-s*.62);k.lineTo(-s*1.05,s*.32);k.stroke();
@@ -292,10 +292,11 @@ GF.draw=function(g){const k=cx,F=FASES[S.f],o=GF.geo(),A=o.A;k.fillStyle='#f6f1e
  for(const h of g.gs){const p=GF.pos(g,h,o),s=o.rp*.5*F.tam,w=h.tw<0&&h.pulo<=0?Math.sin(h.tw*60)*1.5:0;k.globalAlpha=h.ch>0?1-h.ch/.35:1;GF.bicho(k,p.x+w,p.y,s,h.f,h.verde?GF.V:GF.M);k.globalAlpha=1;}
  for(const f of g.fx){k.strokeStyle='rgba(2,119,189,'+(1-f.t/.4)+')';k.lineWidth=3;k.beginPath();k.arc(f.x,f.y,8+f.t*60,0,7);k.stroke();}
  const bw=Math.min(A.w-20,300),bx=A.x+A.w/2-bw/2,by=A.y+4;rrk(k,bx,by,bw,22,11,'#fff');k.strokeStyle='#90a4ae';k.lineWidth=1.2;k.beginPath();k.roundRect(bx,by,bw,22,11);k.stroke();k.font='bold 12px system-ui';k.textAlign='left';k.fillStyle='#33691e';k.fillText('Horta',bx+10,by+15);rrk(k,bx+54,by+7,bw-104,8,4,'#eceff1');rrk(k,bx+54,by+7,Math.max(3,(bw-104)*g.horta),8,4,g.horta<.35?'#e53935':'#66bb6a');k.textAlign='right';k.fillText(Math.round(g.horta*100)+'%',bx+bw-10,by+15);
+ if(g.seq>=3){k.font='bold 12px system-ui';k.textAlign='right';k.fillStyle='#e65100';k.fillText('sequência x'+g.seq,A.x+A.w-8,by+16);}
  K.obj(g,'#33691e','gafanhotos');};
 const PERG=[{q:'Qual é a melhor hora para catar gafanhotos à mão?',o:['Bem cedo, quando estão lentos','Ao meio-dia, com sol forte','Só à noite']},{q:'O que é camuflagem?',o:['Parecer com o fundo para não ser visto','Ter cores fortes que avisam perigo aos predadores','Voar mais rápido']},{q:'Por que a joaninha ajuda a horta?',o:['Ela come pulgões','Ela come alface','Ela espanta as abelhas das flores']}];
 const G=K.jogo({nv:0,titulo:'Gafanhotos na Horta',get rotulo(){return 'Gafanhotos';},resumo:'Toque nos gafanhotos antes que comam as alfaces. A cada fase eles se escondem melhor.',
- como:[['Tocar','Acertou o gafanhoto: +10. Errou o toque: −2.'],['Horta','Gafanhoto em cima da alface gasta a barra da horta. Se zerar, acabou.']],
+ como:[['Tocar','Acertou o gafanhoto: +10. Errou o toque: −2. Joaninha: −10.'],['Bônus','Acertar logo que ele pousa: +5. Sequência sem errar: até +10 por acerto.'],['Horta','Gafanhoto em cima da alface gasta a barra da horta. Se zerar, acabou.']],
  dicas:['Procure o movimento: eles tremem e pulam.','Verde na folha, marrom na terra. Olhe o contorno das pernas.','Folha caída não tem pernas nem antena.'],dicaErro:'Não toque a esmo: cada erro tira 2 pontos. Espere o bicho se mexer e toque nele.',
  init:GF.init,meta:g=>[g.n,FASES[S.f].meta],update:GF.update,draw:GF.draw,
  capa:(k,w,h)=>{k.fillStyle=GF.SOLO;k.fillRect(0,0,w,h);for(let i=0;i<6;i++)for(let j=0;j<2;j++)GF.alface(k,w*(i+.5)/6,h*(j+.5)/2,h*.21,1,i+j);GF.bicho(k,w*.3,h*.42,30,1,GF.M);GF.bicho(k,w*.62,h*.3,26,-1,GF.V);GF.bicho(k,w*.8,h*.5,24,1,GF.M);}});

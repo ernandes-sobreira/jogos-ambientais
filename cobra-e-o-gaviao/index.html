@@ -256,15 +256,17 @@ const FASES=[
 const CB={};
 CB.geo=function(g){const A=K.area(),cs=Math.floor(Math.min(A.w/g.cols,A.h/g.rows));return {A,cs,ox:Math.round(A.x+(A.w-cs*g.cols)/2),oy:Math.round(A.y+(A.h-cs*g.rows)/2)};};
 CB.nasce=function(g){const y=Math.floor(g.rows/2);g.c=[{x:4,y},{x:3,y},{x:2,y}];g.dir='R';g.quer=null;g.acc=0;g.pausa=.8;g.gav=null;g.gt=FASES[S.f].int*.6;};
-CB.ovo=function(g){for(let k=0;k<400;k++){const x=Math.floor(Math.random()*g.cols),y=Math.floor(Math.random()*g.rows);if(!g.c.some(c=>c.x===x&&c.y===y)&&!(g.gav&&(g.gav.hor?y===g.gav.idx:x===g.gav.idx))){g.o={x,y};return;}}};
-CB.init=function(g){const A=K.area();if(A.h>A.w*.95){g.cols=13;g.rows=15;}else{g.cols=20;g.rows=11;}g.ovos=0;g.acabou=0;g.viu=0;CB.nasce(g);CB.ovo(g);};
+CB.vago=function(g){for(let k=0;k<200;k++){const x=Math.floor(Math.random()*g.cols),y=Math.floor(Math.random()*g.rows);if(!g.c.some(c=>Math.abs(c.x-x)+Math.abs(c.y-y)<(c===g.c[0]?4:1))&&!(g.o&&g.o.x===x&&g.o.y===y)&&!g.ex.some(e=>e.x===x&&e.y===y))return {x,y};}return null;};
+CB.ovo=function(g){g.ot=0;for(let k=0;k<400;k++){const x=Math.floor(Math.random()*g.cols),y=Math.floor(Math.random()*g.rows);if(!g.c.some(c=>c.x===x&&c.y===y)&&!(g.ex||[]).some(e=>e.x===x&&e.y===y)&&!(g.gav&&(g.gav.hor?y===g.gav.idx:x===g.gav.idx))){g.o={x,y};return;}}};
+CB.init=function(g){const A=K.area();if(A.h>A.w*.95){g.cols=13;g.rows=15;}else{g.cols=20;g.rows=11;}g.ovos=0;g.acabou=0;g.viu=0;g.ex=[];g.et=6;g.ot=0;CB.nasce(g);CB.ovo(g);};
 CB.perde=function(g,n,t){const o=CB.geo(g),h=g.c[0];g.vidas--;ganha(n,o.ox+(h.x+.5)*o.cs,o.oy+h.y*o.cs);if(g.vidas>0){msg(t);CB.nasce(g);}};
 CB.passo=function(g){const OP={L:'R',R:'L',U:'D',D:'U'};if(g.quer&&g.quer!==OP[g.dir])g.dir=g.quer;const d=K.DV[g.dir],h=g.c[0],n={x:h.x+d[0],y:h.y+d[1]},come=g.o&&n.x===g.o.x&&n.y===g.o.y;
  if(n.x<0||n.y<0||n.x>=g.cols||n.y>=g.rows){CB.perde(g,-10,'Bateu na cerca!');return;}
  if(g.c.slice(0,come?g.c.length:-1).some(c=>c.x===n.x&&c.y===n.y)){CB.perde(g,-10,'Bateu no próprio corpo!');return;}
- g.c.unshift(n);if(come){const o=CB.geo(g);g.ovos++;ganha(10,o.ox+(n.x+.5)*o.cs,o.oy+n.y*o.cs);if(g.ovos>=FASES[S.f].meta){K.fimOk(g);return;}CB.ovo(g);}else g.c.pop();};
-CB.vira=function(g){const A=K.area(),alto=A.h>A.w*.95;if((g.rows>g.cols)===alto)return;const T={L:'U',U:'L',R:'D',D:'R'};[g.cols,g.rows]=[g.rows,g.cols];for(const c of g.c)[c.x,c.y]=[c.y,c.x];if(g.o)[g.o.x,g.o.y]=[g.o.y,g.o.x];g.dir=T[g.dir];if(g.quer)g.quer=T[g.quer];if(g.gav)g.gav.hor=!g.gav.hor;};
+ g.c.unshift(n);if(come){const o=CB.geo(g);g.ovos++;ganha(g.ot<4?15:10,o.ox+(n.x+.5)*o.cs,o.oy+n.y*o.cs);if(g.ovos>=FASES[S.f].meta){K.fimOk(g);return;}CB.ovo(g);}else{g.c.pop();const e=g.ex.find(e=>e.x===n.x&&e.y===n.y);if(e){const o=CB.geo(g);g.ex=g.ex.filter(q=>q!==e);if(e.k){ganha(25,o.ox+(n.x+.5)*o.cs,o.oy+n.y*o.cs);}else{ganha(-10,o.ox+(n.x+.5)*o.cs,o.oy+n.y*o.cs);msg('Ovo choco! Menos 10.');}}}};
+CB.vira=function(g){const A=K.area(),alto=A.h>A.w*.95;if((g.rows>g.cols)===alto)return;const T={L:'U',U:'L',R:'D',D:'R'};[g.cols,g.rows]=[g.rows,g.cols];for(const c of g.c)[c.x,c.y]=[c.y,c.x];if(g.o)[g.o.x,g.o.y]=[g.o.y,g.o.x];for(const e of g.ex)[e.x,e.y]=[e.y,e.x];g.dir=T[g.dir];if(g.quer)g.quer=T[g.quer];if(g.gav)g.gav.hor=!g.gav.hor;};
 CB.update=function(g,dt){const F=FASES[S.f];CB.vira(g);const d=K.dir(g);if(d)g.quer=d;if(g.pausa>0){g.pausa-=dt;return;}
+ g.ot+=dt;g.et-=dt;for(const e of g.ex)e.t-=dt;g.ex=g.ex.filter(e=>e.t>0);if(g.et<=0){g.et=5;const ouro=!g.ex.some(e=>e.k),nch=g.ex.filter(e=>!e.k).length,p=CB.vago(g);if(p){if(ouro&&Math.random()<.6)g.ex.push({x:p.x,y:p.y,k:1,t:7});else if(nch<S.f+1)g.ex.push({x:p.x,y:p.y,k:0,t:14});}}
  g.acc+=dt;while(g.acc>=F.passo&&!g.acabou&&g.pausa<=0&&g.vidas>0){g.acc-=F.passo;CB.passo(g);}
  if(g.acabou||g.vidas<=0)return;const L=g.c.length;
  if(!g.gav){if(L>=F.vis){if(!g.viu){g.viu=1;msg('Você cresceu. O gavião já te vê!');}g.gt-=dt;if(g.gt<=0){const h=g.c[0],max=Math.floor(F.av/F.passo)-3;
@@ -282,6 +284,7 @@ CB.draw=function(g){const k=cx,o=CB.geo(g),cs=o.cs,F=FASES[S.f];k.fillStyle='#f6
  k.strokeStyle='#6d4c41';k.lineWidth=4;k.strokeRect(o.ox-2,o.oy-2,cs*g.cols+4,cs*g.rows+4);
  const v=g.gav;if(v){const on=v.st===1||Math.floor(v.t*6)%2===0;k.fillStyle='rgba(229,57,53,'+(on?.3:.14)+')';if(v.hor)k.fillRect(o.ox,o.oy+v.idx*cs,cs*g.cols,cs);else k.fillRect(o.ox+v.idx*cs,o.oy,cs,cs*g.rows);}
  if(g.o){const x=o.ox+(g.o.x+.5)*cs,y=o.oy+(g.o.y+.5)*cs;k.fillStyle='#c9a25a';k.strokeStyle='#6d4c2a';k.lineWidth=2;k.beginPath();k.ellipse(x,y+cs*.2,cs*.44,cs*.22,0,0,7);k.fill();k.stroke();k.fillStyle='#fffdf5';k.strokeStyle='#5d4037';k.beginPath();k.ellipse(x,y-cs*.04,cs*.24,cs*.32,0,0,7);k.fill();k.stroke();}
+ for(const e of g.ex){const x=o.ox+(e.x+.5)*cs,y=o.oy+(e.y+.5)*cs;if(e.t<2&&Math.floor(e.t*6)%2)continue;k.lineWidth=2;k.fillStyle=e.k?'#ffd54f':'#9aa58a';k.strokeStyle=e.k?'#b28704':'#4b5540';k.beginPath();k.ellipse(x,y,cs*.26,cs*.34,0,0,7);k.fill();k.stroke();if(e.k){k.fillStyle='#fff8e1';k.beginPath();k.ellipse(x-cs*.08,y-cs*.12,cs*.07,cs*.1,0,0,7);k.fill();}else{k.strokeStyle='#4b5540';k.beginPath();k.moveTo(x-cs*.12,y-cs*.1);k.lineTo(x,y);k.lineTo(x-cs*.06,y+cs*.12);k.stroke();}}
  for(let i=g.c.length-1;i>=0;i--){const c=g.c[i],x=o.ox+c.x*cs,y=o.oy+c.y*cs,p=i?2:1;k.fillStyle=i===0?'#f6c93a':(i%2?'#2f2a25':'#f6c93a');k.strokeStyle='#1b1714';k.lineWidth=2;k.beginPath();k.roundRect(x+p,y+p,cs-2*p,cs-2*p,cs*(i?.3:.38));k.fill();k.stroke();
   if(i===0){const d=K.DV[g.dir],mx=x+cs/2,my=y+cs/2;k.strokeStyle='#c62828';k.lineWidth=2;k.beginPath();k.moveTo(mx+d[0]*cs*.45,my+d[1]*cs*.45);k.lineTo(mx+d[0]*cs*.75,my+d[1]*cs*.75);k.stroke();for(const s of[-1,1]){k.fillStyle='#fff';k.beginPath();k.arc(mx+d[0]*cs*.16-d[1]*s*cs*.2,my+d[1]*cs*.16+d[0]*s*cs*.2,cs*.13,0,7);k.fill();k.fillStyle='#111';k.beginPath();k.arc(mx+d[0]*cs*.2-d[1]*s*cs*.2,my+d[1]*cs*.2+d[0]*s*cs*.2,cs*.065,0,7);k.fill();}}}
  if(v){const tam=cs*1.25,len=v.hor?cs*g.cols:cs*g.rows,p=v.st===1?1-v.t/.5:-.12,q=v.sen>0?p:1-p,ang=v.hor?(v.sen>0?0:Math.PI):(v.sen>0?Math.PI/2:-Math.PI/2);
@@ -290,7 +293,7 @@ CB.draw=function(g){const k=cx,o=CB.geo(g),cs=o.cs,F=FASES[S.f];k.fillStyle='#f6
  K.obj(g,'#33691e','ovos');};
 const PERG=[{q:'O que a caninana come?',o:['Ovos, filhotes de aves e roedores','Só capim e frutas','Apenas peixes']},{q:'Qual ave é especialista em caçar cobras?',o:['O acauã','O beija-flor','A arara-azul, que vive em bandos']},{q:'Por que crescer também traz risco para a cobra?',o:['Fica mais fácil de ser vista','Ela perde o veneno','Ela para de comer']}];
 const G=K.jogo({titulo:'A Cobra e o Gavião',get rotulo(){return 'Ovos';},resumo:'Coma os ovos e cresça. Só que cobra grande aparece mais, e o gavião está olhando.',
- como:[['Mover','Deslize o dedo na direção ou use as setas.'],['Gavião','Faixa vermelha piscando: tire o corpo todo dela.']],
+ como:[['Mover','Deslize o dedo na direção ou use as setas.'],['Ovos','Branco: +10, ou +15 se pegar em menos de 4 s. Dourado: +25 e some logo. Cinza é choco: −10.'],['Gavião','Faixa vermelha piscando: tire o corpo todo dela.']],
  dicas:['Planeje a curva antes de chegar na cerca.','Quando a faixa piscar, saia de lado e leve o rabo junto.','Evite ficar esticada: enrolada perto do ovo é mais seguro.'],dicaErro:'Vire antes da cerca e, quando a faixa vermelha piscar, tire o corpo inteiro dela.',
  init:CB.init,meta:g=>[g.ovos,FASES[S.f].meta],update:CB.update,draw:CB.draw,
  capa:(k,w,h)=>{k.fillStyle='#eaf5d8';k.fillRect(0,0,w,h);const cs=40;for(let y=0;y<6;y++)for(let x=0;x<16;x++)if((x+y)%2){k.fillStyle='#e3f0cd';k.fillRect(x*cs,y*cs,cs,cs);}

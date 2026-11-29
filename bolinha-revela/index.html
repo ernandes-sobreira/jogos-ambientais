@@ -254,38 +254,55 @@ const FASES=[
  {nome:'Que lugar é este?',dur:150,meta:85,c:9,r:7,vel:1,pw:.28,duro:0,cena:[['tuiuiu',.27,.62],['capivara',.72,.4]],metaTxt:'revelar 85% da imagem. Tempo que sobra vira ponto.',txt:'Rebata a bolinha, quebre os blocos e descubra a imagem escondida.',fato:'A imagem era um campo do Pantanal, com tuiuiú e capivara. O Pantanal é uma grande planície que alaga todo ano, e esse sobe e desce da água organiza a vida dos bichos.'},
  {nome:'Que bicho é este?',dur:180,meta:85,c:10,r:7,vel:1.15,pw:.25,duro:.2,cena:[['arara',.5,.86]],metaTxt:'revelar 85% da imagem. Blocos escuros pedem 2 batidas.',txt:'Bolinha mais rápida. Os blocos escuros precisam de duas batidas.',fato:'Era a arara-azul. O bico dela é forte o bastante para quebrar cocos duros de palmeiras, como o acuri e a bocaiuva.'},
  {nome:'Quem se esconde aqui?',dur:210,meta:85,c:11,r:8,vel:1.3,pw:.21,duro:.35,cena:[['onca',.5,.7]],metaTxt:'revelar 85% da imagem. Raquete menor e bola veloz.',txt:'Raquete menor, bola veloz e mais blocos duros.',fato:'Era a onça-pintada, o maior felino das Américas. No Pantanal ela nada bem e caça jacarés e capivaras.'}];
-const BR={};
+const BR={OP:[['Campo do Pantanal','Praia do litoral','Floresta de pinheiros'],['Arara-azul','Tucano','Papagaio-verdadeiro'],['Onça-pintada','Jaguatirica','Lobo-guará']],EC:[null,['#fdd835','»'],['#4fc3f7','*'],['#66bb6a','+']]};
 BR.geo=function(){const A=K.area();return {A,rw:A.w,rh:Math.round(A.h*.6),py:A.y+A.h-20,br:Math.max(6,Math.min(A.w,A.h)*.02)};};
-BR.init=function(g){const F=FASES[S.f];g.b=[];for(let i=0;i<F.c*F.r;i++)g.b.push(Math.random()<F.duro?2:1);g.tot=F.c*F.r;g.q=0;g.px=.5;g.bola=null;g.esp=.9;g.acabou=0;};
+BR.init=function(g){const F=FASES[S.f];g.b=[];for(let i=0;i<F.c*F.r;i++)g.b.push(Math.random()<F.duro?2:1);g.tot=F.c*F.r;g.e=Array(g.tot).fill(0);
+ for(let tp=1;tp<=3;tp++)for(let n=0;n<2+(S.f>0?1:0);n++)for(let k=0;k<60;k++){const i=Math.floor(Math.random()*g.tot);if(g.b[i]===1&&!g.e[i]){g.e[i]=tp;break;}}
+ g.q=0;g.px=.5;g.bs=[];g.esp=.9;g.acabou=0;g.ef=null;g.sabe=0;g.adv=0;g.ops=K.sorteia(BR.OP[S.f].map((t,i)=>({t,c:i===0})));};
+BR.pct=g=>Math.floor(g.q/g.tot*100);
+BR.bt=o=>({x:o.A.x+o.A.w-81,y:o.A.y+o.rh+24,w:150,h:30,fs:11});
+BR.opb=function(g,o){const n=g.ops.length,A=o.A,lado=A.w>560,w=lado?Math.min(200,(A.w-40)/3):Math.min(A.w-40,270),h=28,y0=A.y+o.rh+76;return g.ops.map((p,i)=>lado?{x:A.x+A.w/2+(i-(n-1)/2)*(w+8),y:y0+8,w,h,txt:p.t,fs:13}:{x:A.x+A.w/2,y:y0+i*(h+5),w,h,txt:p.t,fs:13});};
 BR.cel=function(g,o,x,y){const F=FASES[S.f],A=o.A;if(x<A.x||x>=A.x+o.rw||y<A.y||y>=A.y+o.rh)return -1;const i=Math.floor((y-A.y)/(o.rh/F.r))*F.c+Math.floor((x-A.x)/(o.rw/F.c));return g.b[i]>0?i:-1;};
-BR.bate=function(g,i){g.b[i]--;if(g.b[i]<=0){g.q++;S.fp+=2;beep(660+Math.random()*200,.04);if(g.q/g.tot*100>=FASES[S.f].meta)K.fimOk(g);}else beep(300,.04);};
-BR.update=function(g,dt){const F=FASES[S.f],o=BR.geo(),A=o.A,pw=A.w*F.pw,lim=pw/2/A.w;
+BR.bate=function(g,i,bo){g.b[i]--;if(g.b[i]>0){beep(300,.04);return;}g.q++;S.fp+=(g.ef&&g.ef.k===1)?4:2;beep(660+Math.random()*200,.04);const e=g.e[i];
+ if(e===1){g.ef={k:1,t:6};msg('Bola acelerada: blocos valem o dobro!');}else if(e===2){g.ef={k:2,t:6};msg('Bola congelada: fica lenta por 6 s.');}
+ else if(e===3){for(const s of[-.6,.6]){if(g.bs.length>=5)break;const a=Math.atan2(bo.dy,bo.dx)+s;g.bs.push({x:bo.x,y:bo.y,dx:Math.cos(a),dy:Math.sin(a)||-.5,px:bo.px,py:bo.py});}msg('Mais bolinhas!');}
+ if(BR.pct(g)>=FASES[S.f].meta)K.fimOk(g);};
+BR.update=function(g,dt){const F=FASES[S.f],o=BR.geo(),A=o.A,pw=A.w*F.pw,lim=pw/2/A.w,t=inp.tap;
+ if(g.adv){if(t){const B=BR.opb(g,o);for(let i=0;i<B.length;i++)if(K.hit(t,B[i])){if(g.ops[i].c){ganha(Math.max(10,100-BR.pct(g)),B[i].x,B[i].y-18);g.sabe=1;msg('Acertou! Continue revelando.');}else{ganha(-30,B[i].x,B[i].y-18);g.ops.splice(i,1);if(g.ops.length<2)g.sabe=2;msg('Não é. Menos 30 pontos.');}g.adv=0;return;}if(K.hit(t,BR.bt(o)))g.adv=0;}return;}
+ if(!g.sabe&&BR.pct(g)>=8&&K.hit(t,BR.bt(o))){g.adv=1;return;}
  if(inp.down&&inp.x!=null)g.px=(inp.x-A.x)/A.w;const kd=(tec.ArrowRight||tec.d?1:0)-(tec.ArrowLeft||tec.a?1:0);if(kd)g.px+=kd*dt*1.4;g.px=Math.max(lim,Math.min(1-lim,g.px));
- const pc=A.x+g.px*A.w,r=o.br;
- if(!g.bola){g.esp-=dt;if(g.esp<=0){const a=-Math.PI/2+(Math.random()-.5)*.9;g.bola={x:g.px,y:(o.py-8-r-A.y)/A.h,dx:Math.cos(a),dy:Math.sin(a)};}return;}
- const b=g.bola;let x=A.x+b.x*A.w,y=A.y+b.y*A.h;const sp=A.h*.72*F.vel*(1+g.q/g.tot*.25),n=Math.max(1,Math.ceil(sp*dt/3)),st=sp*dt/n;
- for(let k=0;k<n&&!g.acabou;k++){
-  x+=b.dx*st;if(x<A.x+r){x=A.x+r;b.dx=Math.abs(b.dx);}if(x>A.x+A.w-r){x=A.x+A.w-r;b.dx=-Math.abs(b.dx);}
-  let i=BR.cel(g,o,x+Math.sign(b.dx)*r,y);if(i>=0){BR.bate(g,i);x-=b.dx*st;b.dx=-b.dx;}
-  y+=b.dy*st;if(y<A.y+r){y=A.y+r;b.dy=Math.abs(b.dy);}
-  i=BR.cel(g,o,x,y+Math.sign(b.dy)*r);if(i>=0){BR.bate(g,i);y-=b.dy*st;b.dy=-b.dy;}
-  if(b.dy>0&&y+r>=o.py-8&&y+r<=o.py+6&&Math.abs(x-pc)<pw/2+r){const rel=Math.max(-1,Math.min(1,(x-pc)/(pw/2))),a=-Math.PI/2+rel*1.05;b.dx=Math.cos(a);b.dy=Math.sin(a);y=o.py-8-r;beep(440,.04);}
-  if(y>A.y+A.h+r*2){g.vidas--;ganha(-10,pc,o.py-30);g.bola=null;g.esp=.9;if(g.vidas>0)msg('Bola perdida!');return;}}
- if(Math.abs(b.dy)<.2){b.dy=(b.dy<0?-1:1)*.2;b.dx=Math.sign(b.dx||1)*Math.sqrt(1-.04);}
- b.x=(x-A.x)/A.w;b.y=(y-A.y)/A.h;};
+ if(g.ef){g.ef.t-=dt;if(g.ef.t<=0)g.ef=null;}const pc=A.x+g.px*A.w,r=o.br;
+ if(!g.bs.length){g.esp-=dt;if(g.esp<=0){const a=-Math.PI/2+(Math.random()-.5)*.9;g.bs.push({x:g.px,y:(o.py-8-r-A.y)/A.h,dx:Math.cos(a),dy:Math.sin(a)});}return;}
+ const sp=A.h*.72*F.vel*(1+g.q/g.tot*.25)*(g.ef?(g.ef.k===1?1.4:.55):1),n=Math.max(1,Math.ceil(sp*dt/3)),st=sp*dt/n;
+ for(const b of g.bs.slice()){let x=A.x+b.x*A.w,y=A.y+b.y*A.h;
+  for(let k=0;k<n&&!g.acabou&&!b.fora;k++){
+   x+=b.dx*st;if(x<A.x+r){x=A.x+r;b.dx=Math.abs(b.dx);}if(x>A.x+A.w-r){x=A.x+A.w-r;b.dx=-Math.abs(b.dx);}
+   b.x=(x-A.x)/A.w;b.y=(y-A.y)/A.h;let i=BR.cel(g,o,x+Math.sign(b.dx)*r,y);if(i>=0){x-=b.dx*st;b.dx=-b.dx;BR.bate(g,i,b);}
+   y+=b.dy*st;if(y<A.y+r){y=A.y+r;b.dy=Math.abs(b.dy);}
+   i=BR.cel(g,o,x,y+Math.sign(b.dy)*r);if(i>=0){y-=b.dy*st;b.dy=-b.dy;BR.bate(g,i,b);}
+   if(b.dy>0&&y+r>=o.py-8&&y+r<=o.py+6&&Math.abs(x-pc)<pw/2+r){const rel=Math.max(-1,Math.min(1,(x-pc)/(pw/2))),a=-Math.PI/2+rel*1.05;b.dx=Math.cos(a);b.dy=Math.sin(a);y=o.py-8-r;beep(440,.04);}
+   if(y>A.y+A.h+r*2)b.fora=1;}
+  if(Math.abs(b.dy)<.2){b.dy=(b.dy<0?-1:1)*.2;b.dx=Math.sign(b.dx||1)*Math.sqrt(1-.04);}b.x=(x-A.x)/A.w;b.y=(y-A.y)/A.h;}
+ if(g.acabou)return;g.bs=g.bs.filter(b=>!b.fora);
+ if(!g.bs.length){g.vidas--;g.ef=null;ganha(-10,pc,o.py-30);g.esp=.9;if(g.vidas>0)msg('Bola perdida!');}};
 BR.cena=function(k,o,f){const A=o.A,bg=K.img.campo;k.save();k.beginPath();k.rect(A.x,A.y,o.rw,o.rh);k.clip();k.fillStyle='#cfe8f5';k.fillRect(A.x,A.y,o.rw,o.rh);
  if(bg){const sc=Math.max(o.rw/bg.width,o.rh/bg.height);k.drawImage(bg,A.x+(o.rw-bg.width*sc)/2,A.y+(o.rh-bg.height*sc)*.8,bg.width*sc,bg.height*sc);}
  for(const [n,fx,fh] of FASES[f].cena)K.sp(k,n,A.x+o.rw*fx,A.y+o.rh*.97,o.rh*fh,{halo:0});k.restore();};
 BR.draw=function(g){const k=cx,F=FASES[S.f],o=BR.geo(),A=o.A;k.fillStyle='#f6f1e7';k.fillRect(0,0,W,H);rrk(k,A.x,A.y,A.w,A.h,6,'#fffdf7');
  k.drawImage(cache('kf_br'+S.f+'_'+W+'_'+H+FS.on,W,H,c=>BR.cena(c,o,S.f)),0,0);
- const bw=o.rw/F.c,bh=o.rh/F.r;for(let i=0;i<g.tot;i++)if(g.b[i]>0){const x=A.x+(i%F.c)*bw,y=A.y+Math.floor(i/F.c)*bh;k.fillStyle=g.b[i]>1?'#263238':'#546e7a';k.fillRect(x,y,bw+.5,bh+.5);k.strokeStyle=g.b[i]>1?'#607d8b':'#78909c';k.lineWidth=1;k.strokeRect(x+1.5,y+1.5,bw-3,bh-3);}
+ const bw=o.rw/F.c,bh=o.rh/F.r;for(let i=0;i<g.tot;i++)if(g.b[i]>0){const x=A.x+(i%F.c)*bw,y=A.y+Math.floor(i/F.c)*bh;k.fillStyle=g.b[i]>1?'#263238':'#546e7a';k.fillRect(x,y,bw+.5,bh+.5);k.strokeStyle=g.b[i]>1?'#607d8b':'#78909c';k.lineWidth=1;k.strokeRect(x+1.5,y+1.5,bw-3,bh-3);
+  const e=BR.EC[g.e[i]];if(e){const rr=Math.min(bw,bh)*.34;k.fillStyle=e[0];k.strokeStyle='#1c262b';k.lineWidth=2;k.beginPath();k.arc(x+bw/2,y+bh/2,rr,0,7);k.fill();k.stroke();k.fillStyle='#1c262b';k.font='bold '+Math.round(rr*1.5)+'px system-ui';k.textAlign='center';k.fillText(e[1],x+bw/2,y+bh/2+rr*(g.e[i]===2?.75:.5));}}
  k.strokeStyle='#37474f';k.lineWidth=2;k.strokeRect(A.x,A.y,A.w,A.h);
+ const ly=A.y+o.rh+24;k.textAlign='left';k.font='bold 11px system-ui';let lx=A.x+10;for(const [i,t] of[[1,'acelera'],[2,'congela'],[3,'mais bolas']]){const e=BR.EC[i];k.fillStyle=e[0];k.strokeStyle='#1c262b';k.lineWidth=1.5;k.beginPath();k.arc(lx+7,ly-4,7,0,7);k.fill();k.stroke();k.fillStyle='#455a64';k.fillText(t,lx+18,ly);lx+=k.measureText(t).width+30;}
+ if(g.ef){k.fillStyle=g.ef.k===1?'#e65100':'#0277bd';k.font='bold 12px system-ui';k.fillText((g.ef.k===1?'ACELERADA, pontos em dobro: ':'CONGELADA: ')+Math.ceil(g.ef.t)+' s',A.x+10,ly+20);}
+ if(!g.sabe)K.btn(k,Object.assign(BR.bt(o),{txt:g.adv?'Voltar':(BR.pct(g)<8?'JÁ SEI! (a partir de 8%)':'JÁ SEI! +'+Math.max(10,100-BR.pct(g)))}),g.adv||BR.pct(g)<8?'#90a4ae':'#00695c',true);
  const pw=A.w*F.pw,pc=A.x+g.px*A.w;rrk(k,pc-pw/2,o.py-8,pw,16,8,'#a1784e');k.strokeStyle='#4e342e';k.lineWidth=2.5;k.beginPath();k.roundRect(pc-pw/2,o.py-8,pw,16,8);k.stroke();
- const b=g.bola,bx=b?A.x+b.x*A.w:pc,by=b?A.y+b.y*A.h:o.py-8-o.br;k.beginPath();k.arc(bx,by,o.br,0,7);k.fillStyle='#fff';k.fill();k.strokeStyle='#263238';k.lineWidth=2.5;k.stroke();
+ const bc=g.ef?(g.ef.k===1?'#fdd835':'#b3e5fc'):'#fff';for(const b of(g.bs.length?g.bs:[null])){const bx=b?A.x+b.x*A.w:pc,by=b?A.y+b.y*A.h:o.py-8-o.br;k.beginPath();k.arc(bx,by,o.br,0,7);k.fillStyle=bc;k.fill();k.strokeStyle='#263238';k.lineWidth=2.5;k.stroke();}
+ if(g.adv){const B=BR.opb(g,o);k.fillStyle='rgba(255,253,247,.92)';k.fillRect(A.x+2,A.y+o.rh+42,A.w-4,A.h-o.rh-44);k.fillStyle='#263238';k.font='bold 13px system-ui';k.textAlign='center';k.fillText('O que é? Certo: +'+Math.max(10,100-BR.pct(g))+'. Errado: −30.',A.x+A.w/2,A.y+o.rh+58,A.w-20);B.forEach(b=>K.btn(k,b,'#00695c',true));}
  K.obj(g,'#00695c','%');};
 const PERG=[{q:'O que marca a vida no Pantanal todo ano?',o:['A subida e a descida da água','A neve no inverno','As marés do mar']},{q:'Para que serve o bico forte da arara-azul?',o:['Quebrar cocos duros de palmeiras','Pescar peixes grandes no rio','Cavar tocas']},{q:'Qual é o maior felino das Américas?',o:['A onça-pintada','A jaguatirica','O gato-do-mato']}];
 const G=K.jogo({titulo:'Bolinha Revela',get rotulo(){return 'Revelado %';},resumo:'Rebata a bolinha, quebre os blocos e descubra qual imagem do Pantanal está escondida.',
- como:[['Mover','Arraste o dedo na tela ou use as setas.'],['Pontos','Cada bloco vale 2. Bola perdida tira 10 e uma vida.']],
+ como:[['Mover','Arraste o dedo na tela ou use as setas.'],['Já sei!','Adivinhe a imagem cedo: quanto menos revelada, mais pontos. Errar tira 30.'],['Blocos especiais','Amarelo acelera e dobra os pontos. Azul congela a bola. Verde solta mais bolinhas.'],['Perdas','Bola perdida tira 10 e uma vida.']],
  dicas:['Bater com a ponta da raquete inclina a bola.','Bloco escuro: duas batidas.','Mire nos cantos que ainda estão cobertos.'],dicaErro:'Use a ponta da raquete para mandar a bola aos blocos que faltam.',
  init:BR.init,meta:g=>[Math.floor(g.q/g.tot*100),FASES[S.f].meta],update:BR.update,draw:BR.draw,
  capa:(k,w,h)=>{K.capa(k,w,h,'campo',[['onca',.5,.8]]);for(let i=0;i<8;i++)for(let j=0;j<4;j++)if((i*7+j*3)%5>1){k.fillStyle='#546e7a';k.fillRect(i*w/8,j*h/4,w/8+.5,h/4+.5);k.strokeStyle='#78909c';k.strokeRect(i*w/8+2,j*h/4+2,w/8-4,h/4-4);}}});

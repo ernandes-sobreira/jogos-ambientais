@@ -258,12 +258,13 @@ const TT={C:10,R:16,P:[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1
 TT.rot=m=>m[0].map((_,i)=>m.map(r=>r[i]).reverse());
 TT.cabe=function(g,m,x,y){for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++)if(m[j][i]){const a=x+i,b=y+j;if(a<0||a>=TT.C||b>=TT.R)return false;if(b>=0&&g.b[b][a])return false;}return true;};
 TT.limpa=function(g){g.b=[];for(let j=0;j<TT.R;j++)g.b.push(Array(TT.C).fill(0));};
-TT.nova=function(g){const t=g.prox;g.prox=Math.floor(Math.random()*7);const m=TT.P[t];g.p={t,m,r:0,x:Math.floor((TT.C-m[0].length)/2),y:0};g.pid++;g.acc=0;
+TT.nova=function(g){const t=g.prox;g.prox=Math.floor(Math.random()*7);const m=TT.P[t].map(l=>l.slice());if(Math.random()<.35){const L=[];m.forEach((l,j)=>l.forEach((v,i)=>{if(v)L.push([j,i]);}));const c=L[Math.floor(Math.random()*L.length)];m[c[0]][c[1]]=2;}g.p={t,m,r:0,x:Math.floor((TT.C-m[0].length)/2),y:0};g.pid++;g.acc=0;
  if(!TT.cabe(g,m,g.p.x,g.p.y)){g.vidas--;ganha(-15,W/2,H/2);TT.limpa(g);if(g.vidas>0)msg('O ninho desabou! Recomece a pilha.');}};
 TT.init=function(g){TT.limpa(g);g.lin=0;g.pid=0;g.k={};g.acabou=0;g.prox=Math.floor(Math.random()*7);TT.nova(g);};
-TT.trava=function(g){const p=g.p;for(let j=0;j<p.m.length;j++)for(let i=0;i<p.m[j].length;i++)if(p.m[j][i]&&p.y+j>=0)g.b[p.y+j][p.x+i]=p.t+1;
- let n=0;for(let j=TT.R-1;j>=0;j--)if(g.b[j].every(v=>v)){g.b.splice(j,1);g.b.unshift(Array(TT.C).fill(0));n++;j++;}
- if(n){g.lin+=n;const o=TT.geo();ganha([0,10,25,45,70][n],o.ox+o.cs*5,o.oy+o.cs*8);if(g.lin>=FASES[S.f].meta){K.fimOk(g);return;}}else beep(220,.04);TT.nova(g);};
+TT.trava=function(g){const p=g.p;for(let j=0;j<p.m.length;j++)for(let i=0;i<p.m[j].length;i++)if(p.m[j][i]&&p.y+j>=0)g.b[p.y+j][p.x+i]=p.t+1+(p.m[j][i]===2?10:0);
+ let bur=0;for(let i=0;i<p.m[0].length;i++){let j=p.m.length-1;while(j>=0&&!p.m[j][i])j--;if(j>=0){const a=p.x+i,b2=p.y+j+1;if(b2<TT.R&&b2>=0&&!g.b[b2][a])bur=1;}}
+ let n=0,pen=0;for(let j=TT.R-1;j>=0;j--)if(g.b[j].every(v=>v)){pen+=g.b[j].filter(v=>v>10).length;g.b.splice(j,1);g.b.unshift(Array(TT.C).fill(0));n++;j++;}
+ if(n){g.lin+=n;const o=TT.geo();ganha([0,10,25,45,70][n]+pen*15,o.ox+o.cs*5,o.oy+o.cs*8);if(pen)msg('Camada com pena: +'+pen*15+'!');if(g.lin>=FASES[S.f].meta){K.fimOk(g);return;}}else if(bur){const o=TT.geo();ganha(-3,o.ox+(p.x+1)*o.cs,o.oy+p.y*o.cs);}else beep(220,.04);TT.nova(g);};
 TT.geo=function(){const A=K.area(),bh=50,cs=Math.floor(Math.min((A.h-bh-8)/TT.R,(A.w-104)/TT.C)),tw=cs*TT.C+100,ox=Math.round(A.x+(A.w-tw)/2),oy=A.y+2,by=A.y+A.h-bh/2,bw=Math.min(92,(A.w-30)/4);
  const B=['◀','⟳','▼','▶'].map((t,i)=>({x:A.x+A.w/2+(i-1.5)*(bw+8),y:by,w:bw,h:bh-4,txt:t,fs:22}));return {A,cs,ox,oy,B,sx:ox+cs*TT.C+10};};
 TT.ac=function(g,n,on,tp,dt,rep){const s=g.k[n]||(g.k[n]={h:0,t:0});let f=0;if(tp&&!on)f=1;if(on){if(!s.h){s.h=1;s.t=.22;f=1;}else if(rep){s.t-=dt;if(s.t<=0){s.t=rep;f=1;}}}else s.h=0;return f;};
@@ -274,19 +275,19 @@ TT.update=function(g,dt){const F=FASES[S.f],o=TT.geo(),p=g.p,B=o.B,em=i=>inp.dow
  if(TT.ac(g,'Q',tec[' '],0,dt,0)){while(TT.cabe(g,p.m,p.x,p.y+1))p.y++;TT.trava(g);return;}
  const desce=TT.ac(g,'D',tec.ArrowDown||em(2),K.hit(inp.tap,B[2]),dt,.05);g.acc+=dt;const q=Math.max(.1,F.q*Math.pow(.95,g.lin));
  if(desce||g.acc>=q){g.acc=0;if(TT.cabe(g,p.m,p.x,p.y+1))p.y++;else TT.trava(g);}};
-TT.bloco=function(k,x,y,cs,t){k.fillStyle=TT.COR[t];k.strokeStyle='#3e2723';k.lineWidth=Math.max(1.5,cs*.08);k.beginPath();k.roundRect(x+1,y+1,cs-2,cs-2,cs*.22);k.fill();k.stroke();k.strokeStyle='rgba(62,39,35,.35)';k.lineWidth=1;k.beginPath();k.moveTo(x+cs*.22,y+cs*.38);k.lineTo(x+cs*.78,y+cs*.32);k.moveTo(x+cs*.25,y+cs*.66);k.lineTo(x+cs*.7,y+cs*.62);k.stroke();};
+TT.bloco=function(k,x,y,cs,v){const t=v%10,pe=v>=10;k.fillStyle=TT.COR[t];k.strokeStyle='#3e2723';k.lineWidth=Math.max(1.5,cs*.08);k.beginPath();k.roundRect(x+1,y+1,cs-2,cs-2,cs*.22);k.fill();k.stroke();k.strokeStyle='rgba(62,39,35,.35)';k.lineWidth=1;k.beginPath();k.moveTo(x+cs*.22,y+cs*.38);k.lineTo(x+cs*.78,y+cs*.32);k.moveTo(x+cs*.25,y+cs*.66);k.lineTo(x+cs*.7,y+cs*.62);k.stroke();if(pe){k.save();k.translate(x+cs/2,y+cs/2);k.rotate(-.6);k.fillStyle='#fff';k.strokeStyle='#37474f';k.lineWidth=1.3;k.beginPath();k.ellipse(0,0,cs*.34,cs*.14,0,0,7);k.fill();k.stroke();k.beginPath();k.moveTo(-cs*.4,0);k.lineTo(cs*.34,0);k.stroke();k.restore();}};
 TT.draw=function(g){const k=cx,o=TT.geo(),cs=o.cs,p=g.p;k.fillStyle='#f6f1e7';k.fillRect(0,0,W,H);
  rrk(k,o.ox-3,o.oy-3,cs*TT.C+6,cs*TT.R+6,6,'#4e342e');k.fillStyle='#eef7fc';k.fillRect(o.ox,o.oy,cs*TT.C,cs*TT.R);k.strokeStyle='rgba(84,110,122,.12)';k.lineWidth=1;k.beginPath();for(let i=1;i<TT.C;i++){k.moveTo(o.ox+i*cs,o.oy);k.lineTo(o.ox+i*cs,o.oy+cs*TT.R);}for(let j=1;j<TT.R;j++){k.moveTo(o.ox,o.oy+j*cs);k.lineTo(o.ox+cs*TT.C,o.oy+j*cs);}k.stroke();
  for(let j=0;j<TT.R;j++)for(let i=0;i<TT.C;i++)if(g.b[j][i])TT.bloco(k,o.ox+i*cs,o.oy+j*cs,cs,g.b[j][i]-1);
  if(p&&!g.acabou){let gy=p.y;while(TT.cabe(g,p.m,p.x,gy+1))gy++;k.globalAlpha=.22;for(let j=0;j<p.m.length;j++)for(let i=0;i<p.m[j].length;i++)if(p.m[j][i])TT.bloco(k,o.ox+(p.x+i)*cs,o.oy+(gy+j)*cs,cs,p.t);k.globalAlpha=1;
-  for(let j=0;j<p.m.length;j++)for(let i=0;i<p.m[j].length;i++)if(p.m[j][i])TT.bloco(k,o.ox+(p.x+i)*cs,o.oy+(p.y+j)*cs,cs,p.t);}
+  for(let j=0;j<p.m.length;j++)for(let i=0;i<p.m[j].length;i++)if(p.m[j][i])TT.bloco(k,o.ox+(p.x+i)*cs,o.oy+(p.y+j)*cs,cs,p.t+(p.m[j][i]===2?10:0));}
  const sx=o.sx,sw=90;rrk(k,sx,o.oy,sw,78,10,'#fff');k.strokeStyle='#90a4ae';k.lineWidth=1.5;k.beginPath();k.roundRect(sx,o.oy,sw,78,10);k.stroke();k.fillStyle='#546e7a';k.font='bold 11px system-ui';k.textAlign='center';k.fillText('PRÓXIMO',sx+sw/2,o.oy+15);
  const m=TT.P[g.prox],c2=16;for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++)if(m[j][i])TT.bloco(k,sx+sw/2-m[0].length*c2/2+i*c2,o.oy+46-m.length*c2/2+j*c2,c2,g.prox);
  const hh=Math.min(cs*TT.R-96,116);if(hh>60)K.sp(k,'tuiuiu',sx+sw/2,o.oy+cs*TT.R,hh,{halo:0});
  o.B.forEach((b,i)=>K.btn(k,b,'#5d4037',true));K.obj(g,'#5d4037','camadas');};
 const PERG=[{q:'Do que é feito o ninho do tuiuiú?',o:['De gravetos','De barro úmido amassado com o bico','De penas']},{q:'O que o casal de tuiuiús costuma fazer com o ninho?',o:['Reformar e usar de novo','Abandonar depois de um dia','Enterrar']},{q:'Por que um ninho sem buracos é melhor?',o:['Protege ovos e filhotes','Fica mais colorido para atrair outras aves','Pesa menos']}];
 const G=K.jogo({titulo:'Ninho de Gravetos',get rotulo(){return 'Camadas';},resumo:'Encaixe os gravetos que caem e feche camadas para montar o ninho do tuiuiú.',
- como:[['Botões','◀ ▶ movem, ⟳ gira, ▼ desce.'],['Teclado','Setas movem e giram. Espaço solta de uma vez.'],['Pontos','Fechar várias camadas juntas vale mais. Pilha no topo tira 15 e uma vida.']],
+ como:[['Botões','◀ ▶ movem, ⟳ gira, ▼ desce.'],['Teclado','Setas movem e giram. Espaço solta de uma vez.'],['Ganhos','Fechar várias camadas juntas vale mais. Graveto com pena branca dá +15 quando a camada fecha.'],['Perdas','Deixar buraco embaixo da peça tira 3. Pilha no topo tira 15 e uma vida.']],
  dicas:['Guarde uma coluna livre para o graveto comprido.','Não cubra buracos: eles travam camadas inteiras.','Gire antes de mover, o tempo é curto.'],dicaErro:'Mantenha a pilha baixa e plana. Buraco coberto é camada perdida.',
  init:TT.init,meta:g=>[g.lin,FASES[S.f].meta],update:TT.update,draw:TT.draw,
  capa:(k,w,h)=>{k.fillStyle='#eef7fc';k.fillRect(0,0,w,h);const cs=34,L=[[0,5,0],[1,5,0],[2,5,0],[3,5,0],[4,5,1],[5,5,1],[4,4,1],[5,4,1],[6,5,2],[7,5,2],[8,5,2],[7,4,2],[10,5,4],[11,5,4],[12,5,4],[12,4,4],[5,1,5],[6,1,5],[6,2,5],[7,2,5]];for(const [x,y,t] of L)TT.bloco(k,40+x*cs,8+y*cs,cs,t);K.sp(k,'tuiuiu',w*.86,h*.98,h*.86,{halo:0});}});
