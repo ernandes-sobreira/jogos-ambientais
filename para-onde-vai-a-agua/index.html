@@ -291,12 +291,13 @@ const FASES=[
 MD.viz=(n,r,c)=>[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(p=>p[0]>=0&&p[1]>=0&&p[0]<n&&p[1]<n);
 MD.prox=function(z,n,r,c){const L=MD.viz(n,r,c).filter(p=>z[p[0]][p[1]]<z[r][c]).sort((a,b)=>z[a[0]][a[1]]-z[b[0]][b[1]]);if(!L.length)return {b:null};return {b:L[0],emp:L.length>1&&z[L[0][0]][L[0][1]]===z[L[1][0]][L[1][1]]};};
 MD.cam=function(z,n,r,c){const P=[[r,c]];for(let i=0;i<60;i++){const x=MD.prox(z,n,r,c);if(!x.b)return P;if(x.emp)return null;[r,c]=x.b;P.push([r,c]);}return null;};
+MD.plano=(z,n,p)=>MD.viz(n,p[0],p[1]).some(q=>z[q[0]][q[1]]===z[p[0]][p[1]]);
 MD.terreno=function(n){const np=2+Math.floor(Math.random()*2),C=[];for(let i=0;i<np;i++)C.push([Math.random()*n,Math.random()*n,1+Math.random()*3,1.6+Math.random()*1.6]);const z=[];for(let r=0;r<n;r++){z.push([]);for(let c=0;c<n;c++){let m=99;for(const p of C)m=Math.min(m,p[2]+p[3]*(Math.abs(r-p[0])+Math.abs(c-p[1])*.9));z[r].push(Math.max(1,Math.round(m+Math.random()*2.4)));}}return z;};
 MD.novo=function(g){const F=FASES[S.f],n=F.n;g.n=n;g.res=null;
  for(let k=0;k<6000;k++){const z=MD.terreno(n);
-  if(F.modo===0){const r=Math.floor(Math.random()*n),c=Math.floor(Math.random()*n),P=MD.cam(z,n,r,c);if(!P||P.length<F.min+1||(P.length>F.min+4&&k<5000))continue;g.z=z;g.ini=[r,c];g.cam=P;g.alvo=P[P.length-1];return;}
+  if(F.modo===0){const r=Math.floor(Math.random()*n),c=Math.floor(Math.random()*n),P=MD.cam(z,n,r,c);if(!P||MD.plano(z,n,P[P.length-1])||P.length<F.min+1||(P.length>F.min+4&&k<5000))continue;g.z=z;g.ini=[r,c];g.cam=P;g.alvo=P[P.length-1];return;}
   const cnt={};let ok=1;const T=[];for(let r=0;r<n&&ok;r++)for(let c=0;c<n;c++){const P=MD.cam(z,n,r,c);if(!P){ok=0;break;}const e=P[P.length-1],key=e[0]+','+e[1];cnt[key]=(cnt[key]||0)+1;T.push(P);}
-  if(!ok)continue;const E=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);if(E.length<2||E.length>4||E[0][1]-E[1][1]<2||E[1][1]<3)continue;g.z=z;g.ini=null;g.cam=null;g.todos=T;g.pits=E.map(e=>({p:e[0].split(',').map(Number),q:e[1]}));g.alvo=g.pits[0].p;return;}};
+  if(!ok)continue;const E=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);if(E.some(e=>MD.plano(z,n,e[0].split(',').map(Number)))||E.length<2||E.length>4||E[0][1]-E[1][1]<2||E[1][1]<3)continue;g.z=z;g.ini=null;g.cam=null;g.todos=T;g.pits=E.map(e=>({p:e[0].split(',').map(Number),q:e[1]}));g.alvo=g.pits[0].p;return;}};
 MD.init=function(g){g.n0=0;g.acabou=0;g.seg=0;MD.novo(g);};
 MD.geo=function(g){const A=K.area(),n=g.n,ph=A.w<560?62:48,cs=Math.floor(Math.min((A.w-10)/n,(A.h-ph-34)/n)),gx=A.x+(A.w-cs*n)/2,gy=A.y+ph+8;return {A,cs,gx,gy,ph,cel:(r,c)=>({x:gx+(c+.5)*cs,y:gy+(r+.5)*cs})};};
 MD.update=function(g,dt){const F=FASES[S.f],o=MD.geo(g);if(g.res){g.res.t+=dt;if(g.res.t>g.res.dur){if(g.n0>=F.meta){K.fimOk(g);return;}MD.novo(g);}return;}
@@ -314,8 +315,8 @@ MD.draw=function(g){const k=cx,F=FASES[S.f],o=MD.geo(g),A=o.A,cs=o.cs,n=g.n,R=g.
  if(g.ini){const p=o.cel(g.ini[0],g.ini[1]);k.strokeStyle='#1565c0';k.lineWidth=4;k.strokeRect(p.x-cs/2+2,p.y-cs/2+2,cs-4,cs-4);if(!R)MD.gota(k,p.x-cs*.28,p.y-cs*.2,cs*.2);}
  if(R){const mark=(p,cor)=>{const q=o.cel(p[0],p[1]);k.strokeStyle=cor;k.lineWidth=5;k.strokeRect(q.x-cs/2+3,q.y-cs/2+3,cs-6,cs-6);};
   if(F.modo===0){const P=g.cam,pr=Math.min(1,R.t/1.8)*(P.length-1),u=Math.floor(pr);for(let i=0;i<u;i++)MD.seta(k,o.cel(P[i][0],P[i][1]),o.cel(P[i+1][0],P[i+1][1]),cs,'rgba(21,101,192,.85)');const a=o.cel(P[Math.min(u,P.length-1)][0],P[Math.min(u,P.length-1)][1]),b=o.cel(P[Math.min(u+1,P.length-1)][0],P[Math.min(u+1,P.length-1)][1]),f=pr-u;MD.gota(k,a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,cs*.22);}
-  else{for(const P of g.todos)if(P.length>1){const u=o.cel(P[0][0],P[0][1]),v=o.cel(P[1][0],P[1][1]);MD.seta(k,{x:u.x+(v.x-u.x)*.36,y:u.y+(v.y-u.y)*.36},{x:u.x+(v.x-u.x)*.66,y:u.y+(v.y-u.y)*.66},cs*.6,'rgba(21,101,192,.8)');}for(const d of g.pits){const q=o.cel(d.p[0],d.p[1]);K.tag(k,Math.max(A.x+52,Math.min(A.x+A.w-52,q.x)),q.y+cs*.16,d.q+' quadrados','#1565c0','#fff',Math.round(Math.max(10,cs*.2)));}}
-  if(!R.ok)mark(R.esc,'#c62828');mark(g.alvo,'#2e7d32');}
+  else{for(const P of g.todos)if(P.length>1){const u=o.cel(P[0][0],P[0][1]),v=o.cel(P[1][0],P[1][1]);MD.seta(k,{x:u.x+(v.x-u.x)*.36,y:u.y+(v.y-u.y)*.36},{x:u.x+(v.x-u.x)*.66,y:u.y+(v.y-u.y)*.66},cs*.6,'rgba(21,101,192,.8)');}}if(!R.ok)mark(R.esc,'#c62828');mark(g.alvo,'#2e7d32');if(F.modo)for(const d of g.pits){const q=o.cel(d.p[0],d.p[1]);K.tag(k,Math.max(A.x+52,Math.min(A.x+A.w-52,q.x)),q.y+cs*.16,d.q+' quadrados','#1565c0','#fff',Math.round(Math.max(10,cs*.2)));}}
+ 
  const ly=o.gy+cs*n+8,lw=Math.min(220,A.w*.5),lx=A.x+A.w/2-lw/2;for(let i=0;i<24;i++){k.fillStyle=MD.cor(i/24);k.fillRect(lx+i*lw/24,ly,lw/24+1,10);}k.fillStyle='#546e7a';k.font='bold 11px system-ui';k.textAlign='right';k.fillText('baixo',lx-6,ly+10);k.textAlign='left';k.fillText('alto',lx+lw+6,ly+10);
  K.obj(g,'#1565c0','acertos');};
 const PERG=[{q:'Para qual vizinho a água escorre?',o:['Para o mais baixo','Para o mais alto','Para o que tem o número igual ao dela']},{q:'O que é uma depressão no terreno?',o:['Um ponto com todos os vizinhos mais altos','O ponto mais alto do morro','Um quadrado sem número no mapa de altitude']},{q:'O que o fluxo acumulado mostra?',o:['Quantos quadrados drenam para um ponto','A temperatura do solo','A idade das rochas']}];
