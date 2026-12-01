@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Estatística do Mundo Real</title>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0f172a;background:#dff3fb}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#top{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;align-items:center;padding:8px 10px;pointer-events:none;flex-wrap:wrap}
+#top>*{pointer-events:auto}
+.pill{background:rgba(255,255,255,.93);border:2px solid #67e8f9;border-radius:999px;padding:4px 10px;font-weight:700;font-size:.78rem}#top .btn{padding:5px 10px;font-size:.78rem}#top{gap:4px}
+.btn{background:linear-gradient(135deg,#06b6d4,#0891b2);color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:700;font-size:1rem;cursor:pointer;box-shadow:0 3px 0 #0e7490}
+.btn.sm{padding:7px 12px;font-size:.88rem}.btn.ghost{background:#fff;color:#0e7490;border:2px solid #67e8f9;box-shadow:none}.btn:disabled{opacity:.5}
+#mis{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;width:min(560px,94vw);background:rgba(255,255,255,.96);border:3px solid #22d3ee;border-radius:18px;padding:10px 14px;display:none;max-height:36vh;overflow:auto}
+#misN{font-size:.72rem;font-weight:800;color:#0891b2;letter-spacing:.06em;text-transform:uppercase}#misT{font-size:.98rem;line-height:1.35;margin:3px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.ctl input[type=range]{flex:1;min-width:120px}
+#toast{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:12px;font-weight:600;font-size:.92rem;opacity:0;transition:opacity .3s;pointer-events:none;max-width:92vw;text-align:center;z-index:5}
+#joy{position:fixed;left:18px;bottom:18px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.7);border:3px solid #67e8f9;touch-action:none}
+#joyk{position:absolute;left:30px;top:30px;width:38px;height:38px;border-radius:50%;background:#06b6d4}
+#dica{position:fixed;right:14px;bottom:20px;max-width:200px;font-size:.78rem;color:#334155;background:rgba(255,255,255,.8);padding:6px 10px;border-radius:10px}
+#modal,#sobre{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;padding:12px;z-index:10;overflow:auto}
+.mcard,.scard{background:#fff;border-radius:20px;padding:18px;width:min(620px,96vw);max-height:92vh;overflow:auto;border:4px solid #22d3ee}
+.scard{background:linear-gradient(160deg,#ecfeff,#fff 60%,#fef9c3)}
+.eyebrow{font-size:.74rem;font-weight:800;color:#0891b2;letter-spacing:.08em}h2{margin:.2em 0}h3{margin:.8em 0 .3em}
+.op{display:block;width:100%;text-align:left;padding:11px 13px;margin:7px 0;border-radius:12px;border:2px solid #cbd5e1;background:#f8fafc;font-size:1rem;cursor:pointer}.op.ok{background:#bbf7d0;border-color:#16a34a}.op.no{background:#fecaca;border-color:#dc2626;text-decoration:line-through}
+.big{font-size:1.6rem;font-weight:800;color:#0e7490;margin:.2em 0}.small{font-size:.85rem;color:#475569}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.hab{background:#ecfeff;border-left:5px solid #06b6d4;padding:8px 10px;border-radius:8px;margin-top:6px;font-size:.9rem}.ref{font-size:.82rem;line-height:1.4}
+.tab{border-collapse:collapse;width:100%;font-size:.88rem}.tab td,.tab th{border:1px solid #cbd5e1;padding:4px 8px;text-align:center}
+.chip{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #cbd5e1;margin:3px;cursor:pointer}.chip.on{box-shadow:0 0 0 4px #0891b2}
+#nome,#pName{padding:10px;border:2px solid #cbd5e1;border-radius:10px;font-size:1rem;width:100%;margin:6px 0}.rk{padding-left:0;list-style:none}.rk li{padding:5px 0;border-bottom:1px solid #e2e8f0}
+@media print{#c,#top,#joy,#mis,#dica{display:none}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="top"><button class="btn sm" id="btHub" style="display:none">← Cidade</button><span class="pill" id="hudNome"></span><span class="pill">⭐ <span id="pts">0</span> pts</span><button class="btn sm ghost" id="btGuia">Guia do professor</button><button class="btn sm ghost" id="btRank">Ranking</button><button class="btn sm ghost" id="btLite"></button></div>
+<div id="toast"></div>
+<div id="mis"><div id="misN"></div><div id="misT"></div><div id="misX"></div></div>
+<div id="joy"><div id="joyk"></div></div><div id="dica">Joystick ou setas/WASD para andar. Toque no chão para ir até lá. Toque nas barras e bolinhas.</div>
+<div id="modal"></div>
+<div id="sobre"><div class="scard"><div class="eyebrow">OBJETIVO</div><h2>Estatística do Mundo Real</h2>
+<p>Você é o <b>Dado</b>, um boneco que aprende estatística entrando nos gráficos. Suba nas barras, arraste pontos e descubra quando os números enganam. Nesta versão: três portais com dados reais de pinguins da Antártida.</p>
+<div class="small">Cor da pele</div><div id="skin"></div><div class="small">Cor da camisa</div><div id="shirt"></div>
+<input id="nome" maxlength="20" placeholder="Seu nome (opcional)"><div class="row"><button class="btn" id="go">Entrar na Cidade dos Números</button></div>
+<p class="small">Ensino médio · BNCC EM13MAT102, 202 e 316 · dados: Gorman et al. 2014 e Anscombe 1973</p></div></div>
+<script type="module">
+import * as THREE from 'three';
+const PEN=[[0,39.1,18.7,181,3750],[0,39.5,17.4,186,3800],[0,40.3,18.0,195,3250],[0,36.7,19.3,193,3450],[0,39.3,20.6,190,3650],[0,38.9,17.8,181,3625],[0,39.2,19.6,195,4675],[0,41.1,17.6,182,3200],[0,38.6,21.2,191,3800],[0,34.6,21.1,198,4400],[0,36.6,17.8,185,3700],[0,38.7,19.0,195,3450],[0,42.5,20.7,197,4500],[0,34.4,18.4,184,3325],[0,46.0,21.5,194,4200],[0,37.8,18.3,174,3400],[0,37.7,18.7,180,3600],[0,35.9,19.2,189,3800],[0,38.2,18.1,185,3950],[0,38.8,17.2,180,3800],[0,35.3,18.9,187,3800],[0,40.6,18.6,183,3550],[0,40.5,17.9,187,3200],[0,37.9,18.6,172,3150],[0,40.5,18.9,180,3950],[0,39.5,16.7,178,3250],[0,37.2,18.1,178,3900],[0,39.5,17.8,188,3300],[0,40.9,18.9,184,3900],[0,36.4,17.0,195,3325],[0,39.2,21.1,196,4150],[0,38.8,20.0,190,3950],[0,42.2,18.5,180,3550],[0,37.6,19.3,181,3300],[0,39.8,19.1,184,4650],[0,36.5,18.0,182,3150],[0,40.8,18.4,195,3900],[0,36.0,18.5,186,3100],[0,44.1,19.7,196,4400],[0,37.0,16.9,185,3000],[0,39.6,18.8,190,4600],[0,41.1,19.0,182,3425],[0,36.0,17.9,190,3450],[0,42.3,21.2,191,4150],[0,39.6,17.7,186,3500],[0,40.1,18.9,188,4300],[0,35.0,17.9,190,3450],[0,42.0,19.5,200,4050],[0,34.5,18.1,187,2900],[0,41.4,18.6,191,3700],[0,39.0,17.5,186,3550],[0,40.6,18.8,193,3800],[0,36.5,16.6,181,2850],[0,37.6,19.1,194,3750],[0,35.7,16.9,185,3150],[0,41.3,21.1,195,4400],[0,37.6,17.0,185,3600],[0,41.1,18.2,192,4050],[0,36.4,17.1,184,2850],[0,41.6,18.0,192,3950],[0,35.5,16.2,195,3350],[0,41.1,19.1,188,4100],[0,35.9,16.6,190,3050],[0,41.8,19.4,198,4450],[0,33.5,19.0,190,3600],[0,39.7,18.4,190,3900],[0,39.6,17.2,196,3550],[0,45.8,18.9,197,4150],[0,35.5,17.5,190,3700],[0,42.8,18.5,195,4250],[0,40.9,16.8,191,3700],[0,37.2,19.4,184,3900],[0,36.2,16.1,187,3550],[0,42.1,19.1,195,4000],[0,34.6,17.2,189,3200],[0,42.9,17.6,196,4700],[0,36.7,18.8,187,3800],[0,35.1,19.4,193,4200],[0,37.3,17.8,191,3350],[0,41.3,20.3,194,3550],[0,36.3,19.5,190,3800],[0,36.9,18.6,189,3500],[0,38.3,19.2,189,3950],[0,38.9,18.8,190,3600],[0,35.7,18.0,202,3550],[0,41.1,18.1,205,4300],[0,34.0,17.1,185,3400],[0,39.6,18.1,186,4450],[0,36.2,17.3,187,3300],[0,40.8,18.9,208,4300],[0,38.1,18.6,190,3700],[0,40.3,18.5,196,4350],[0,33.1,16.1,178,2900],[0,43.2,18.5,192,4100],[0,35.0,17.9,192,3725],[0,41.0,20.0,203,4725],[0,37.7,16.0,183,3075],[0,37.8,20.0,190,4250],[0,37.9,18.6,193,2925],[0,39.7,18.9,184,3550],[0,38.6,17.2,199,3750],[0,38.2,20.0,190,3900],[0,38.1,17.0,181,3175],[0,43.2,19.0,197,4775],[0,38.1,16.5,198,3825],[0,45.6,20.3,191,4600],[0,39.7,17.7,193,3200],[0,42.2,19.5,197,4275],[0,39.6,20.7,191,3900],[0,42.7,18.3,196,4075],[0,38.6,17.0,188,2900],[0,37.3,20.5,199,3775],[0,35.7,17.0,189,3350],[0,41.1,18.6,189,3325],[0,36.2,17.2,187,3150],[0,37.7,19.8,198,3500],[0,40.2,17.0,176,3450],[0,41.4,18.5,202,3875],[0,35.2,15.9,186,3050],[0,40.6,19.0,199,4000],[0,38.8,17.6,191,3275],[0,41.5,18.3,195,4300],[0,39.0,17.1,191,3050],[0,44.1,18.0,210,4000],[0,38.5,17.9,190,3325],[0,43.1,19.2,197,3500],[0,36.8,18.5,193,3500],[0,37.5,18.5,199,4475],[0,38.1,17.6,187,3425],[0,41.1,17.5,190,3900],[0,35.6,17.5,191,3175],[0,40.2,20.1,200,3975],[0,37.0,16.5,185,3400],[0,39.7,17.9,193,4250],[0,40.2,17.1,193,3400],[0,40.6,17.2,187,3475],[0,32.1,15.5,188,3050],[0,40.7,17.0,190,3725],[0,37.3,16.8,192,3000],[0,39.0,18.7,185,3650],[0,39.2,18.6,190,4250],[0,36.6,18.4,184,3475],[0,36.0,17.8,195,3450],[0,37.8,18.1,193,3750],[0,36.0,17.1,187,3700],[0,41.5,18.5,201,4000],[1,46.5,17.9,192,3500],[1,50.0,19.5,196,3900],[1,51.3,19.2,193,3650],[1,45.4,18.7,188,3525],[1,52.7,19.8,197,3725],[1,45.2,17.8,198,3950],[1,46.1,18.2,178,3250],[1,51.3,18.2,197,3750],[1,46.0,18.9,195,4150],[1,51.3,19.9,198,3700],[1,46.6,17.8,193,3800],[1,51.7,20.3,194,3775],[1,47.0,17.3,185,3700],[1,52.0,18.1,201,4050],[1,45.9,17.1,190,3575],[1,50.5,19.6,201,4050],[1,50.3,20.0,197,3300],[1,58.0,17.8,181,3700],[1,46.4,18.6,190,3450],[1,49.2,18.2,195,4400],[1,42.4,17.3,181,3600],[1,48.5,17.5,191,3400],[1,43.2,16.6,187,2900],[1,50.6,19.4,193,3800],[1,46.7,17.9,195,3300],[1,52.0,19.0,197,4150],[1,50.5,18.4,200,3400],[1,49.5,19.0,200,3800],[1,46.4,17.8,191,3700],[1,52.8,20.0,205,4550],[1,40.9,16.6,187,3200],[1,54.2,20.8,201,4300],[1,42.5,16.7,187,3350],[1,51.0,18.8,203,4100],[1,49.7,18.6,195,3600],[1,47.5,16.8,199,3900],[1,47.6,18.3,195,3850],[1,52.0,20.7,210,4800],[1,46.9,16.6,192,2700],[1,53.5,19.9,205,4500],[1,49.0,19.5,210,3950],[1,46.2,17.5,187,3650],[1,50.9,19.1,196,3550],[1,45.5,17.0,196,3500],[1,50.9,17.9,196,3675],[1,50.8,18.5,201,4450],[1,50.1,17.9,190,3400],[1,49.0,19.6,212,4300],[1,51.5,18.7,187,3250],[1,49.8,17.3,198,3675],[1,48.1,16.4,199,3325],[1,51.4,19.0,201,3950],[1,45.7,17.3,193,3600],[1,50.7,19.7,203,4050],[1,42.5,17.3,187,3350],[1,52.2,18.8,197,3450],[1,45.2,16.6,191,3250],[1,49.3,19.9,203,4050],[1,50.2,18.8,202,3800],[1,45.6,19.4,194,3525],[1,51.9,19.5,206,3950],[1,46.8,16.5,189,3650],[1,45.7,17.0,195,3650],[1,55.8,19.8,207,4000],[1,43.5,18.1,202,3400],[1,49.6,18.2,193,3775],[1,50.8,19.0,210,4100],[1,50.2,18.7,198,3775],[2,46.1,13.2,211,4500],[2,50.0,16.3,230,5700],[2,48.7,14.1,210,4450],[2,50.0,15.2,218,5700],[2,47.6,14.5,215,5400],[2,46.5,13.5,210,4550],[2,45.4,14.6,211,4800],[2,46.7,15.3,219,5200],[2,43.3,13.4,209,4400],[2,46.8,15.4,215,5150],[2,40.9,13.7,214,4650],[2,49.0,16.1,216,5550],[2,45.5,13.7,214,4650],[2,48.4,14.6,213,5850],[2,45.8,14.6,210,4200],[2,49.3,15.7,217,5850],[2,42.0,13.5,210,4150],[2,49.2,15.2,221,6300],[2,46.2,14.5,209,4800],[2,48.7,15.1,222,5350],[2,50.2,14.3,218,5700],[2,45.1,14.5,215,5000],[2,46.5,14.5,213,4400],[2,46.3,15.8,215,5050],[2,42.9,13.1,215,5000],[2,46.1,15.1,215,5100],[2,47.8,15.0,215,5650],[2,48.2,14.3,210,4600],[2,50.0,15.3,220,5550],[2,47.3,15.3,222,5250],[2,42.8,14.2,209,4700],[2,45.1,14.5,207,5050],[2,59.6,17.0,230,6050],[2,49.1,14.8,220,5150],[2,48.4,16.3,220,5400],[2,42.6,13.7,213,4950],[2,44.4,17.3,219,5250],[2,44.0,13.6,208,4350],[2,48.7,15.7,208,5350],[2,42.7,13.7,208,3950],[2,49.6,16.0,225,5700],[2,45.3,13.7,210,4300],[2,49.6,15.0,216,4750],[2,50.5,15.9,222,5550],[2,43.6,13.9,217,4900],[2,45.5,13.9,210,4200],[2,50.5,15.9,225,5400],[2,44.9,13.3,213,5100],[2,45.2,15.8,215,5300],[2,46.6,14.2,210,4850],[2,48.5,14.1,220,5300],[2,45.1,14.4,210,4400],[2,50.1,15.0,225,5000],[2,46.5,14.4,217,4900],[2,45.0,15.4,220,5050],[2,43.8,13.9,208,4300],[2,45.5,15.0,220,5000],[2,43.2,14.5,208,4450],[2,50.4,15.3,224,5550],[2,45.3,13.8,208,4200],[2,46.2,14.9,221,5300],[2,45.7,13.9,214,4400],[2,54.3,15.7,231,5650],[2,45.8,14.2,219,4700],[2,49.8,16.8,230,5700],[2,49.5,16.2,229,5800],[2,43.5,14.2,220,4700],[2,50.7,15.0,223,5550],[2,47.7,15.0,216,4750],[2,46.4,15.6,221,5000],[2,48.2,15.6,221,5100],[2,46.5,14.8,217,5200],[2,46.4,15.0,216,4700],[2,48.6,16.0,230,5800],[2,47.5,14.2,209,4600],[2,51.1,16.3,220,6000],[2,45.2,13.8,215,4750],[2,45.2,16.4,223,5950],[2,49.1,14.5,212,4625],[2,52.5,15.6,221,5450],[2,47.4,14.6,212,4725],[2,50.0,15.9,224,5350],[2,44.9,13.8,212,4750],[2,50.8,17.3,228,5600],[2,43.4,14.4,218,4600],[2,51.3,14.2,218,5300],[2,47.5,14.0,212,4875],[2,52.1,17.0,230,5550],[2,47.5,15.0,218,4950],[2,52.2,17.1,228,5400],[2,45.5,14.5,212,4750],[2,49.5,16.1,224,5650],[2,44.5,14.7,214,4850],[2,50.8,15.7,226,5200],[2,49.4,15.8,216,4925],[2,46.9,14.6,222,4875],[2,48.4,14.4,203,4625],[2,51.1,16.5,225,5250],[2,48.5,15.0,219,4850],[2,55.9,17.0,228,5600],[2,47.2,15.5,215,4975],[2,49.1,15.0,228,5500],[2,46.8,16.1,215,5500],[2,41.7,14.7,210,4700],[2,53.4,15.8,219,5500],[2,43.3,14.0,208,4575],[2,48.1,15.1,209,5500],[2,50.5,15.2,216,5000],[2,49.8,15.9,229,5950],[2,43.5,15.2,213,4650],[2,51.5,16.3,230,5500],[2,46.2,14.1,217,4375],[2,55.1,16.0,230,5850],[2,48.8,16.2,222,6000],[2,47.2,13.7,214,4925],[2,46.8,14.3,215,4850],[2,50.4,15.7,222,5750],[2,45.2,14.8,212,5200],[2,49.9,16.1,213,5400]];
+const ANS=[[[10.0,8.04],[8.0,6.95],[13.0,7.58],[9.0,8.81],[11.0,8.33],[14.0,9.96],[6.0,7.24],[4.0,4.26],[12.0,10.84],[7.0,4.82],[5.0,5.68]],[[10.0,9.14],[8.0,8.14],[13.0,8.74],[9.0,8.77],[11.0,9.26],[14.0,8.1],[6.0,6.13],[4.0,3.1],[12.0,9.13],[7.0,7.26],[5.0,4.74]],[[10.0,7.46],[8.0,6.77],[13.0,12.74],[9.0,7.11],[11.0,7.81],[14.0,8.84],[6.0,6.08],[4.0,5.39],[12.0,8.15],[7.0,6.42],[5.0,5.73]],[[8.0,6.58],[8.0,5.76],[8.0,7.71],[8.0,8.84],[8.0,8.47],[8.0,7.04],[8.0,5.25],[19.0,12.5],[8.0,5.56],[8.0,7.91],[8.0,6.89]]];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=(x,d=1)=>Number(x).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sum=a=>a.reduce((s,x)=>s+x,0),mean=a=>sum(a)/a.length;
+const med=a=>{const b=[...a].sort((x,y)=>x-y),n=b.length;return n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2;};
+const sd=a=>{const m=mean(a);return Math.sqrt(sum(a.map(x=>(x-m)**2))/(a.length-1));};
+const corr=(x,y)=>{const mx=mean(x),my=mean(y);let a=0,b=0,c=0;for(let i=0;i<x.length;i++){a+=(x[i]-mx)*(y[i]-my);b+=(x[i]-mx)**2;c+=(y[i]-my)**2;}return a/Math.sqrt(b*c);};
+const reg=(x,y)=>{const mx=mean(x),my=mean(y);let a=0,b=0;for(let i=0;i<x.length;i++){a+=(x[i]-mx)*(y[i]-my);b+=(x[i]-mx)**2;}const s=a/b;return {s,i:my-s*mx};};
+const TT=[[1,12.706],[2,4.303],[3,3.182],[4,2.776],[5,2.571],[6,2.447],[7,2.365],[8,2.306],[9,2.262],[10,2.228],[12,2.179],[14,2.145],[16,2.120],[18,2.101],[20,2.086],[25,2.060],[30,2.042],[40,2.021],[60,2.000],[120,1.980]];
+const tcrit=df=>{let v=1.96;for(const [d,t] of TT){if(d<=df)v=t;else break;}return df>=120?1.96:(df<1?12.706:v);};
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const ESP=['Adelie','Chinstrap','Gentoo'],ECOR=['#2563eb','#9333ea','#ea580c'];
+const SAVE='estmundo_v1';let LITE=false;
+try{LITE=localStorage.getItem('estmundo_lite')==='1'||(navigator.hardwareConcurrency||8)<=3;}catch(e){}
+let A={nome:'',pele:'#f1c9a5',camisa:'#0891b2'};
+let S={pts:0,feitos:{},estrelas:{}};
+try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.estrelas)S.estrelas=s.estrelas;}catch(e){}
+function persiste(){try{localStorage.setItem(SAVE,JSON.stringify({estrelas:S.estrelas}));}catch(e){}}
+
+/* ===== cena base ===== */
+const cv=$('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:!LITE,alpha:false});
+R.setPixelRatio(LITE?1:Math.min(window.devicePixelRatio||1,2));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdff3fb);scene.fog=new THREE.Fog(0xdff3fb,30,70);
+const cam=new THREE.PerspectiveCamera(50,1,0.1,200);
+scene.add(new THREE.HemisphereLight(0xffffff,0xbfe3cf,1.05));
+const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(8,16,10);scene.add(sun);
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=cam.aspect<.8?64:50;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+
+function mat(c,o={}){return new THREE.MeshLambertMaterial(Object.assign({color:c},o));}
+function lab(txt,o={}){const w=o.w||512,h=o.h||128,sc=o.sc||5;const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));s.scale.set(sc,sc*h/w,1);s.renderOrder=10;s.userData.cv=c;s.userData.o=o;s.userData.t=t;setLab(s,txt);return s;}
+function setLab(s,txt){const c=s.userData.cv,o=s.userData.o,k=c.getContext('2d'),w=c.width,h=c.height;k.clearRect(0,0,w,h);
+ k.fillStyle=o.bg||'rgba(255,255,255,.94)';k.strokeStyle=o.bd||'#94a3b8';k.lineWidth=5;k.beginPath();k.roundRect(4,4,w-8,h-8,22);k.fill();k.stroke();
+ const L=String(txt).split('\n');let fs=o.fs||Math.min(46,(h-20)/L.length*0.78);k.font='bold '+fs+'px system-ui,sans-serif';while(fs>14&&Math.max(...L.map(z=>k.measureText(z).width))>w-40){fs-=2;k.font='bold '+fs+'px system-ui,sans-serif';}k.fillStyle=o.fg||'#0f172a';k.textAlign='center';k.textBaseline='middle';
+ L.forEach((z,i)=>k.fillText(z,w/2,h/2+(i-(L.length-1)/2)*fs*1.22));s.userData.t.needsUpdate=true;}
+
+/* ===== boneco ===== */
+function makeBoneco(skin,shirt){
+ const g=new THREE.Group(),P={};
+ const sk=mat(skin),sh=mat(shirt),pa=mat('#334155'),ha=mat('#1e293b');
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.5,4,12),sh);body.position.y=1.15;g.add(body);P.body=body;
+ const head=new THREE.Group();head.position.y=1.95;g.add(head);P.head=head;
+ head.add(new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),sk));
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.36,18,10,0,Math.PI*2,0,Math.PI*.46),ha);hair.position.y=.04;hair.rotation.x=-.25;head.add(hair);
+ for(const x of[-.12,.12]){const e=new THREE.Mesh(new THREE.SphereGeometry(.05,8,8),mat('#111827'));e.position.set(x,.03,.31);head.add(e);}
+ const gl=new THREE.Mesh(new THREE.TorusGeometry(.1,.018,6,14),mat('#0f172a'));const gl2=gl.clone();gl.position.set(-.12,.03,.32);gl2.position.set(.12,.03,.32);head.add(gl,gl2);
+ const mo=new THREE.Mesh(new THREE.TorusGeometry(.09,.017,6,12,Math.PI),mat('#7f1d1d'));mo.position.set(0,-.08,.32);mo.rotation.z=Math.PI;head.add(mo);
+ const mk=(x)=>{const a=new THREE.Group();a.position.set(x,1.5,0);const m=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.42,3,8),sh);m.position.y=-.28;a.add(m);const h=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),sk);h.position.y=-.58;a.add(h);g.add(a);return a;};
+ P.aL=mk(-.42);P.aR=mk(.42);
+ const ml=(x)=>{const a=new THREE.Group();a.position.set(x,.78,0);const m=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.42,3,8),pa);m.position.y=-.3;a.add(m);const f=new THREE.Mesh(new THREE.BoxGeometry(.2,.1,.32),mat('#0f172a'));f.position.set(0,-.62,.06);a.add(f);g.add(a);return a;};
+ P.lL=ml(-.15);P.lR=ml(.15);
+ const sh2=new THREE.Mesh(new THREE.CircleGeometry(.5,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.18}));sh2.rotation.x=-Math.PI/2;sh2.position.y=.02;g.add(sh2);P.sh=sh2;
+ g.userData.P=P;return g;}
+function poseBoneco(g,t,mv,sit,pt){const P=g.userData.P;
+ if(sit){P.lL.rotation.x=-1.45;P.lR.rotation.x=-1.45;P.aL.rotation.x=-.5;P.aR.rotation.x=-.5;P.body.position.y=1.15-.28;P.head.position.y=1.95-.28;P.lL.position.y=P.lR.position.y=.5;P.aL.position.y=P.aR.position.y=1.22;P.head.rotation.y=Math.sin(t*1.2)*.2;return;}
+ P.lL.position.y=P.lR.position.y=.78;P.aL.position.y=P.aR.position.y=1.5;P.body.position.y=1.15;P.head.position.y=1.95;
+ if(mv){const s=Math.sin(t*10)*.8;P.lL.rotation.x=s;P.lR.rotation.x=-s;P.aL.rotation.x=-s*.8;P.aR.rotation.x=s*.8;P.body.position.y=1.15+Math.abs(Math.sin(t*10))*.05;}
+ else{const b=Math.sin(t*2.2);P.lL.rotation.x=P.lR.rotation.x=0;P.aL.rotation.x=b*.05;P.aR.rotation.x=-b*.05;P.body.scale.y=1+b*.012;P.head.position.y=1.95+b*.012;P.head.rotation.y=Math.sin(t*.7)*.25;}
+ if(pt){P.aR.rotation.x=-2.6+Math.sin(t*6)*.15;}
+}
+
+/* ===== mundo e jogador ===== */
+let W=null,root=null,boneco=null;
+const pl={x:0,z:6,y:0,fx:0,fz:-1,tgt:null,sit:false,touch:0,vx:0,vz:0};
+const keys={};let joy={x:0,y:0};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;});
+function limpa(o){o.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material){(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});}
+function carrega(nome,arg){
+ if(root){scene.remove(root);limpa(root);}
+ root=new THREE.Group();scene.add(root);
+ W=WORLDS[nome](root,arg);W.nome=nome;
+ pl.x=W.start[0];pl.z=W.start[1];pl.tgt=null;pl.sit=false;pl.y=W.hAt?W.hAt(pl.x,pl.z):0;
+ if(!boneco){boneco=makeBoneco(A.pele,A.camisa);scene.add(boneco);}
+ {const kz=Math.max(1,Math.min(1.6,.8/cam.aspect));cam.position.set(pl.x+W.cam[0]*kz,pl.y+W.cam[1]*kz,pl.z+W.cam[2]*kz);}cam.lookAt(pl.x,pl.y+1.2,pl.z);
+ $('hudNome').textContent=W.titulo||'';
+ $('btHub').style.display=nome==='hub'?'none':'inline-block';
+ $('mis').style.display=nome==='hub'?'none':'block';
+ $('sobre').style.display='none';
+}
+function bounds(){const b=W.bounds;pl.x=Math.max(b[0],Math.min(b[1],pl.x));pl.z=Math.max(b[2],Math.min(b[3],pl.z));}
+let tAnt=0,clk=0;
+function loop(ms){requestAnimationFrame(loop);const t=ms/1000,dt=Math.min(.05,t-tAnt);tAnt=t;clk=t;if(!W)return;
+ let ix=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0)+joy.x,iz=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0)+joy.y;
+ const il=Math.hypot(ix,iz);let mv=false;
+ if(il>.12){pl.tgt=null;pl.sit=false;const k=Math.min(1,il)/il;pl.x+=ix*k*5.2*dt;pl.z+=iz*k*5.2*dt;pl.fx=ix/il;pl.fz=iz/il;mv=true;}
+ else if(pl.tgt){const dx=pl.tgt.x-pl.x,dz=pl.tgt.z-pl.z,d=Math.hypot(dx,dz);if(d<.12){const cb=pl.tgt.cb;pl.tgt=null;if(cb)cb();}else{const s=Math.min(d,5.2*dt);pl.x+=dx/d*s;pl.z+=dz/d*s;pl.fx=dx/d;pl.fz=dz/d;mv=true;pl.sit=false;}}
+ bounds();const hy=W.hAt?W.hAt(pl.x,pl.z):0;pl.y+=(hy-pl.y)*Math.min(1,dt*14);
+ boneco.position.set(pl.x,pl.y+(pl.sit?0:0),pl.z);const ry=Math.atan2(pl.fx,pl.fz);let d=ry-boneco.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));boneco.rotation.y+=d*Math.min(1,dt*12);
+ poseBoneco(boneco,t,mv,pl.sit,pl.touch>0);if(pl.touch>0)pl.touch-=dt;
+ const kz=Math.max(1,Math.min(1.6,.8/cam.aspect));const cx=pl.x+W.cam[0]*kz,cy=pl.y+W.cam[1]*kz,cz=pl.z+W.cam[2]*kz;cam.position.x+=(cx-cam.position.x)*Math.min(1,dt*4);cam.position.y+=(cy-cam.position.y)*Math.min(1,dt*4);cam.position.z+=(cz-cam.position.z)*Math.min(1,dt*4);cam.lookAt(cam.position.x-W.cam[0]*kz,pl.y+1.0,pl.z-1.5);
+ if(W.update)W.update(dt,t);
+ R.render(scene,cam);}
+requestAnimationFrame(loop);
+
+/* ===== toque e arrasto ===== */
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let drag=null,down=null;
+function ndc(e){const r=cv.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mp,cam);}
+function hitTaps(){if(!W||!W.taps)return null;const h=ray.intersectObjects(W.taps,false);return h.length?h[0]:null;}
+cv.addEventListener('pointerdown',e=>{if(!W)return;ndc(e);down={x:e.clientX,y:e.clientY};const h=hitTaps();if(h&&h.object.userData.drag){drag=h.object;cv.setPointerCapture(e.pointerId);}});
+cv.addEventListener('pointermove',e=>{if(!drag||!W)return;ndc(e);const o=drag.userData.drag;const pn=new THREE.Plane(new THREE.Vector3(0,0,1),-o.z);const v=new THREE.Vector3();if(ray.ray.intersectPlane(pn,v)&&o.fn)o.fn(drag,v);});
+cv.addEventListener('pointerup',e=>{if(!W)return;const was=drag;drag=null;if(was){if(was.userData.drag.end)was.userData.drag.end(was);return;}
+ if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)return;ndc(e);const h=hitTaps();
+ if(h&&h.object.userData.onTap){h.object.userData.onTap(h);return;}
+ const pn=new THREE.Plane(new THREE.Vector3(0,1,0),0),v=new THREE.Vector3();if(ray.ray.intersectPlane(pn,v)){pl.tgt={x:v.x,z:v.z};pl.sit=false;}});
+/* joystick */
+(function(){const j=$('joy'),k=$('joyk');let on=false,o=null;
+ const mv=e=>{const r=j.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}joy.x=dx;joy.y=dy;k.style.transform=`translate(${dx*34}px,${dy*34}px)`;};
+ j.addEventListener('pointerdown',e=>{on=true;j.setPointerCapture(e.pointerId);mv(e);});j.addEventListener('pointermove',e=>{if(on)mv(e);});
+ const up=()=>{on=false;joy.x=joy.y=0;k.style.transform='';};j.addEventListener('pointerup',up);j.addEventListener('pointercancel',up);})();
+
+/* ===== interface de missão ===== */
+const WORLDS={};let MS=null;const M={};
+S.melhor={};
+function total(){let t=0;for(const k of['p1','p2','p3']){t+=Math.max(S.melhor[k]||0,MS&&MS.id===k?MS.pts:0);}return Math.round(t);}
+function atualizaPts(){$('pts').textContent=total();}
+function toast(t,ms=2800){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,ms);}
+function ganha(p,msg){if(!MS)return;MS.pts+=p;atualizaPts();toast('+'+p+' pontos'+(msg?' · '+msg:''));}
+function iniciaMissao(id,passos,max){MS={id,passos,i:0,pts:0,max,t0:performance.now()};atualizaPts();mostraPasso();}
+function mostraPasso(){const p=MS.passos[MS.i];$('misN').textContent='Passo '+(MS.i+1)+' de '+MS.passos.length;$('misT').innerHTML=p.t;$('misX').innerHTML='';if(p.ini)p.ini();}
+function avanca(){if(!MS)return;MS.i++;if(MS.i>=MS.passos.length)return fimPortal();mostraPasso();}
+const estr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+function modal(h){const m=$('modal');m.innerHTML='<div class="mcard">'+h+'</div>';m.style.display='flex';}
+function fecha(){$('modal').style.display='none';}
+function ask(Q,cb,ptsMax=60){window.__q=Q;let err=0;const ord=shuf(Q.ops.map((_,i)=>i));
+ modal(`<div class="eyebrow">PERGUNTA</div><h3>${Q.q}</h3><div id="opsq">${ord.map(i=>`<button class="op" data-i="${i}">${Q.ops[i]}</button>`).join('')}</div><p id="fbq" class="small"></p>`);
+ document.querySelectorAll('#opsq .op').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i===Q.c){ganha(Math.max(15,ptsMax-err*20),err?'acertou na '+(err+1)+'ª tentativa':'de primeira');
+  document.querySelectorAll('#opsq .op').forEach(x=>x.disabled=true);b.classList.add('ok');$('fbq').innerHTML='<b>Certo.</b> '+Q.ex+'<br><button class="btn" id="bq">Continuar</button>';$('bq').onclick=()=>{fecha();cb&&cb(err);};}
+  else{err++;b.disabled=true;b.classList.add('no');$('fbq').textContent=Q.dica||'Ainda não. Releia o enunciado e tente outra.';}});}
+function fimPortal(){const id=MS.id,pc=MS.pts/MS.max,e=pc>=.8?3:pc>=.55?2:1;S.melhor[id]=Math.max(S.melhor[id]||0,MS.pts);S.estrelas[id]=Math.max(S.estrelas[id]||0,e);persiste();
+ const seg=Math.round((performance.now()-MS.t0)/1000);const p=MS.pts;
+ modal(`<div class="eyebrow">PORTAL CONCLUÍDO</div><h2>${estr(e)}</h2><p class="big">${Math.round(p)} de ${MS.max} pontos</p><p class="small">Tempo ${Math.floor(seg/60)} min ${seg%60} s. Para 3 estrelas são necessários 80% dos pontos. Errar custa pontos, mas você pode jogar de novo.</p>
+ <div class="row"><button class="btn" id="bH">Voltar à cidade</button><button class="btn ghost" id="bRe">Jogar este portal de novo</button></div>`);
+ $('bH').onclick=()=>{fecha();volta();};$('bRe').onclick=()=>{fecha();entra(id);};MS.fim=true;atualizaPts();}
+function entra(id){carrega(id);M.pt=null;MISSOES[id]();}
+function volta(){const id=MS&&MS.id;MS=null;carrega('hub',id);atualizaPts();}
+
+/* ===== HUB ===== */
+const PORTAIS=[{id:'p1',nome:'Nunca acredite\nna média',cor:'#0ea5e9',a:120},{id:'p2',nome:'Desvio, erro padrão\ne intervalo',cor:'#8b5cf6',a:90},{id:'p3',nome:'Correlação\nnão é causa',cor:'#f97316',a:60}];
+const BREVE=[['Teste t e ANOVA','Comparar grupos de verdade'],['PCA: dentro da nuvem','Entrar na nuvem de pontos'],['NMDS e distorção','Eixos que mentem um pouco'],['O poder do log','Pessoas esticadas pela escala'],['Asfalto × acidentes','Dados reais da cidade'],['Entregadores','Acidentes e o delivery']];
+WORLDS.hub=(g,de)=>{
+ const gr=new THREE.Mesh(new THREE.CircleGeometry(30,48),mat('#cdeedb'));gr.rotation.x=-Math.PI/2;g.add(gr);
+ const an=new THREE.Mesh(new THREE.RingGeometry(3.2,3.6,48),mat('#a7d8bf'));an.rotation.x=-Math.PI/2;an.position.y=.01;g.add(an);
+ const barras=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=26;const b=new THREE.Mesh(new THREE.BoxGeometry(1.2,1,1.2),mat(['#38bdf8','#a78bfa','#fb923c','#34d399'][i%4]));b.position.set(Math.cos(a)*r,0,Math.sin(a)*r-2);g.add(b);barras.push(b);}
+ for(let i=0;i<12;i++){const a=i*2.1,r=12+(i%5)*2.6;const t=new THREE.Group();const tr=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,1.1,6),mat('#92400e'));tr.position.y=.55;const cp=new THREE.Mesh(new THREE.ConeGeometry(.8,1.8,8),mat('#4ade80'));cp.position.y=1.9;t.add(tr,cp);t.position.set(Math.cos(a)*r*1.1+0,0,-Math.abs(Math.sin(a))*r*.9-14);if(Math.hypot(t.position.x,t.position.z+8)>6)g.add(t);}
+ const tit=lab('CIDADE DOS NÚMEROS\nentre num portal e toque nas barras',{w:640,h:160,sc:9,bd:'#0891b2'});tit.position.set(0,9.6,-6);g.add(tit);
+ const ports=[];
+ PORTAIS.forEach(p=>{const a=p.a*Math.PI/180,x=Math.cos(a)*9,z=-Math.sin(a)*9;const G=new THREE.Group();G.position.set(x,0,z);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.7,.17,12,40),mat(p.cor));ring.position.y=1.9;const disc=new THREE.Mesh(new THREE.CircleGeometry(1.55,32),new THREE.MeshBasicMaterial({color:p.cor,transparent:true,opacity:.35}));disc.position.y=1.9;
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(2,2.2,.18,24),mat('#e2e8f0'));base.position.y=.09;
+  const e=S.estrelas[p.id]||0;const l=lab(p.nome+'\n'+estr(e),{w:520,h:190,sc:5.4,bd:p.cor});l.position.y=5;G.add(ring,disc,base,l);g.add(G);ports.push({p,x,z,ring,disc});});
+ BREVE.forEach((b,i)=>{const a=(20+i*24)*Math.PI/180,x=Math.cos(a)*18,z=-Math.sin(a)*18;const G=new THREE.Group();G.position.set(x,0,z);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,.14,10,32),mat('#94a3b8'));ring.position.y=1.7;const lock=new THREE.Mesh(new THREE.BoxGeometry(.7,.55,.3),mat('#64748b'));lock.position.y=1.7;
+  const sh=new THREE.Mesh(new THREE.TorusGeometry(.2,.05,6,12,Math.PI),mat('#64748b'));sh.position.set(0,2.1,0);
+  const l=lab('🔒 '+b[0]+'\nem breve',{w:460,h:150,sc:3.8,bd:'#94a3b8',fg:'#475569'});l.position.y=3.9;G.add(ring,lock,sh,l);g.add(G);ports.push({p:{id:'x'+i,nome:b[0],txt:b[1],lock:true},x,z,ring});});
+ let perto=null;
+ const start=de?[ports.find(q=>q.p.id===de).x,ports.find(q=>q.p.id===de).z+3.6]:[0,6];
+ return {start,cam:[0,9,11],bounds:[-27,27,-27,12],hAt:()=>0,taps:[],titulo:'Cidade dos Números',
+  update(dt,t){barras.forEach((b,i)=>{const h=1.4+Math.abs(Math.sin(t*.7+i))*2.8;b.scale.y=h;b.position.y=h/2;});
+   ports.forEach(q=>{q.ring.rotation.z+=dt*(q.p.lock?.1:.8);if(q.disc)q.disc.material.opacity=.3+Math.sin(t*3)*.1;
+    const d=Math.hypot(pl.x-q.x,pl.z-q.z);if(!q.p.lock&&d<1.3&&!W.livre){W.livre=1;entra(q.p.id);}
+    if(q.p.lock&&d<2.6&&perto!==q.p.id){perto=q.p.id;toast('Portal em breve: '+q.p.nome+'. '+q.p.txt+'.',3500);}if(d>4&&perto===q.p.id)perto=null;});}};
+};
+
+/* ===== P1: média, mediana, moda e Anscombe ===== */
+WORLDS.p1=(g)=>{
+ const B0=2500,BW=250,NB=16,HS=.17;const mass=PEN.map(r=>r[4]);
+ const cnt=Array.from({length:NB},()=>[0,0,0]);PEN.forEach(r=>{cnt[Math.min(NB-1,Math.floor((r[4]-B0)/BW))][r[0]]++;});
+ const tot=cnt.map(c=>sum(c));const xU=u=>(u-8)*.9,xM=v=>xU((v-B0)/BW);
+ const gr=new THREE.Mesh(new THREE.PlaneGeometry(90,70),mat('#e8f6ee'));gr.rotation.x=-Math.PI/2;g.add(gr);
+ const taps=[];
+ for(let i=0;i<NB;i++){let y=0;for(let s=0;s<3;s++){const n=cnt[i][s];if(!n)continue;const h=n*HS;const b=new THREE.Mesh(new THREE.BoxGeometry(.8,h,2),mat(ECOR[s]));b.position.set(xU(i+.5),y+h/2,0);y+=h;b.userData.onTap=()=>sentar(i);g.add(b);taps.push(b);}
+  if(i%2===0){const l=lab(fmt((B0+i*BW)/1000,1),{w:150,h:90,sc:1.5,fs:46});l.position.set(xU(i),.05,1.9);g.add(l);}}
+ const el=lab('massa corporal (kg)',{w:420,h:90,sc:3.4,fs:40});el.position.set(0,.05,3.3);g.add(el);
+ const lg=lab('Adelie (azul)   Chinstrap (roxo)   Gentoo (laranja)\n333 pinguins reais, Palmer Station, Antártida',{w:720,h:130,sc:7,fs:32});lg.position.set(0,7.2,-3.5);g.add(lg);
+ const bandeira=(v,cor,z,txt,h)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.08,h,.08),mat('#334155'));p.position.set(xM(v),h/2,z);const f=new THREE.Mesh(new THREE.BoxGeometry(1.1,.5,.05),mat(cor));f.position.set(xM(v)+.55,h-.3,z);const l=lab(txt,{w:300,h:110,sc:3.3,bd:cor,fs:34});l.position.set(xM(v),h+.55,z);g.add(p,f,l);return {p,f,l};};
+ const m=mean(mass),md=med(mass),mb=Math.floor((m-B0)/BW),mdb=Math.floor((md-B0)/BW);const modeBin=tot.indexOf(Math.max(...tot));
+ const fm=bandeira(m,'#ef4444',2.6,'média\n'+fmt(m,0)+' g',5.4),fd=bandeira(md,'#16a34a',3.8,'mediana\n'+fmt(md,0)+' g',4.2);
+ const mc=B0+modeBin*BW+BW/2;const fo=bandeira(mc,'#f59e0b',5,'moda (faixa)\n'+fmt(B0+modeBin*BW,0)+' a '+fmt(B0+modeBin*BW+BW-1,0)+' g',3.2);
+ [fm,fd,fo].forEach(x=>{x.l.visible=false;x.p.visible=false;x.f.visible=false;});
+ const info=lab('',{w:560,h:210,sc:6.4,fs:34,bd:'#0ea5e9'});info.visible=false;g.add(info);
+ function sentar(i){M.alvo=i;pl.tgt={x:xU(i+.5),z:0,cb:()=>{pl.sit=true;const c=cnt[i];info.visible=true;info.position.set(xU(i+.5),tot[i]*HS+3.6,0);
+  setLab(info,'faixa '+fmt(B0+i*BW,0)+' a '+fmt(B0+i*BW+BW-1,0)+' g\n'+tot[i]+' pinguins\nAdelie '+c[0]+' · Chinstrap '+c[1]+' · Gentoo '+c[2]);M.pt&&M.pt.sentou&&M.pt.sentou(i);}};}
+ /* Anscombe */
+ const PX=[-13.5,-4.5,4.5,13.5],PZ=-16,SC=.3,pan=[];
+ const NOMES=['I','II','III','IV'],COR=['#0ea5e9','#8b5cf6','#f97316','#10b981'];
+ const placa=lab('ESTAÇÃO ANSCOMBE (1973)\n4 conjuntos com o mesmo resumo',{w:700,h:150,sc:8,bd:'#f97316'});placa.position.set(0,7.6,PZ);g.add(placa);
+ ANS.forEach((D,k)=>{const cx=PX[k];const pts=D.map(q=>[q[0],q[1]]);const gp=new THREE.Group();gp.position.set(cx-3,.4,PZ);g.add(gp);
+  const pl2=new THREE.Mesh(new THREE.PlaneGeometry(6.8,5),mat('#ffffff'));pl2.position.set(3,2.2,-.15);gp.add(pl2);
+  const ax=new THREE.Mesh(new THREE.BoxGeometry(6.2,.06,.06),mat('#475569'));ax.position.set(3,0,0);const ay=new THREE.Mesh(new THREE.BoxGeometry(.06,4.4,.06),mat('#475569'));ay.position.set(0,2.2,0);gp.add(ax,ay);
+  const spheres=pts.map((q,i)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),mat(COR[k]));s.position.set(q[0]*SC,q[1]*SC,0);s.userData.i=i;gp.add(s);return s;});
+  const line=new THREE.Mesh(new THREE.BoxGeometry(1,.07,.07),mat('#ef4444'));gp.add(line);
+  const L=lab('',{w:420,h:120,sc:4.6,fs:34,bd:COR[k]});L.position.set(3,5.2,0);gp.add(L);L.visible=false;
+  const tt=lab('Conjunto '+NOMES[k],{w:300,h:80,sc:2.4,fs:38,bd:COR[k]});tt.position.set(3,4.7,0);gp.add(tt);
+  const P={k,pts,spheres,line,L,gp,cx,vis:false};
+  P.atualiza=()=>{const x=pts.map(q=>q[0]),y=pts.map(q=>q[1]);const rr=reg(x,y),r=corr(x,y);P.r=r;P.reg=rr;
+   const a={x:3*SC,y:(rr.i+rr.s*3)*SC},b={x:20*SC,y:(rr.i+rr.s*20)*SC};const dx=b.x-a.x,dy=b.y-a.y;line.scale.x=Math.hypot(dx,dy);line.position.set((a.x+b.x)/2,(a.y+b.y)/2,.05);line.rotation.z=Math.atan2(dy,dx);
+   setLab(L,'x̄ = '+fmt(mean(x),1)+'   ȳ = '+fmt(mean(y),2)+'\nr = '+fmt(r,2)+'   y = '+fmt(rr.i,1)+' + '+fmt(rr.s,2)+'x');};
+  P.atualiza();pan.push(P);
+  spheres.forEach((s,i)=>{taps.push(s);s.userData.onTap=()=>{info.visible=true;info.position.set(cx,6.6,PZ+.2);setLab(info,'Conjunto '+NOMES[k]+'\nx = '+fmt(pts[i][0],0)+'   y = '+fmt(pts[i][1],2));pl.touch=1.2;};});
+ });
+ const P3=pan[2];let out=0,mx=-1;{const rr=reg(P3.pts.map(q=>q[0]),P3.pts.map(q=>q[1]));P3.pts.forEach((q,i)=>{const e=Math.abs(q[1]-(rr.i+rr.s*q[0]));if(e>mx){mx=e;out=i;}});}
+ const os=P3.spheres[out];os.material=mat('#facc15');os.scale.setScalar(1.5);os.userData.drag={z:PZ,fn:(o,v)=>{const lx=v.x-(P3.cx-3),ly=v.y-.4;P3.pts[out][0]=Math.max(0,Math.min(20,lx/SC));P3.pts[out][1]=Math.max(0,Math.min(14,ly/SC));o.position.set(P3.pts[out][0]*SC,P3.pts[out][1]*SC,0);P3.atualiza();M.pt&&M.pt.arrasta&&M.pt.arrasta(P3.r);}};
+ const hAt=(x,z)=>{if(Math.abs(z)<1){const i=Math.floor(x/.9+8);if(i>=0&&i<NB)return tot[i]*HS;}return 0;};
+ return {start:[0,6],cam:[0,9,12.5],bounds:[-18,18,-21,9],hAt,taps,titulo:'Portal 1 · Média, mediana e moda',dados:{m,md,mb,mdb,modeBin,tot,cnt,pan,out},
+  mostra(w){({m:fm,d:fd,o:fo})[w];const o={m:fm,d:fd,o:fo}[w];o.l.visible=o.p.visible=o.f.visible=true;},
+  update(dt,t){pan.forEach(P=>{const d=Math.hypot(pl.x-P.cx,pl.z-PZ);if(d<5&&!P.vis){P.vis=true;P.L.visible=true;M.pt&&M.pt.visitou&&M.pt.visitou(P.k);}});
+   fm.f.rotation.y=Math.sin(t*3)*.3;fd.f.rotation.y=Math.sin(t*3+1)*.3;fo.f.rotation.y=Math.sin(t*3+2)*.3;}};
+};
+
+/* ===== P2: desvio padrão, erro padrão e IC ===== */
+WORLDS.p2=(g)=>{
+ const V=PEN.filter(r=>r[0]===0).map(r=>r[3]),N=V.length,mu=mean(V);
+ const X=v=>(v-190)*.3+5;
+ const gr=new THREE.Mesh(new THREE.PlaneGeometry(90,70),mat('#efe9fb'));gr.rotation.x=-Math.PI/2;g.add(gr);
+ const ilha=new THREE.Mesh(new THREE.CylinderGeometry(4.8,5.1,.3,40),mat('#fde9c8'));ilha.position.set(-6,-.1,-4);g.add(ilha);
+ const mar=new THREE.Mesh(new THREE.RingGeometry(5.1,6.8,40),new THREE.MeshBasicMaterial({color:0xbfe6f7,transparent:true,opacity:.7}));mar.rotation.x=-Math.PI/2;mar.position.set(-6,.02,-4);g.add(mar);
+ const pg=[];const mA=mat('#60a5fa'),mB=mat('#fb923c');
+ for(let i=0;i<N;i++){const r=Math.sqrt((i+.5)/N)*4.3,a=i*2.39996;const s=new THREE.Mesh(new THREE.SphereGeometry(.16,8,8),mA);s.position.set(-6+Math.cos(a)*r,.25,-4+Math.sin(a)*r);s.userData.y0=.25;g.add(s);pg.push(s);}
+ const il=lab('A ILHA: 146 pinguins Adelie\n(a população, com flipper medido)',{w:560,h:130,sc:5,fs:32,bd:'#2563eb'});il.position.set(-6,2.6,-4);g.add(il);
+ const reg2=new THREE.Mesh(new THREE.BoxGeometry(X(207)-X(173),.06,.2),mat('#334155'));reg2.position.set((X(207)+X(173))/2,.05,0);g.add(reg2);
+ for(let v=175;v<=205;v+=5){const l=lab(String(v),{w:140,h:80,sc:1.4,fs:44});l.position.set(X(v),.05,.8);g.add(l);const t=new THREE.Mesh(new THREE.BoxGeometry(.05,.3,.05),mat('#334155'));t.position.set(X(v),.15,0);g.add(t);}
+ const ul=lab('comprimento da nadadeira (mm)',{w:520,h:80,sc:3.6,fs:38});ul.position.set(X(190),.05,1.5);g.add(ul);
+ const real=new THREE.Mesh(new THREE.BoxGeometry(.09,2.8,.09),mat('#16a34a'));real.position.set(X(mu),1.4,0);g.add(real);
+ const rl=lab('média real da ilha\n'+fmt(mu,1)+' mm',{w:360,h:120,sc:2.9,fs:32,bd:'#16a34a'});rl.position.set(X(mu),3.4,0);g.add(rl);
+ const mk=new THREE.Mesh(new THREE.SphereGeometry(.24,14,12),mat('#f97316'));mk.position.set(X(mu),.5,0);mk.visible=false;g.add(mk);
+ const sdb=new THREE.Mesh(new THREE.BoxGeometry(1,.12,.12),mat('#7c3aed'));sdb.position.y=1.15;sdb.visible=false;g.add(sdb);
+ const cib=new THREE.Mesh(new THREE.BoxGeometry(1,.24,.24),mat('#0891b2'));cib.position.y=.5;cib.visible=false;g.add(cib);
+ const res=lab('Pesque uma amostra',{w:760,h:170,sc:8.6,fs:34,bd:'#8b5cf6'});res.position.set(X(190),5.6,-1);g.add(res);
+ const hl=lab('histórico dos intervalos de 95%\n(verde cobre a média real, vermelho não cobre)',{w:640,h:120,sc:5,fs:28,bd:'#64748b'});hl.position.set(X(190),.05,-2.2);g.add(hl);
+ let hist=[];const hg=new THREE.Group();g.add(hg);const hcl=lab('',{w:420,h:90,sc:3.4,fs:36,bd:'#16a34a'});hcl.position.set(X(203),.8,-3.5);g.add(hcl);
+ function rebuild(){while(hg.children.length){const c=hg.children[0];hg.remove(c);c.geometry.dispose();}const h=hist.slice(-20);h.forEach((q,i)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.05,X(q.hi)-X(q.lo)),.14,.3),mat(q.cov?'#22c55e':'#ef4444'));b.position.set((X(q.hi)+X(q.lo))/2,.08,-3.2-i*.5);hg.add(b);});
+  const k=h.filter(q=>q.cov).length;setLab(hcl,'cobriram: '+k+' de '+h.length);}
+ let lift=new Map();
+ function amostra(n){const ix=Array.from({length:n},()=>Math.floor(Math.random()*N)),x=ix.map(i=>V[i]);const m=mean(x),s=n>1?sd(x):0,se=s/Math.sqrt(n),t=tcrit(n-1),lo=m-t*se,hi=m+t*se;return {ix,m,s,se,lo,hi,n,cov:lo<=mu&&mu<=hi};}
+ return {start:[0,5],cam:[0,11,13],bounds:[-14,12,-14,8],hAt:()=>0,taps:[],titulo:'Portal 2 · Desvio, erro padrão e IC',dados:{mu,N,V},hist:()=>hist,
+  pesca(n,quieto){const r=amostra(n);hist.push({lo:r.lo,hi:r.hi,cov:r.cov});if(!quieto){r.ix.forEach(i=>lift.set(i,1));mk.visible=sdb.visible=cib.visible=true;mk.position.x=X(r.m);
+   sdb.scale.x=Math.max(.01,X(r.m+r.s)-X(r.m-r.s));sdb.position.x=X(r.m);cib.scale.x=Math.max(.01,X(r.hi)-X(r.lo));cib.position.x=X(r.m);
+   setLab(res,'n = '+n+'    média da amostra = '+fmt(r.m,1)+' mm\ndesvio padrão s = '+fmt(r.s,2)+'    erro padrão = '+fmt(r.se,2)+'\nIC 95%: '+fmt(r.lo,1)+' a '+fmt(r.hi,1)+' mm   ('+(r.cov?'cobre':'NÃO cobre')+' a média real)');}
+   rebuild();return r;},
+  limpa(){hist=[];rebuild();},
+  compara(){const f=n=>{let a=0,b=0;for(let i=0;i<200;i++){const r=amostra(n);a+=r.s;b+=r.se;}return [a/200,b/200];};const [sd10,se10]=f(10),[sd40,se40]=f(40);return {sd10,se10,sd40,se40};},
+  update(dt,t){lift.forEach((v,i)=>{v-=dt*.8;const s=pg[i];if(v<=0){lift.delete(i);s.material=mA;s.position.y=.25;}else{lift.set(i,v);s.material=mB;s.position.y=.25+Math.sin(v*Math.PI)*.9;}});mk.position.y=.5+Math.sin(t*4)*.06;}};
+};
+
+/* ===== P3: correlação e causa ===== */
+const TMP=[27,27,26,25,22,20,20,21,23,25,26,27],TUB=[6,7,8,6,3,3,2,4,3,6,7,8],PIC=[85,86,72,86,53,60,52,54,63,72,81,83];
+WORLDS.p3=(g)=>{
+ const gr=new THREE.Mesh(new THREE.PlaneGeometry(90,60),mat('#fdeede'));gr.rotation.x=-Math.PI/2;g.add(gr);
+ const taps=[],CA=-7,CZ=-4;const XL=L=>CA-5+(L-32)/28*10,YD=D=>1+(D-13)/9*5;
+ const L=PEN.map(r=>r[1]),D=PEN.map(r=>r[2]),E=PEN.map(r=>r[0]);
+ const fr=new THREE.Mesh(new THREE.PlaneGeometry(12,7),mat('#ffffff'));fr.position.set(CA,3.8,CZ-1.2);g.add(fr);
+ const ax=new THREE.Mesh(new THREE.BoxGeometry(11,.07,.07),mat('#475569'));ax.position.set(CA,.5,CZ);const ay=new THREE.Mesh(new THREE.BoxGeometry(.07,6.2,.07),mat('#475569'));ay.position.set(CA-5.4,3.6,CZ);g.add(ax,ay);
+ const lx=lab('comprimento do bico (mm)',{w:460,h:80,sc:3.6,fs:36});lx.position.set(CA,.05,CZ+1);g.add(lx);const ly=lab('profundidade\ndo bico (mm)',{w:300,h:110,sc:2.6,fs:32});ly.position.set(CA-5.4,7.4,CZ);g.add(ly);
+ const cinza=mat('#64748b'),cs=ECOR.map(c=>mat(c)),pts=[];
+ PEN.forEach((r,i)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.15,8,8),cinza);s.position.set(XL(r[1]),YD(r[2]),CZ+(r[0]-1)*.5);s.userData.onTap=()=>{info.visible=true;info.position.set(s.position.x,s.position.y+1.3,CZ);setLab(info,ESP[r[0]]+'\ncomprimento '+fmt(r[1],1)+' mm · profundidade '+fmt(r[2],1)+' mm');pl.touch=1;};g.add(s);pts.push(s);taps.push(s);});
+ const info=lab('',{w:520,h:130,sc:4.6,fs:30,bd:'#f97316'});info.visible=false;g.add(info);
+ const linha=(x1,y1,x2,y2,cor,esp=.1)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(1,esp,.1),mat(cor));const dx=x2-x1,dy=y2-y1;m.scale.x=Math.hypot(dx,dy);m.position.set((x1+x2)/2,(y1+y2)/2,CZ+.9);m.rotation.z=Math.atan2(dy,dx);g.add(m);m.visible=false;return m;};
+ const rg=reg(L,D),rGeral=corr(L,D);
+ const lg=linha(XL(32),YD(rg.i+rg.s*32),XL(60),YD(rg.i+rg.s*60),'#111827',.16);
+ const lgL=lab('linha geral: r = '+fmt(rGeral,2),{w:420,h:90,sc:4.8,fs:34,bd:'#111827'});lgL.position.set(CA+1.5,7,CZ);lgL.visible=false;g.add(lgL);
+ const esps=[0,1,2].map(e=>{const l=PEN.filter(r=>r[0]===e).map(r=>r[1]),d=PEN.filter(r=>r[0]===e).map(r=>r[2]),q=reg(l,d),a=Math.min(...l),b=Math.max(...l);const m=linha(XL(a),YD(q.i+q.s*a),XL(b),YD(q.i+q.s*b),ECOR[e],.13);return {m,r:corr(l,d),n:l.length};});
+ const lsL=lab(ESP.map((e,i)=>e+': r = '+fmt(esps[i].r,2)).join('\n'),{w:380,h:170,sc:4.4,fs:34,bd:'#2563eb'});lsL.position.set(CA+3.2,5.6,CZ);lsL.visible=false;g.add(lsL);
+ /* estação B */
+ const CB=10,BZ=-2,mes='JFMAMJJASOND'.split('');
+ const fb=new THREE.Mesh(new THREE.PlaneGeometry(13,7.6),mat('#ffffff'));fb.position.set(CB,3.8,BZ-1);g.add(fb);
+ const tb=lab('EXEMPLO CONSTRUÍDO PARA O JOGO (regras do jogo)\nos números abaixo não são medições reais',{w:700,h:130,sc:8,fs:30,bd:'#dc2626',fg:'#7f1d1d'});tb.position.set(CB,8.2,BZ);g.add(tb);
+ const brs=[];for(let i=0;i<12;i++){const x=CB-5.6+i*1.02;
+  const a=new THREE.Mesh(new THREE.BoxGeometry(.38,TUB[i]*.38,.5),mat('#ef4444'));a.position.set(x-.2,TUB[i]*.19,BZ);const b=new THREE.Mesh(new THREE.BoxGeometry(.38,PIC[i]*.036,.5),mat('#facc15'));b.position.set(x+.2,PIC[i]*.018,BZ);g.add(a,b);
+  const l=lab(mes[i],{w:80,h:80,sc:.7,fs:50});l.position.set(x,-.05,BZ+.6);g.add(l);brs.push(a,b);}
+ const lb=lab('vermelho: ataques de tubarão por mês (unid.)\namarelo: picolés vendidos (mil)',{w:620,h:120,sc:5,fs:30,bd:'#64748b'});lb.position.set(CB,-1,BZ+1.4);lb.position.y=.05;g.add(lb);
+ const tg=new THREE.Group();tg.visible=false;g.add(tg);
+ TMP.forEach((t,i)=>{const x=CB-5.6+i*1.02;const s=new THREE.Mesh(new THREE.SphereGeometry(.2,10,10),mat('#2563eb'));s.position.set(x,t*.24-.8,BZ+.6);tg.add(s);});
+ const tl=lab('azul: temperatura média do mês (°C)',{w:520,h:80,sc:4.2,fs:32,bd:'#2563eb'});tl.position.set(CB,7.3,BZ+.6);tg.add(tl);
+ const rS=corr(TUB,PIC),rT1=corr(TUB,TMP),rT2=corr(PIC,TMP),par=(rS-rT1*rT2)/Math.sqrt((1-rT1**2)*(1-rT2**2));
+ const rl=lab('',{w:560,h:110,sc:6.4,fs:34,bd:'#dc2626'});rl.position.set(CB,6.3,BZ+.7);rl.visible=false;g.add(rl);
+ return {start:[-6,4],cam:[0,9,13],bounds:[-13,17,-8,9],hAt:()=>0,taps,titulo:'Portal 3 · Correlação não é causa',dados:{rGeral,esps,rS,par,rT1,rT2},
+  geral(){lg.visible=lgL.visible=true;},
+  especies(){pts.forEach((s,i)=>s.material=cs[E[i]]);esps.forEach(e=>e.m.visible=true);lsL.visible=true;},
+  corr(){rl.visible=true;setLab(rl,'correlação tubarão × picolé: r = '+fmt(rS,2));},
+  controla(){tg.visible=true;rl.visible=true;setLab(rl,'r = '+fmt(rS,2)+'  →  controlando a temperatura: r = '+fmt(par,2));},
+  update(dt,t){}};
+};
+
+/* ===== perguntas ===== */
+const QZ={
+ sd:{q:'Qual número descreve o quanto os pinguins <b>variam entre si</b>?',ops:['Desvio padrão (s)','Erro padrão (EP)','Intervalo de confiança','Média da amostra (x̄)'],c:0,ex:'O desvio padrão mede a variação entre indivíduos e não encolhe com n. O erro padrão (s dividido por √n) mede a incerteza da média e encolhe com n.'},
+ ic:{q:'Um intervalo de confiança de 95% significa que:',ops:['O método acerta a média real em cerca de 95% das amostras','Há 95% de chance de a média real estar neste intervalo aqui','95% dos pinguins medidos caem dentro deste intervalo calculado','A média da amostra tem 95% de chance de estar correta'],c:0,ex:'O 95% descreve o método ao longo de muitas amostras. Dizer que a média real tem 95% de chance de estar neste intervalo específico é a leitura mais comum e incorreta (Morey et al. 2016).'},
+ q4:{q:'Ao quadruplicar o tamanho da amostra (de 10 para 40), o erro padrão cai para',ops:['cerca da metade','cerca de um quarto','continua igual','dobra'],c:0,ex:'O erro padrão é s/√n. Quadruplicar n divide √n por 2, então o erro cai pela metade. Para cair a um quarto seria preciso 16 vezes mais pinguins.'},
+ sinal:{q:'Na nuvem toda, quando o bico fica mais comprido, a profundidade tende a',ops:['diminuir','aumentar','ficar igual','não dá para dizer'],c:0,ex:'A linha geral tem inclinação negativa (r negativo).'},
+ simpson:{q:'Por que a linha geral tem sinal oposto ao de cada espécie?',ops:['A mistura de espécies inverte a tendência','Os pinguins mudaram de bico durante a medição','A calculadora erra quando há muitos pontos','Existe causa direta entre comprimento e profundidade'],c:0,ex:'É o paradoxo de Simpson: a espécie é uma terceira variável. Gentoo tem bico longo e raso, Adelie curto e fundo. Misturadas, formam uma tendência que não existe dentro de nenhum grupo.'},
+ picole:{q:'Por que tubarões e picolés sobem e descem juntos neste exemplo?',ops:['Os dois acompanham o calor do verão','Picolé atrai tubarões para a praia','Tubarões fazem a venda de picolé subir','Foi um acaso de só doze meses'],c:0,ex:'A temperatura é o confundidor: calor leva mais gente à praia e mais gente ao picolé. Ao controlar a temperatura, a relação praticamente some. Isto é um exemplo construído, não uma medição.'},
+ plot:{q:'Os quatro conjuntos têm a mesma média e o mesmo r. O que fazer antes de confiar neles?',ops:['Plotar os dados primeiro','Calcular com mais casas decimais','Confiar, pois os números são idênticos','Escolher o conjunto de maior r'],c:0,ex:'Resumos numéricos iguais escondem formas diferentes (Anscombe 1973). Gráfico antes de conclusão.'},
+ c1:{q:'Cidades com mais bombeiros têm incêndios maiores. Qual a melhor leitura?',ops:['Confundidor: o incêndio grande','Os bombeiros causam os incêndios','Coincidência pura, sem nenhuma relação'],c:0,ex:'O tamanho do incêndio explica as duas coisas: incêndio maior chama mais bombeiros e queima mais área.'},
+ c2:{q:'Países europeus com mais cegonhas têm mais nascimentos (Matthews, 2000). Qual a melhor leitura?',ops:['Confundidor: o tamanho do país','As cegonhas trazem os bebês','Coincidência pura, sem nenhuma relação'],c:0,ex:'Países maiores têm mais cegonhas e mais gente. A área é o confundidor, e o artigo foi escrito justamente para ensinar isso.'},
+ c3:{q:'Quem fuma mais cigarros por dia tem mais câncer de pulmão. Qual a melhor leitura?',ops:['Há evidência de relação causal','Só confundidor, sem causa direta','Coincidência pura, sem nenhuma relação'],c:0,ex:'Aqui há dose-resposta, sequência no tempo, mecanismo biológico e estudos de coorte. Causa exige mais que correlação (critérios de Bradford Hill, 1965).'}
+};
+
+/* ===== missões ===== */
+const MISSOES={};
+MISSOES.p1=()=>{const D=W.dados,N=PEN.length,mass=PEN.map(r=>r[4]);const faixa=i=>fmt(2500+i*250,0)+' a '+fmt(2500+i*250+249,0)+' g';
+ const cum=i=>sum(D.tot.slice(0,i+1));
+ const sent=(alvo,flag,msg,dica)=>({ini(){let e=0;M.pt={sentou(i){if(i===alvo){ganha(Math.max(25,100-25*e),e?e+' erro(s)':'de primeira');W.mostra(flag);toast(msg,4500);M.pt=null;setTimeout(()=>{if(flag==='m')pergMedia();else avanca();},1700);}else{e++;toast(dica(i),4500);}}};}});
+ const pergMedia=()=>{const inn=mass.filter(x=>Math.abs(x-D.m)<=100).length,pc=Math.round(inn/N*100);const o=[...new Set([pc,25,50,68])].slice(0,4);
+  ask({q:'Quantos por cento dos '+N+' pinguins pesam entre a média − 100 g e a média + 100 g?',ops:o.map(x=>x+'%'),c:o.indexOf(pc),ex:'Só '+inn+' pinguins ('+pc+'%). A média cai num vale: quase nenhum pinguim pesa o valor médio, porque a ilha mistura espécies leves e pesadas.'},()=>avanca());};
+ const pergEsp=()=>{const mm=[0,1,2].map(e=>mean(PEN.filter(r=>r[0]===e).map(r=>r[4])));const o=[0,1,2].map(e=>ESP[e]+' ('+fmt(mm[e],0)+' g)').concat(['Nenhuma delas']);
+  ask({q:'A média geral é '+fmt(D.m,0)+' g. Qual espécie pesa em média a menos de 300 g dela?',ops:o,c:3,ex:'Adelie e Chinstrap ficam cerca de 500 g abaixo e Gentoo cerca de 870 g acima. A média geral não descreve nenhum grupo.'},()=>avanca());};
+ const vis=new Set();
+ iniciaMissao('p1',[
+  {t:'<b>Moda.</b> Sente em cima da <b>barra mais alta</b>: a faixa de massa com mais pinguins. Toque numa barra e o boneco sobe.',...sent(D.modeBin,'o','Moda: a faixa mais comum. A bandeira amarela mostra onde.',i=>'Essa faixa tem '+D.tot[i]+' pinguins. Procure uma barra mais alta.')},
+  {t:'<b>Mediana.</b> Ordene os '+N+' pinguins pelo peso: a mediana é o do meio. Sente na faixa onde passamos de '+Math.ceil(N/2)+' pinguins acumulados.',...sent(D.mdb,'d','Mediana: o valor do meio, que quase não se move com extremos.',i=>cum(i)<N/2?'Até aqui há só '+cum(i)+' pinguins. Vá para uma faixa mais pesada.':'Aqui já passamos da metade. Vá para uma faixa mais leve.')},
+  {t:'<b>Média.</b> A média é o ponto de equilíbrio da gangorra. Sente na faixa onde ela cai (a bandeira vermelha aparece quando acertar).',...sent(D.mb,'m','A média é puxada pelos valores grandes.',i=>i<D.mb?'Mais pesada que isso.':'Mais leve que isso.')},
+  {t:'<b>Quem a média representa?</b> Compare com as cores das espécies.',ini(){pergEsp();}},
+  {t:'<b>Estação Anscombe.</b> Ande para o fundo (joystick para cima) e chegue perto dos 4 gráficos. Cada um mostra média e r.',ini(){M.pt={visitou(k){vis.add(k);toast('Gráfico '+(vis.size)+' de 4',1500);if(vis.size===4){ganha(40,'viu os quatro');M.pt=null;setTimeout(avanca,1500);}}};}},
+  {t:'Mesma média e mesmo r nos quatro. <b>Arraste a bolinha amarela</b> do conjunto III até a linha vermelha passar por todos os outros pontos (r acima de 0,99).',ini(){M.pt={arrasta(r){if(r>=.99){ganha(80,'um ponto estava mandando no resultado');M.pt=null;setTimeout(avanca,1500);}}};}},
+  {t:'Agora o contrário: arraste a mesma bolinha para derrubar o <b>r abaixo de 0,3</b> sem mexer nos outros dez pontos.',ini(){M.pt={arrasta(r){if(r<.3){ganha(80,'um único ponto destruiu a correlação');M.pt=null;setTimeout(avanca,1500);}}};}},
+  {t:'Última pergunta da estação.',ini(){ask(QZ.plot,()=>avanca());}}
+ ],100*3+60+60+40+80+80+60);};
+
+MISSOES.p2=()=>{const mu=W.dados.mu;let nAtual=5;
+ const ui=(botoes)=>{$('misX').innerHTML=`<div class="ctl"><label>tamanho da amostra n = <b id="nv">${nAtual}</b></label><input id="nR" type="range" min="3" max="100" value="${nAtual}">${botoes}</div><div id="resP" class="small"></div>`;
+  $('nR').oninput=()=>{nAtual=+$('nR').value;$('nv').textContent=nAtual;};};
+ const mostra=r=>{$('resP').innerHTML='n = '+r.n+' · média '+fmt(r.m,1)+' · s <b>'+fmt(r.s,2)+'</b> · EP <b>'+fmt(r.se,2)+'</b> · IC 95% '+fmt(r.lo,1)+' a '+fmt(r.hi,1);};
+ let tent=0;
+ iniciaMissao('p2',[
+  {t:'Os <b>146 pinguins Adelie</b> da ilha são a população (tratada como conhecida). Pesque uma amostra de 5 e olhe os números sobre a régua.',ini(){nAtual=5;ui('<button class="btn sm" id="bP">Pescar amostra</button>');$('bP').onclick=()=>{const r=W.pesca(nAtual);mostra(r);M.pt&&M.pt.pescou&&M.pt.pescou(r);};M.pt={pescou(r){ganha(20,'primeira amostra');M.pt=null;setTimeout(()=>ask(QZ.sd,()=>avanca()),1200);}};}},
+  {t:'<b>Meta:</b> deixe o erro padrão <b>abaixo de 1,0 mm</b> numa amostra. Você escolhe o n. Pescar à toa custa pontos.',ini(){tent=0;ui('<button class="btn sm" id="bP">Pescar amostra</button>');$('bP').onclick=()=>{const r=W.pesca(nAtual);mostra(r);tent++;M.pt&&M.pt.pescou&&M.pt.pescou(r);};
+   M.pt={pescou(r){if(r.se<1){const nm=Math.ceil((r.s/1)**2);ganha(Math.max(30,100-20*(tent-1)),'EP = '+fmt(r.se,2)+' em '+tent+' pesca(s)');toast('Regra prática: EP = s/√n, então n precisa passar de cerca de (s/1)² = '+nm+'.',6000);M.pt=null;setTimeout(avanca,3500);}else toast('EP = '+fmt(r.se,2)+'. Ainda acima de 1,0. Pense em s/√n.',3500);}};}},
+  {t:'Use n = 10 e pesque <b>20 intervalos de confiança</b> de uma vez. Quantos cobrem a média real (linha verde)?',ini(){nAtual=10;ui('<button class="btn sm" id="bL">Pescar 20 intervalos (n = 10)</button>');$('bL').onclick=()=>{W.limpa();for(let i=0;i<19;i++)W.pesca(10,true);const r=W.pesca(10);mostra(r);const h=W.hist().slice(-20),k=h.filter(q=>q.cov).length;ganha(40,k+' de 20 cobriram a média real');M.pt=null;$('bL').disabled=true;setTimeout(()=>ask(QZ.ic,()=>avanca()),2500);};}},
+  {t:'Compare <b>n = 10</b> com <b>n = 40</b> em 200 sorteios cada. Veja qual número encolhe: o desvio padrão ou o erro padrão.',ini(){ui('<button class="btn sm" id="bC">Comparar n = 10 e n = 40</button>');$('bC').onclick=()=>{const c=W.compara();$('resP').innerHTML='<table class="tab"><tr><th></th><th>n = 10</th><th>n = 40</th></tr><tr><td>desvio padrão médio (s)</td><td>'+fmt(c.sd10,2)+'</td><td>'+fmt(c.sd40,2)+'</td></tr><tr><td>erro padrão médio (EP)</td><td>'+fmt(c.se10,2)+'</td><td>'+fmt(c.se40,2)+'</td></tr></table>';ganha(40,'comparou');$('bC').disabled=true;setTimeout(()=>ask(QZ.q4,()=>avanca()),2500);};}}
+ ],20+60+100+40+60+40+60);};
+
+MISSOES.p3=()=>{const D=W.dados;
+ iniciaMissao('p3',[
+  {t:'<b>Nuvem real:</b> 333 pinguins, comprimento × profundidade do bico. Toque nos pontos para ver cada um. Depois desenhe a <b>linha geral</b>.',ini(){$('misX').innerHTML='<button class="btn sm" id="bG">Desenhar linha geral</button>';$('bG').onclick=()=>{W.geral();$('bG').disabled=true;ganha(40,'r geral = '+fmt(D.rGeral,2));setTimeout(()=>ask(QZ.sinal,()=>avanca()),1800);};}},
+  {t:'Agora <b>pinte por espécie</b> e veja a linha dentro de cada grupo.',ini(){$('misX').innerHTML='<button class="btn sm" id="bE">Pintar por espécie</button>';$('bE').onclick=()=>{W.especies();$('bE').disabled=true;ganha(40,'três linhas, três sinais positivos');setTimeout(()=>ask(QZ.simpson,()=>avanca()),2200);};}},
+  {t:'Siga para a direita até o <b>exemplo construído</b> de tubarões e picolés. Calcule a correlação e depois <b>controle a temperatura</b>.',ini(){$('misX').innerHTML='<button class="btn sm" id="bR">Calcular correlação</button> <button class="btn sm" id="bT" disabled>Controlar a temperatura</button>';
+   $('bR').onclick=()=>{W.corr();$('bR').disabled=true;$('bT').disabled=false;ganha(40,'r = '+fmt(D.rS,2)+', quase causa?');};$('bT').onclick=()=>{W.controla();$('bT').disabled=true;ganha(40,'a relação sumiu');setTimeout(()=>ask(QZ.picole,()=>avanca()),2500);};}},
+  {t:'<b>Detetive de causas.</b> Três afirmações, três leituras. Escolha a melhor.',ini(){ask(QZ.c1,()=>ask(QZ.c2,()=>ask(QZ.c3,()=>avanca(),40),40),40);}}
+ ],40+60+40+60+40+40+60+120);};
+
+/* ===== guia, ranking e abertura ===== */
+const GUIA=`<div class="eyebrow">GUIA DO PROFESSOR</div><h2>Estatística do Mundo Real</h2><p class="small">Ensino médio · 50 a 100 minutos · individual, em duplas ou projetado. Três portais da primeira versão.</p>
+<h3>Objetivos</h3><ul><li>Distinguir média, mediana e moda e reconhecer quando a média engana.</li><li>Diferenciar desvio padrão, erro padrão e intervalo de confiança de 95%.</li><li>Explicar por que correlação não implica causa (confundidor e paradoxo de Simpson).</li><li>Adotar o hábito de desenhar o gráfico antes de calcular.</li></ul>
+<h3>BNCC (ensino médio)</h3><div class="hab"><b>EM13MAT102.</b> Analisar gráficos e amostras de pesquisas estatísticas, identificando inadequações que induzam a erro. Consulte o texto integral na BNCC.</div><div class="hab"><b>EM13MAT202.</b> Planejar e executar pesquisa amostral e interpretar medidas de tendência central e de dispersão. Consulte o texto integral na BNCC.</div><div class="hab"><b>EM13MAT316.</b> Resolver problemas com média, moda, mediana, variância e desvio padrão. Consulte o texto integral na BNCC.</div>
+<h3>Roteiro</h3><ol><li><b>Portal 1.</b> Peça previsões antes de cada passo: onde cai a média? Depois discuta por que só 7% dos pinguins pesam perto dela.</li><li><b>Portal 2.</b> Faça a turma prever o erro padrão antes de pescar. Compare com a regra s/√n.</li><li><b>Portal 3.</b> Peça exemplos da vida real de confundidores e classifique-os.</li><li><b>Fechamento.</b> Cada aluno escreve uma frase: um caso em que uma média, um r ou um IC quase me enganou.</li></ol>
+<h3>Cuidados</h3><p>Os 146 pinguins Adelie são tratados como a população inteira para o Portal 2. Isto é uma convenção didática, pois eles são uma amostra de uma população maior. O exemplo de tubarões e picolés é <b>construído para o jogo</b> e rotulado assim dentro dele. O intervalo de 95% é lido como propriedade do método, não como probabilidade de um intervalo específico.</p>
+<h3>Fontes dos dados</h3><ul class="ref"><li>Pinguins: Gorman KB, Williams TD, Fraser WR (2014) PLoS ONE 9(3):e90081. doi:10.1371/journal.pone.0090081. Pacote palmerpenguins: Horst AM, Hill AP, Gorman KB (2020). doi:10.5281/zenodo.3960218. Foram usados os 333 registros completos.</li><li>Quarteto de Anscombe: Anscombe FJ (1973) The American Statistician 27(1):17-21. doi:10.1080/00031305.1973.10478966.</li><li>Paradoxo de Simpson: Simpson EH (1951) J R Stat Soc B 13(2):238-241.</li><li>Cegonhas e nascimentos: Matthews R (2000) Teaching Statistics 22(2):36-38.</li><li>Leitura do IC: Morey RD et al. (2016) Psychon Bull Rev 23:103-123. DP e EP: Altman DG, Bland JM (2005) BMJ 331:903.</li><li>Critérios de causalidade: Hill AB (1965) Proc R Soc Med 58:295-300.</li></ul>
+<p class="small">Portais ainda bloqueados na cidade: teste t e ANOVA, PCA, NMDS, o poder do log, asfalto × acidentes e entregadores. Os dois últimos só entrarão com dados reais de fonte verificável.</p>
+<div class="row"><button class="btn" id="bFg">Fechar</button><button class="btn ghost" onclick="window.print()">Imprimir</button></div>`;
+const GAME_ID='estatistica-mundo-real';let db=null,fs=null,salvo=false;
+const firebaseConfig={apiKey:"AIzaSyCbXi3UCVl8oLleBzGb6DqWSxbZmZU2yDQ",authDomain:"jogos-ranking.firebaseapp.com",projectId:"jogos-ranking",storageBucket:"jogos-ranking.firebasestorage.app",messagingSenderId:"958784915420",appId:"1:958784915420:web:4212d3ad278f02d600f119"};
+(async()=>{try{const a=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");const f=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");db=f.getFirestore(a.initializeApp(firebaseConfig));fs=f;}catch(e){}})();
+async function listaRank(){if(!db)return '<li>Ranking indisponível sem internet.</li>';try{const q=fs.query(fs.collection(db,'games',GAME_ID,'scores'),fs.orderBy('score','desc'),fs.limit(10));const sn=await fs.getDocs(q);const r=[];sn.forEach(d=>r.push(d.data()));return r.length?r.map((x,i)=>`<li><b>${i+1}º</b> ${esc(x.name||'?')} · ${(Number(x.score)||0).toLocaleString('pt-BR')} pts · ${esc(x.level||'')}</li>`).join(''):'<li>Seja o primeiro do ranking!</li>';}catch(e){return '<li>Não foi possível carregar o ranking.</li>';}}
+async function abreRank(){const est=['p1','p2','p3'].reduce((s,k)=>s+(S.estrelas[k]||0),0);modal(`<div class="eyebrow">RANKING GLOBAL</div><h2>${total()} pontos · ${est} de 9 estrelas</h2><ol class="rk" id="rkl"><li>Carregando...</li></ol><div class="savebox"><input id="pName" maxlength="20" placeholder="Seu nome" value="${esc(A.nome)}"><button class="btn sm" id="bS">Salvar minha pontuação</button></div><p class="small" id="sSt"></p><button class="btn ghost" id="bX">Fechar</button>`);
+ $('bX').onclick=fecha;$('bS').onclick=async()=>{const n=$('pName').value.trim();if(!n){$('sSt').textContent='Digite seu nome.';return;}if(!db){$('sSt').textContent='Sem conexão com o ranking.';return;}if(salvo){$('sSt').textContent='Já salvo nesta sessão.';return;}
+  try{await fs.addDoc(fs.collection(db,'games',GAME_ID,'scores'),{name:n.slice(0,20),score:total(),level:est+' estrelas',ts:fs.serverTimestamp()});salvo=true;$('sSt').textContent='Salvo no Ranking Global!';$('rkl').innerHTML=await listaRank();}catch(e){$('sSt').textContent='Erro ao salvar.';}};
+ $('rkl').innerHTML=await listaRank();}
+const PELES=['#f8d9bd','#f1c9a5','#d9a273','#b87a4b','#8d5a36','#5c3a21'],CAMS=['#0891b2','#ef4444','#8b5cf6','#16a34a','#f59e0b','#ec4899'];
+function abertura(){$('sobre').style.display='flex';$('skin').innerHTML=PELES.map(c=>`<button class="chip" data-c="${c}" style="background:${c}"></button>`).join('');$('shirt').innerHTML=CAMS.map(c=>`<button class="chip" data-c="${c}" style="background:${c}"></button>`).join('');
+ const sel=(id,key)=>{document.querySelectorAll('#'+id+' .chip').forEach(b=>{b.classList.toggle('on',b.dataset.c===A[key]);b.onclick=()=>{A[key]=b.dataset.c;sel(id,key);if(boneco){scene.remove(boneco);limpa(boneco);boneco=null;}};});};sel('skin','pele');sel('shirt','camisa');
+ $('go').onclick=()=>{A.nome=$('nome').value.trim();if(!boneco)boneco=makeBoneco(A.pele,A.camisa);scene.add(boneco);carrega('hub');atualizaPts();};}
+$('btHub').onclick=()=>{if(MS&&!MS.fim&&!confirm('Voltar à cidade? Os pontos deste portal só contam quando você terminar.'))return;volta();};
+$('btGuia').onclick=()=>{modal(GUIA);$('bFg').onclick=fecha;};$('btRank').onclick=abreRank;
+$('btLite').textContent=LITE?'Leve: sim':'Leve: não';$('btLite').onclick=()=>{try{localStorage.setItem('estmundo_lite',LITE?'0':'1');}catch(e){}location.reload();};
+window.__a={cam,THREE,scr:o=>{const v=new THREE.Vector3();o.getWorldPosition(v);v.project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight];},get q(){return window.__q;},get S(){return S},get MS(){return MS},get W(){return W},pl,carrega,entra,volta,ask,QZ,M,total,PEN,ANS,mean,sd,tcrit,reg,corr,fimPortal,avanca,TMP,TUB,PIC};
+abertura();
+
+</script></body></html>
