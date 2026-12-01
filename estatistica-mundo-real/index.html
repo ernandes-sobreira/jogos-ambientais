@@ -33,7 +33,7 @@
 <div id="top"><button class="btn sm" id="btHub" style="display:none">← Cidade</button><span class="pill" id="hudNome"></span><span class="pill">⭐ <span id="pts">0</span> pts</span><button class="btn sm ghost" id="btGuia">Guia do professor</button><button class="btn sm ghost" id="btRank">Ranking</button><button class="btn sm ghost" id="btLite"></button></div>
 <div id="toast"></div>
 <div id="mis"><div id="misN"></div><div id="misT"></div><div id="misX"></div></div>
-<div id="joy"><div id="joyk"></div></div><div id="dica">Joystick ou setas/WASD para andar. Toque no chão para ir até lá. Toque nas barras e bolinhas.</div>
+<div id="joy"><div id="joyk"></div></div><div id="dica">Joystick ou setas para andar. Arraste o fundo para girar a câmera. Pinça ou roda do mouse para zoom.</div>
 <div id="modal"></div>
 <div id="sobre"><div class="scard"><div class="eyebrow">OBJETIVO</div><h2>Estatística do Mundo Real</h2>
 <p>Você é o <b>Dado</b>, um boneco que aprende estatística entrando nos gráficos. Suba nas barras, arraste pontos e descubra quando os números enganam. Nesta versão: três portais com dados reais de pinguins da Antártida.</p>
@@ -112,7 +112,7 @@ function poseBoneco(g,t,mv,sit,pt){const P=g.userData.P;
 /* ===== mundo e jogador ===== */
 let W=null,root=null,boneco=null;
 const pl={x:0,z:6,y:0,fx:0,fz:-1,tgt:null,sit:false,touch:0,vx:0,vz:0};
-const keys={};let joy={x:0,y:0};
+const keys={};let joy={x:0,y:0};const CV={yaw:0,pitch:0,zoom:1};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;});
 function limpa(o){o.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material){(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});}
 function carrega(nome,arg){
@@ -132,12 +132,14 @@ let tAnt=0,clk=0;
 function loop(ms){requestAnimationFrame(loop);const t=ms/1000,dt=Math.min(.05,t-tAnt);tAnt=t;clk=t;if(!W)return;
  let ix=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0)+joy.x,iz=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0)+joy.y;
  const il=Math.hypot(ix,iz);let mv=false;
- if(il>.12){pl.tgt=null;pl.sit=false;const k=Math.min(1,il)/il;pl.x+=ix*k*5.2*dt;pl.z+=iz*k*5.2*dt;pl.fx=ix/il;pl.fz=iz/il;mv=true;}
+ if(il>.12){pl.tgt=null;pl.sit=false;const k=Math.min(1,il)/il,cy=Math.cos(CV.yaw),sy=Math.sin(CV.yaw),wx=ix*cy+iz*sy,wz=-ix*sy+iz*cy;pl.x+=wx*k*5.2*dt;pl.z+=wz*k*5.2*dt;pl.fx=wx/il;pl.fz=wz/il;mv=true;}
  else if(pl.tgt){const dx=pl.tgt.x-pl.x,dz=pl.tgt.z-pl.z,d=Math.hypot(dx,dz);if(d<.12){const cb=pl.tgt.cb;pl.tgt=null;if(cb)cb();}else{const s=Math.min(d,5.2*dt);pl.x+=dx/d*s;pl.z+=dz/d*s;pl.fx=dx/d;pl.fz=dz/d;mv=true;pl.sit=false;}}
  bounds();const hy=W.hAt?W.hAt(pl.x,pl.z):0;pl.y+=(hy-pl.y)*Math.min(1,dt*14);
  boneco.position.set(pl.x,pl.y+(pl.sit?0:0),pl.z);const ry=Math.atan2(pl.fx,pl.fz);let d=ry-boneco.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));boneco.rotation.y+=d*Math.min(1,dt*12);
  poseBoneco(boneco,t,mv,pl.sit,pl.touch>0);if(pl.touch>0)pl.touch-=dt;
- const kz=Math.max(1,Math.min(1.6,.8/cam.aspect));const cx=pl.x+W.cam[0]*kz,cy=pl.y+W.cam[1]*kz,cz=pl.z+W.cam[2]*kz;cam.position.x+=(cx-cam.position.x)*Math.min(1,dt*4);cam.position.y+=(cy-cam.position.y)*Math.min(1,dt*4);cam.position.z+=(cz-cam.position.z)*Math.min(1,dt*4);cam.lookAt(cam.position.x-W.cam[0]*kz,pl.y+1.0,pl.z-1.5);
+ const kz=Math.max(1,Math.min(1.6,.8/cam.aspect)),r0=Math.hypot(W.cam[1],W.cam[2])*kz*CV.zoom,e=Math.max(.2,Math.min(1.5,Math.atan2(W.cam[1],W.cam[2])+CV.pitch));
+ const tx=pl.x+Math.sin(CV.yaw)*Math.cos(e)*r0,ty=pl.y+Math.sin(e)*r0,tz=pl.z+Math.cos(CV.yaw)*Math.cos(e)*r0,kk=Math.min(1,dt*6);
+ cam.position.x+=(tx-cam.position.x)*kk;cam.position.y+=(ty-cam.position.y)*kk;cam.position.z+=(tz-cam.position.z)*kk;cam.lookAt(pl.x,pl.y+1.2,pl.z);
  if(W.update)W.update(dt,t);
  R.render(scene,cam);}
 requestAnimationFrame(loop);
@@ -146,10 +148,15 @@ requestAnimationFrame(loop);
 const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let drag=null,down=null;
 function ndc(e){const r=cv.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mp,cam);}
 function hitTaps(){if(!W||!W.taps)return null;const h=ray.intersectObjects(W.taps,false);return h.length?h[0]:null;}
-cv.addEventListener('pointerdown',e=>{if(!W)return;ndc(e);down={x:e.clientX,y:e.clientY};const h=hitTaps();if(h&&h.object.userData.drag){drag=h.object;cv.setPointerCapture(e.pointerId);}});
-cv.addEventListener('pointermove',e=>{if(!drag||!W)return;ndc(e);const o=drag.userData.drag;const pn=new THREE.Plane(new THREE.Vector3(0,0,1),-o.z);const v=new THREE.Vector3();if(ray.ray.intersectPlane(pn,v)&&o.fn)o.fn(drag,v);});
-cv.addEventListener('pointerup',e=>{if(!W)return;const was=drag;drag=null;if(was){if(was.userData.drag.end)was.userData.drag.end(was);return;}
- if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)return;ndc(e);const h=hitTaps();
+cv.addEventListener('pointerdown',e=>{if(!W)return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});pinch=0;ndc(e);down={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY};const h=hitTaps();if(h&&h.object.userData.drag){drag=h.object;cv.setPointerCapture(e.pointerId);}});
+const ptr=new Map();let pinch=0;
+cv.addEventListener('wheel',e=>{e.preventDefault();CV.zoom=Math.max(.5,Math.min(1.8,CV.zoom*(e.deltaY>0?1.1:.9)));},{passive:false});
+cv.addEventListener('pointermove',e=>{if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(!drag&&W){if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)CV.zoom=Math.max(.5,Math.min(1.8,CV.zoom*pinch/d));pinch=d;if(down)down.moved=1;return;}
+  if(down&&ptr.size===1){const dx=e.clientX-down.lx,dy=e.clientY-down.ly;if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>8){down.moved=1;CV.yaw-=dx*.008;CV.pitch=Math.max(-.7,Math.min(.6,CV.pitch+dy*.004));}down.lx=e.clientX;down.ly=e.clientY;}}
+ if(!drag||!W)return;ndc(e);const o=drag.userData.drag;const pn=new THREE.Plane(new THREE.Vector3(0,0,1),-o.z);const v=new THREE.Vector3();if(ray.ray.intersectPlane(pn,v)&&o.fn)o.fn(drag,v);});
+cv.addEventListener('pointerup',e=>{ptr.delete(e.pointerId);pinch=0;if(!W)return;const was=drag;drag=null;if(was){if(was.userData.drag.end)was.userData.drag.end(was);return;}
+ if(!down||down.moved||ptr.size>0||Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)return;ndc(e);const h=hitTaps();
  if(h&&h.object.userData.onTap){h.object.userData.onTap(h);return;}
  const pn=new THREE.Plane(new THREE.Vector3(0,1,0),0),v=new THREE.Vector3();if(ray.ray.intersectPlane(pn,v)){pl.tgt={x:v.x,z:v.z};pl.sit=false;}});
 /* joystick */
