@@ -123,50 +123,52 @@ function setBone(mesh,a,b){const d=b.clone().sub(a),n=d.length();mesh.position.c
 // Local coordinates: positive z is the character's front.
 function ik(base,target,l1,l2,pole){let d=target.clone().sub(base);const len=clamp(d.length(),Math.abs(l1-l2)+.001,l1+l2-.001);if(d.lengthSq()<1e-8)d.set(0,-1,0);d.normalize();const along=(l1*l1-l2*l2+len*len)/(2*len),height=Math.sqrt(Math.max(0,l1*l1-along*along));let side=pole.clone().sub(d.clone().multiplyScalar(pole.dot(d)));if(side.lengthSq()<1e-7)side=V(1,0,0).sub(d.clone().multiplyScalar(d.x));side.normalize();const joint=base.clone().addScaledVector(d,along).addScaledVector(side,height),end=base.clone().addScaledVector(d,len);return {joint,end};}
 function makeAvatar(){const g=new THREE.Group();scene.add(g);const shirt=0xd9af56,pants=0x405c4a,skin=0xbb8055,boots=0x483c32;
- const torso=cube(.40,.43,.24,shirt,g,0,1.13,0);const pelvis=cube(.33,.18,.23,pants,g,0,.88,0);const neck=cyl(.065,.075,.10,skin,g,0,1.395,0);const head=ball(.137,skin,g,0,1.54,0,1,.99,.94);const hat=cyl(.147,.153,.095,0x4b7352,g,0,1.67,0);const brim=cyl(.225,.225,.026,0x627e51,g,0,1.625,0);const eyes=[];for(const x of [-.048,.048])eyes.push(ball(.014,0x2b302b,g,x,1.56,.122));const nose=ball(.027,skin,g,0,1.523,.135,1,1,1.15);const hair=ball(.128,0x392d27,g,0,1.56,-.036,1,.85,.9);
+ const torso=cube(.40,.43,.24,shirt,g,0,1.13,0);const pelvis=cube(.33,.18,.23,pants,g,0,.88,0);const neck=cyl(.065,.075,.10,skin,g,0,1.395,0);const head=ball(.137,skin,g,0,1.54,0,1,.99,.94);const hat=cyl(.147,.153,.11,0x4b7352,g,0,1.67,0);const brim=cyl(.225,.225,.026,0x627e51,g,0,1.625,0);const eyes=[];for(const x of [-.048,.048])eyes.push(ball(.014,0x2b302b,g,x,1.56,.122));const nose=ball(.027,skin,g,0,1.523,.135,1,1,1.15);const hair=ball(.128,0x392d27,g,0,1.56,-.036,1,.85,.9);
  const pack=cube(.29,.33,.15,0x867049,g,0,1.15,-.19);for(const s of [-1,1])cube(.035,.34,.028,0x6b5839,g,s*.12,1.16,.132);
  const limbs=[];
  for(const s of [-1,1])for(const arm of [true,false]){const u=limbMesh(arm?.062:.086,arm?shirt:pants,g),l=limbMesh(arm?.049:.070,arm?skin:pants,g);g.add(u,l);const joint=ball(arm?.053:.071,arm?skin:pants,g),end=arm?ball(.067,skin,g,0,0,0,.82,1,.78):cube(.14,.10,.26,boots,g);limbs.push({s,arm,u,l,joint,end});}
- const shadow=new THREE.Mesh(new THREE.CircleGeometry(.32,24),new THREE.MeshBasicMaterial({color:0x203b26,transparent:true,opacity:.20,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.015;scene.add(shadow);
+ const shadow=new THREE.Mesh(new THREE.CircleGeometry(.32,24),new THREE.MeshBasicMaterial({color:0x203b26,transparent:true,opacity:.20,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.026;scene.add(shadow);
  return {g,torso,pelvis,neck,head,hat,brim,eyes,nose,hair,pack,limbs,shadow};
 }
 function applyPose(root,angle,body,targets){
  const r=rig,g=r.g;g.position.copy(root);g.rotation.y=angle;const hip=body.hip,lean=body.lean||0;
- const pelvis=V(0,hip,0),shoulder=V(0,hip+.43,lean),neck=V(0,hip+.49,lean*1.15),head=V(0,hip+.66,lean*1.20);
+ const pelvis=V(0,hip,0),shoulder=V(0,hip+.43,lean),neck=V(0,hip+.51,lean*1.15),head=V(0,hip+.69,lean*1.20);
  r.pelvis.position.copy(pelvis);r.torso.position.copy(pelvis).lerp(shoulder,.58);r.torso.rotation.x=Math.atan2(lean,.43);r.neck.position.copy(neck);r.head.position.copy(head);r.hat.position.copy(head).add(V(0,.13,0));r.brim.position.copy(head).add(V(0,.083,0));r.hair.position.copy(head).add(V(0,.02,-.036));r.nose.position.copy(head).add(V(0,-.017,.135));r.eyes.forEach((e,i)=>e.position.copy(head).add(V(i? .048:-.048,.02,.122)));r.pack.position.copy(r.torso.position).add(V(0,0,-.19));
  r.limbs.forEach(L=>{const s=L.s,a=L.arm?V(s*.215,shoulder.y,shoulder.z):V(s*.106,pelvis.y-.025,0);const t=targets[(L.arm?'h':'f')+(s<0?'L':'R')];const K=ik(a,t,L.arm?.30:.435,L.arm?.29:.42,L.arm?V(s*.65,-.48,-.2):V(s*.08,0,1));setBone(L.u,a,K.joint);setBone(L.l,K.joint,K.end);L.joint.position.copy(K.joint);L.end.position.copy(K.end);if(!L.arm){L.end.position.z+=.055;L.end.position.y+=.018;}});
- const sh=rig.shadow;sh.position.set(root.x,perch>=0?blocks[perch].current+.012:.015,root.z);sh.visible=!climb;
+ const sh=rig.shadow;sh.position.set(root.x,perch>=0?blocks[perch].current+.012:.026,root.z);sh.visible=!climb;
 }
 function idlePose(t,moving){const hip=.875-(moving?Math.abs(Math.sin(t))* .025:0),targets={};for(const s of [-1,1]){const k=s<0?'L':'R',a=t+(s===1?Math.PI:0);targets['f'+k]=V(s*.105,.025+(moving?Math.max(0,Math.sin(a))*.12:0),moving?Math.cos(a)*.21:0);targets['h'+k]=V(s*.25,hip+.035,moving?-Math.cos(a)*.17:.035);}return {body:{hip,lean:moving?.035:0},targets};}
 // A physical low-wall climb, with fixed contacts on the lip and on the holds.
 // This trajectory never changes the vertical scale. Heights are in metres.
 function climbKeys(H){
- const z=FRONT,ground=GROUND_Z,hold1=.28,hold2=H>=1.20?.53:.28;
- // root z, root y, hip relative to root, torso lean, [handL, handR, footL, footR] world (x,y,z).
- const P=(a,y,b)=>[a,y,b];
- const hands=[P(-.24,H+.015,z-.035),P(.24,H+.015,z-.035)];
- const fl=P(-.12,.045,ground),fr=P(.12,.045,ground);
+ const z=FRONT,ground=GROUND_Z;
+ const P=(x,y,z)=>[x,y,z]; // x é lateral local (não global).
+ const hl=P(-.24,H+.015,z-.035),hr=P(.24,H+.015,z-.035);
+ const fl=P(-.105,.045,ground),fr=P(.105,.045,ground);
+ const lf1=P(-.23,.305,z+.105),rf2=P(.23,.555,z+.105),lf3=P(-.23,.805,z+.105);
+ const lfTop=P(-.19,H+.045,z-.20),rfTop=P(.17,H+.045,z-.04);
  return [
- {t:0,z:ground,y:0,hip:.875,lean:0,c:[P(-.25,.92,ground-.04),P(.25,.92,ground-.04),fl,fr]},
- {t:.35,z:ground-.055,y:0,hip:.84,lean:.11,c:[hands[0],P(.25,1.14,ground-.23),fl,fr]},
- {t:.75,z:ground-.11,y:0,hip:.80,lean:.18,c:[...hands,fl,fr]},
- {t:1.20,z:ground-.12,y:.04,hip:.76,lean:.22,c:[...hands,P(-.23,hold1+.025,z+.105),fr]},
- {t:1.75,z:ground-.13,y:.23,hip:.78,lean:.23,c:[...hands,P(-.23,hold1+.025,z+.105),P(.23,hold2+.025,z+.105)]},
- {t:2.27,z:z+.30,y:H-.62,hip:.67,lean:.34,c:[...hands,P(-.23,hold1+.025,z+.105),P(.23,hold2+.025,z+.105)]},
- {t:2.84,z:z+.17,y:H-.45,hip:.58,lean:.43,c:[...hands,P(-.22,H+.035,z-.22),P(.23,hold2+.025,z+.105)]},
- {t:3.35,z:z-.09,y:H-.20,hip:.58,lean:.27,c:[P(-.24,H+.04,z-.34),hands[1],P(-.22,H+.035,z-.28),P(.20,H+.035,z+.01)]},
- {t:3.82,z:z-.38,y:H,hip:.69,lean:.13,c:[P(-.26,H+.94,z-.50),P(.26,H+.80,z-.53),P(-.12,H+.045,z-.53),P(.12,H+.045,z-.32)]},
- {t:4.12,z:z-.53,y:H,hip:.875,lean:0,c:[P(-.25,H+.92,z-.57),P(.25,H+.92,z-.57),P(-.105,H+.045,z-.53),P(.105,H+.045,z-.53)]}
+ {t:0,z:ground,y:0,hip:.875,lean:0,c:[P(-.25,.92,ground-.035),P(.25,.92,ground-.035),fl,fr]},
+ {t:.35,z:ground-.055,y:0,hip:.84,lean:.11,c:[hl,P(.25,1.14,ground-.23),fl,fr]},
+ {t:.75,z:ground-.11,y:0,hip:.80,lean:.18,c:[hl,hr,fl,fr]},
+ {t:1.20,z:ground-.12,y:.04,hip:.76,lean:.22,c:[hl,hr,lf1,fr]},
+ {t:1.75,z:ground-.13,y:.23,hip:.72,lean:.23,c:[hl,hr,lf1,rf2]},
+ {t:2.20,z:z+.30,y:H-.80,hip:.57,lean:.28,c:[hl,hr,lf3,rf2]},
+ {t:2.65,z:z+.22,y:H-.58,hip:.50,lean:.29,c:[hl,hr,lfTop,rf2]},
+ {t:3.05,z:z+.07,y:H-.38,hip:.43,lean:.29,c:[P(-.24,H+.025,z-.28),hr,lfTop,rfTop]},
+ {t:3.45,z:z-.14,y:H-.16,hip:.52,lean:.16,c:[P(-.25,H+.42,z-.30),P(.25,H+.42,z-.27),lfTop,rfTop]},
+ {t:3.83,z:z-.38,y:H,hip:.72,lean:.08,c:[P(-.25,H+.80,z-.46),P(.25,H+.80,z-.43),P(-.105,H+.045,z-.53),P(.17,H+.045,z-.22)]},
+ {t:4.12,z:z-.53,y:H,hip:.875,lean:0,c:[P(-.25,H+.91,z-.565),P(.25,H+.91,z-.565),P(-.105,H+.045,z-.53),P(.105,H+.045,z-.53)]}
  ];
 }
 function sampleClimb(H,t){const k=climbKeys(H);let j=0;while(j<k.length-2&&t>k[j+1].t)j++;const a=k[j],b=k[j+1],u=ease(clamp((t-a.t)/(b.t-a.t),0,1));return {z:mix(a.z,b.z,u),y:mix(a.y,b.y,u),hip:mix(a.hip,b.hip,u),lean:mix(a.lean,b.lean,u),c:a.c.map((p,i)=>p.map((v,d)=>mix(v,b.c[i][d],u)))};}
-function setClimbPose(i,t){const H=blocks[i].h,k=sampleClimb(H,t);pos.set(X[i],k.y,k.z);yaw=Math.PI;const target={};['hL','hR','fL','fR'].forEach((n,j)=>{const p=k.c[j];target[n]=V(-p[0],p[1]-k.y,k.z-p[2]);});applyPose(pos,yaw,{hip:k.hip,lean:k.lean},target);}
+function setClimbPose(i,t){const H=blocks[i].h,k=sampleClimb(H,t);pos.set(X[i],k.y,k.z);yaw=Math.PI;const target={};['hL','hR','fL','fR'].forEach((n,j)=>{const p=k.c[j];target[n]=V(p[0],p[1]-k.y,k.z-p[2]);});applyPose(pos,yaw,{hip:k.hip,lean:k.lean},target);}
 function startClimb(i){if(climb||phase>=3||perch>=0)return;route=null;selected=i;pos.set(X[i],0,GROUND_Z);yaw=Math.PI;climb={i,t:0,down:false,cb:null};overview=false;$('view').textContent='Visão geral';updateControl();say('Pegue a borda, apoie o pé e suba.');}
 function startDescent(cb){if(climb||perch<0)return;const i=perch;perch=-1;route=null;climb={i,t:4.12,down:true,cb};setClimbPose(i,4.12);updateControl();say('Descendo pelos mesmos apoios.');}
-function goTo(i,auto){if(phase>=3||climb)return;selected=i;if(perch>=0){if(perch===i){if(auto)startDescent(null);return;}startDescent(()=>goTo(i,auto));return;}const pts=[];if(pos.z<1.38){const side=pos.x<0?-6.75:6.75;pts.push(V(side,0,pos.z),V(side,0,GROUND_Z+.35));}pts.push(V(X[i],0,Math.max(GROUND_Z+.34,pos.z)),V(X[i],0,GROUND_Z));route={pts,i,auto};}
+function goTo(i,auto){if(phase>=3||climb)return;selected=i;if(perch>=0){if(perch===i){if(auto&&phase===2&&!seen.has(i)){arrival(i);return;}if(auto)startDescent(null);return;}startDescent(()=>goTo(i,auto));return;}const pts=[];if(pos.z<=-1.25){const side=pos.x<0?-6.75:6.75;pts.push(V(side,0,pos.z),V(side,0,GROUND_Z));}else if(pos.z<GROUND_Z){pts.push(V(pos.x,0,GROUND_Z));}pts.push(V(X[i],0,Math.max(GROUND_Z,pos.z)),V(X[i],0,GROUND_Z));route={pts,i,auto};}
 function nearest(){let i=0,d=Infinity;for(let j=0;j<5;j++){const q=Math.hypot(pos.x-X[j],pos.z-GROUND_Z);if(q<d){d=q;i=j;}}return {i,d};}
-function action(){if(paused||climb||phase>=3)return;if(perch>=0){startDescent(null);return;}const n=nearest();if(n.d<.65){selected=n.i;goTo(n.i,true);}else goTo(selected,true);updateHUD();}
-function updateControl(){if(!ready)return;$('climb').disabled=!!climb||phase>=3;if(climb){$('climb').textContent=climb.down?'Descendo…':'Escalando…';$('hint').textContent='Apoios reais · sem salto';}else if(phase>=3){$('climb').textContent='Média';$('hint').textContent='Use a régua verde';}else if(perch>=0){$('climb').textContent='Descer';$('hint').textContent='Você está sobre '+fmt(sets[round].cm[perch])+' m';}else{const n=nearest();$('climb').textContent=n.d<.65?'Escalar':'Ir e escalar';$('hint').textContent=n.d<.65?'Apoie mãos e pés na borda':('Alvo: '+sets[round].days[selected]);}}
+function action(){if(paused||climb||phase>=3)return;if(perch>=0){if(phase===2&&!seen.has(perch)){arrival(perch);return;}startDescent(null);return;}const n=nearest();if(n.d<.65){selected=n.i;goTo(n.i,true);}else goTo(selected,true);updateHUD();}
+function updateControl(){if(!ready)return;$('climb').disabled=!!climb||phase>=3;if(climb){$('climb').textContent=climb.down?'Descendo…':'Escalando…';$('hint').textContent='Apoios reais · sem salto';}else if(phase>=3){$('climb').textContent='Média';$('hint').textContent='Use a régua verde';}else if(perch>=0){$('climb').textContent=phase===2&&!seen.has(perch)?'Registrar':'Descer';$('hint').textContent='Você está sobre '+fmt(sets[round].cm[perch])+' m';}else{const n=nearest();$('climb').textContent=n.d<.65?'Escalar':'Ir e escalar';$('hint').textContent=n.d<.65?'Apoie mãos e pés na borda':('Alvo: '+sets[round].days[selected]);}}
 $('climb').onclick=action;
 function collides(x,z){if(Math.abs(x)>17||z<-3.8||z>17)return true;for(const q of blocks)if(Math.abs(x-X[q.i])<W/2+.22&&Math.abs(z)<D/2+.25)return true;return false;}
 function moveGround(dx,dz){if(!collides(pos.x+dx,pos.z))pos.x+=dx;if(!collides(pos.x,pos.z+dz))pos.z+=dz;}
@@ -177,7 +179,7 @@ function stepPlayer(dt){if(climb){const a=climb;a.t+=dt*(a.down?-1:1);const t=cl
  else if(route){const r=route,q=r.pts[0],dx=q.x-pos.x,dz=q.z-pos.z,d=Math.hypot(dx,dz);if(d<.055){r.pts.shift();if(!r.pts.length){route=null;if(r.auto)startClimb(r.i);return;}}else{const v=Math.min(d,dt*2.6);moveGround(dx/d*v,dz/d*v);rotateToward(Math.atan2(dx,dz),dt);moving=true;}}
  walkAmount=mix(walkAmount,moving?1:0,Math.min(1,dt*10));if(moving)walkCycle+=dt*10.5;const p=idlePose(walkCycle,moving);if(perch>=0)pos.y=blocks[perch].current;else pos.y=0;applyPose(pos,yaw,p.body,p.targets);updateControl();}
 function updateGraph(dt){for(const b of blocks){const target=equalized?mean(sets[round].cm)/100:b.h;b.current=mix(b.current,target,Math.min(1,dt*4));b.b.scale.y=b.current;b.b.position.y=b.current/2;b.top.position.y=b.current-.0125;b.b.material.color.setHex(b.i===selected&&phase<3?ORANGE:BLUE);b.top.material.color.setHex(b.i===selected&&phase<3?0xe6b35b:0x559cb5);b.holds.visible=!equalized;b.sign.position.y=b.current+.43;b.number.position.y=b.current+.12;b.sign.visible=!equalized&&overview;b.number.visible=!equalized;}meanPlane.visible=meanShown;meanPlane.position.y=(confirmed?mean(sets[round].cm):guess)/100;hoverRing.position.x=X[selected];hoverRing.visible=phase<3&&perch<0;}
-function updateCamera(dt){const pitch=clamp(camPitch,.06,.77),dist=clamp(camDist,3.0,9.5);let focus,goal;if(overview){focus=V(0,.52,.1);goal=V(3.6,6.5,13.4);if(innerWidth/innerHeight<.83)goal=V(3.4,10,18.5);}else{focus=V(pos.x,pos.y+.85,pos.z-.35);goal=V(focus.x+Math.sin(camYaw)*Math.cos(pitch)*dist,focus.y+Math.sin(pitch)*dist,focus.z+Math.cos(camYaw)*Math.cos(pitch)*dist);goal.y=Math.max(goal.y,1.1);if(climb){const i=climb.i;focus=V(X[i],blocks[i].h*.55+.60,FRONT+.10);goal=V(X[i]+3.0,2.7,FRONT+4.6);}}
+function updateCamera(dt){const pitch=clamp(camPitch,.06,.77),dist=clamp(camDist,3.0,9.5);let focus,goal;if(overview){focus=V(0,.52,.1);goal=V(3.6,6.5,13.4);if(innerWidth/innerHeight<.83){const d=Math.max(20,13.7/(2*Math.tan(camera.fov*Math.PI/360)*camera.aspect));goal=V(2.5,d*.48,d);}}else{focus=V(pos.x,pos.y+.85,pos.z-.35);goal=V(focus.x+Math.sin(camYaw)*Math.cos(pitch)*dist,focus.y+Math.sin(pitch)*dist,focus.z+Math.cos(camYaw)*Math.cos(pitch)*dist);goal.y=Math.max(goal.y,1.1);if(climb){const i=climb.i;focus=V(X[i],blocks[i].h*.55+.60,FRONT+.10);goal=V(X[i]+3.0,2.7,FRONT+4.6);}}
  const k=1-Math.exp(-dt*7.5);camFocus.lerp(focus,k);camSmooth.lerp(goal,k);camera.position.copy(camSmooth);camera.lookAt(camFocus);}
 function frame(ms){if(!ready)return;requestAnimationFrame(frame);const dt=Math.min(.05,(ms-(prev||ms))/1000);prev=ms;clock+=dt;if(!paused){stepPlayer(dt);updateGraph(dt);updateCamera(dt);}if(water)water.material.roughness=.39+.04*Math.sin(clock*.55);if(lastToast&&ms>lastToast){$('toast').style.opacity=0;lastToast=0;}renderer.render(scene,camera);}
 function input(){
