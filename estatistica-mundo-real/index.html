@@ -13,6 +13,7 @@
 #mis{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;width:min(560px,94vw);background:rgba(255,255,255,.96);border:3px solid #22d3ee;border-radius:18px;padding:10px 14px;display:none;max-height:36vh;overflow:auto}
 #misN{font-size:.72rem;font-weight:800;color:#0891b2;letter-spacing:.06em;text-transform:uppercase}#misT{font-size:.98rem;line-height:1.35;margin:3px 0}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.ctl input[type=range]{flex:1;min-width:120px}
+#side{position:fixed;top:78px;left:8px;width:min(330px,64vw);display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:4}#leg{pointer-events:auto;cursor:pointer}#leg,#info{display:none;background:rgba(255,255,255,.95);border:2px solid #67e8f9;border-radius:12px;padding:7px 10px;font-size:.78rem;line-height:1.3}#info{border-color:#f97316;font-size:.85rem}
 #toast{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:12px;font-weight:600;font-size:.92rem;opacity:0;transition:opacity .3s;pointer-events:none;max-width:92vw;text-align:center;z-index:5}
 #joy{position:fixed;left:18px;bottom:18px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.7);border:3px solid #67e8f9;touch-action:none}
 #joyk{position:absolute;left:30px;top:30px;width:38px;height:38px;border-radius:50%;background:#06b6d4}
@@ -31,7 +32,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="top"><button class="btn sm" id="btHub" style="display:none">← Cidade</button><span class="pill" id="hudNome"></span><span class="pill">⭐ <span id="pts">0</span> pts</span><button class="btn sm ghost" id="btGuia">Guia do professor</button><button class="btn sm ghost" id="btRank">Ranking</button><button class="btn sm ghost" id="btLite"></button></div>
-<div id="toast"></div>
+<div id="side"><div id="leg" onclick="this.style.display='none'"></div><div id="info"></div></div><div id="toast"></div>
 <div id="mis"><div id="misN"></div><div id="misT"></div><div id="misX"></div></div>
 <div id="joy"><div id="joyk"></div></div><div id="dica">Joystick ou setas para andar. Arraste o fundo para girar a câmera. Pinça ou roda do mouse para zoom.</div>
 <div id="modal"></div>
@@ -84,6 +85,8 @@ function setLab(s,txt){const c=s.userData.cv,o=s.userData.o,k=c.getContext('2d')
  const L=String(txt).split('\n');let fs=o.fs||Math.min(46,(h-20)/L.length*0.78);k.font='bold '+fs+'px system-ui,sans-serif';while(fs>14&&Math.max(...L.map(z=>k.measureText(z).width))>w-40){fs-=2;k.font='bold '+fs+'px system-ui,sans-serif';}k.fillStyle=o.fg||'#0f172a';k.textAlign='center';k.textBaseline='middle';
  L.forEach((z,i)=>k.fillText(z,w/2,h/2+(i-(L.length-1)/2)*fs*1.22));s.userData.t.needsUpdate=true;}
 
+function infoHud(t){const e=$('info');e.innerHTML=t;e.style.display='block';clearTimeout(infoHud.h);infoHud.h=setTimeout(()=>e.style.display='none',8000);}
+function setLeg(h){const e=$('leg');if(e.dataset.k===h)return;e.dataset.k=h;e.dataset.off='0';e.innerHTML=h+(h?'<div style="color:#0891b2;font-weight:700;margin-top:3px">toque para fechar</div>':'');e.style.display=h?'block':'none';}
 /* ===== boneco ===== */
 function makeBoneco(skin,shirt){
  const g=new THREE.Group(),P={};
@@ -122,7 +125,7 @@ function carrega(nome,arg){
  pl.x=W.start[0];pl.z=W.start[1];pl.tgt=null;pl.sit=false;pl.y=W.hAt?W.hAt(pl.x,pl.z):0;
  if(!boneco){boneco=makeBoneco(A.pele,A.camisa);scene.add(boneco);}
  {const kz=Math.max(1,Math.min(1.6,.8/cam.aspect));cam.position.set(pl.x+W.cam[0]*kz,pl.y+W.cam[1]*kz,pl.z+W.cam[2]*kz);}cam.lookAt(pl.x,pl.y+1.2,pl.z);
- $('hudNome').textContent=W.titulo||'';
+ $('hudNome').textContent=W.titulo||'';setLeg('');$('info').style.display='none';
  $('btHub').style.display=nome==='hub'?'none':'inline-block';
  $('mis').style.display=nome==='hub'?'none':'block';
  $('sobre').style.display='none';
@@ -227,40 +230,43 @@ WORLDS.p1=(g)=>{
  const taps=[];
  for(let i=0;i<NB;i++){let y=0;for(let s=0;s<3;s++){const n=cnt[i][s];if(!n)continue;const h=n*HS;const b=new THREE.Mesh(new THREE.BoxGeometry(.8,h,2),mat(ECOR[s]));b.position.set(xU(i+.5),y+h/2,0);y+=h;b.userData.onTap=()=>sentar(i);g.add(b);taps.push(b);}
   if(i%2===0){const l=lab(fmt((B0+i*BW)/1000,1),{w:150,h:90,sc:1.5,fs:46});l.position.set(xU(i),.05,1.9);g.add(l);}}
- const el=lab('massa corporal (kg)',{w:420,h:90,sc:3.4,fs:40});el.position.set(0,.05,3.3);g.add(el);
- const lg=lab('Adelie (azul)   Chinstrap (roxo)   Gentoo (laranja)\n333 pinguins reais, Palmer Station, Antártida',{w:720,h:130,sc:7,fs:32});lg.position.set(0,7.2,-3.5);g.add(lg);
+ const el=lab('massa corporal (kg)',{w:420,h:90,sc:3.4,fs:40});el.position.set(0,.05,4.3);g.add(el);
+ {const ax=xU(0)-.75;const eixo=new THREE.Mesh(new THREE.BoxGeometry(.07,50*HS+.4,.07),mat('#334155'));eixo.position.set(ax,(50*HS+.4)/2,0);g.add(eixo);
+  for(let c=0;c<=50;c+=10){const gl=new THREE.Mesh(new THREE.BoxGeometry(xU(NB)-ax+.2,.025,.025),mat('#cbd5e1'));gl.position.set((ax+xU(NB))/2,c*HS+.01,-1.1);g.add(gl);const l=lab(String(c),{w:110,h:80,sc:1.1,fs:44});l.position.set(ax-.5,c*HS,0);g.add(l);}
+  const yt=lab('número de\npinguins',{w:300,h:120,sc:2.6,fs:36,bd:'#334155'});yt.position.set(ax-.2,50*HS+1.5,0);g.add(yt);}
  const bandeira=(v,cor,z,txt,h)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.08,h,.08),mat('#334155'));p.position.set(xM(v),h/2,z);const f=new THREE.Mesh(new THREE.BoxGeometry(1.1,.5,.05),mat(cor));f.position.set(xM(v)+.55,h-.3,z);const l=lab(txt,{w:300,h:110,sc:3.3,bd:cor,fs:34});l.position.set(xM(v),h+.55,z);g.add(p,f,l);return {p,f,l};};
  const m=mean(mass),md=med(mass),mb=Math.floor((m-B0)/BW),mdb=Math.floor((md-B0)/BW);const modeBin=tot.indexOf(Math.max(...tot));
  const fm=bandeira(m,'#ef4444',2.6,'média\n'+fmt(m,0)+' g',5.4),fd=bandeira(md,'#16a34a',3.8,'mediana\n'+fmt(md,0)+' g',4.2);
  const mc=B0+modeBin*BW+BW/2;const fo=bandeira(mc,'#f59e0b',5,'moda (faixa)\n'+fmt(B0+modeBin*BW,0)+' a '+fmt(B0+modeBin*BW+BW-1,0)+' g',3.2);
  [fm,fd,fo].forEach(x=>{x.l.visible=false;x.p.visible=false;x.f.visible=false;});
- const info=lab('',{w:560,h:210,sc:6.4,fs:34,bd:'#0ea5e9'});info.visible=false;g.add(info);
- function sentar(i){M.alvo=i;pl.tgt={x:xU(i+.5),z:0,cb:()=>{pl.sit=true;const c=cnt[i];info.visible=true;info.position.set(xU(i+.5),tot[i]*HS+3.6,0);
-  setLab(info,'faixa '+fmt(B0+i*BW,0)+' a '+fmt(B0+i*BW+BW-1,0)+' g\n'+tot[i]+' pinguins\nAdelie '+c[0]+' · Chinstrap '+c[1]+' · Gentoo '+c[2]);M.pt&&M.pt.sentou&&M.pt.sentou(i);}};}
+ function sentar(i){M.alvo=i;pl.tgt={x:xU(i+.5),z:0,cb:()=>{pl.sit=true;const c=cnt[i];infoHud('<b>Faixa de '+fmt(B0+i*BW,0)+' a '+fmt(B0+i*BW+BW-1,0)+' g</b><br>'+tot[i]+' pinguins<br>Adelie '+c[0]+' · Chinstrap '+c[1]+' · Gentoo '+c[2]);M.pt&&M.pt.sentou&&M.pt.sentou(i);}};}
  /* Anscombe */
  const PX=[-13.5,-4.5,4.5,13.5],PZ=-16,SC=.3,pan=[];
  const NOMES=['I','II','III','IV'],COR=['#0ea5e9','#8b5cf6','#f97316','#10b981'];
- const placa=lab('ESTAÇÃO ANSCOMBE (1973)\n4 conjuntos com o mesmo resumo',{w:700,h:150,sc:8,bd:'#f97316'});placa.position.set(0,7.6,PZ);g.add(placa);
+ const placa=lab('ESTAÇÃO ANSCOMBE (1973)\n4 conjuntos com o mesmo resumo',{w:700,h:150,sc:8,bd:'#f97316'});placa.position.set(0,9.4,PZ);g.add(placa);
  ANS.forEach((D,k)=>{const cx=PX[k];const pts=D.map(q=>[q[0],q[1]]);const gp=new THREE.Group();gp.position.set(cx-3,.4,PZ);g.add(gp);
   const pl2=new THREE.Mesh(new THREE.PlaneGeometry(6.8,5),mat('#ffffff'));pl2.position.set(3,2.2,-.15);gp.add(pl2);
   const ax=new THREE.Mesh(new THREE.BoxGeometry(6.2,.06,.06),mat('#475569'));ax.position.set(3,0,0);const ay=new THREE.Mesh(new THREE.BoxGeometry(.06,4.4,.06),mat('#475569'));ay.position.set(0,2.2,0);gp.add(ax,ay);
   const spheres=pts.map((q,i)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),mat(COR[k]));s.position.set(q[0]*SC,q[1]*SC,0);s.userData.i=i;gp.add(s);return s;});
+  for(let v=0;v<=20;v+=5){const l=lab(String(v),{w:90,h:70,sc:.8,fs:42,bg:'rgba(255,255,255,0)',bd:'rgba(0,0,0,0)'});l.position.set(v*SC,-.3,0);gp.add(l);}
+  for(let v=0;v<=14;v+=5){const l=lab(String(v),{w:90,h:70,sc:.8,fs:42,bg:'rgba(255,255,255,0)',bd:'rgba(0,0,0,0)'});l.position.set(-.38,v*SC,0);gp.add(l);}
+  const xl=lab('x',{w:70,h:70,sc:.8,fs:50,bg:'rgba(255,255,255,0)',bd:'rgba(0,0,0,0)'});xl.position.set(3,-.75,0);gp.add(xl);const yl=lab('y',{w:70,h:70,sc:.8,fs:50,bg:'rgba(255,255,255,0)',bd:'rgba(0,0,0,0)'});yl.position.set(-.8,2.2,0);gp.add(yl);
   const line=new THREE.Mesh(new THREE.BoxGeometry(1,.07,.07),mat('#ef4444'));gp.add(line);
-  const L=lab('',{w:420,h:120,sc:4.6,fs:34,bd:COR[k]});L.position.set(3,5.2,0);gp.add(L);L.visible=false;
-  const tt=lab('Conjunto '+NOMES[k],{w:300,h:80,sc:2.4,fs:38,bd:COR[k]});tt.position.set(3,4.7,0);gp.add(tt);
+  const L=lab('',{w:420,h:120,sc:4.6,fs:34,bd:COR[k]});L.position.set(3,6.3,0);gp.add(L);L.visible=false;
+  const tt=lab('Conjunto '+NOMES[k],{w:300,h:80,sc:2.4,fs:38,bd:COR[k]});tt.position.set(3,5.2,0);gp.add(tt);
   const P={k,pts,spheres,line,L,gp,cx,vis:false};
   P.atualiza=()=>{const x=pts.map(q=>q[0]),y=pts.map(q=>q[1]);const rr=reg(x,y),r=corr(x,y);P.r=r;P.reg=rr;
    const a={x:3*SC,y:(rr.i+rr.s*3)*SC},b={x:20*SC,y:(rr.i+rr.s*20)*SC};const dx=b.x-a.x,dy=b.y-a.y;line.scale.x=Math.hypot(dx,dy);line.position.set((a.x+b.x)/2,(a.y+b.y)/2,.05);line.rotation.z=Math.atan2(dy,dx);
    setLab(L,'x̄ = '+fmt(mean(x),1)+'   ȳ = '+fmt(mean(y),2)+'\nr = '+fmt(r,2)+'   y = '+fmt(rr.i,1)+' + '+fmt(rr.s,2)+'x');};
   P.atualiza();pan.push(P);
-  spheres.forEach((s,i)=>{taps.push(s);s.userData.onTap=()=>{info.visible=true;info.position.set(cx,6.6,PZ+.2);setLab(info,'Conjunto '+NOMES[k]+'\nx = '+fmt(pts[i][0],0)+'   y = '+fmt(pts[i][1],2));pl.touch=1.2;};});
+  spheres.forEach((s,i)=>{taps.push(s);s.userData.onTap=()=>{infoHud('<b>Conjunto '+NOMES[k]+'</b><br>x = '+fmt(pts[i][0],0)+' · y = '+fmt(pts[i][1],2));pl.touch=1.2;};});
  });
  const P3=pan[2];let out=0,mx=-1;{const rr=reg(P3.pts.map(q=>q[0]),P3.pts.map(q=>q[1]));P3.pts.forEach((q,i)=>{const e=Math.abs(q[1]-(rr.i+rr.s*q[0]));if(e>mx){mx=e;out=i;}});}
  const os=P3.spheres[out];os.material=mat('#facc15');os.scale.setScalar(1.5);os.userData.drag={z:PZ,fn:(o,v)=>{const lx=v.x-(P3.cx-3),ly=v.y-.4;P3.pts[out][0]=Math.max(0,Math.min(20,lx/SC));P3.pts[out][1]=Math.max(0,Math.min(14,ly/SC));o.position.set(P3.pts[out][0]*SC,P3.pts[out][1]*SC,0);P3.atualiza();M.pt&&M.pt.arrasta&&M.pt.arrasta(P3.r);}};
  const hAt=(x,z)=>{if(Math.abs(z)<1){const i=Math.floor(x/.9+8);if(i>=0&&i<NB)return tot[i]*HS;}return 0;};
  return {start:[0,6],cam:[0,9,12.5],bounds:[-18,18,-21,9],hAt,taps,titulo:'Portal 1 · Média, mediana e moda',dados:{m,md,mb,mdb,modeBin,tot,cnt,pan,out},
   mostra(w){({m:fm,d:fd,o:fo})[w];const o={m:fm,d:fd,o:fo}[w];o.l.visible=o.p.visible=o.f.visible=true;},
-  update(dt,t){pan.forEach(P=>{const d=Math.hypot(pl.x-P.cx,pl.z-PZ);if(d<5&&!P.vis){P.vis=true;P.L.visible=true;M.pt&&M.pt.visitou&&M.pt.visitou(P.k);}});
+  update(dt,t){setLeg(pl.z<-7?`<b>Estação Anscombe:</b> cada gráfico tem 11 pares de valores (x, y). São variáveis abstratas, sem unidade, criadas em 1973 para mostrar que resumos iguais escondem formas diferentes. A linha vermelha é a reta de regressão.`:`<b>Histograma:</b> cada barra é uma faixa de massa corporal (eixo x, em kg). A altura é o número de pinguins (eixo y). Cores: <span style='color:#2563eb'>Adelie</span>, <span style='color:#9333ea'>Chinstrap</span>, <span style='color:#ea580c'>Gentoo</span>. Dados reais de 333 pinguins.`);pan.forEach(P=>{const d=Math.hypot(pl.x-P.cx,pl.z-PZ);if(d<5&&!P.vis){P.vis=true;P.L.visible=true;M.pt&&M.pt.visitou&&M.pt.visitou(P.k);}});
    fm.f.rotation.y=Math.sin(t*3)*.3;fd.f.rotation.y=Math.sin(t*3+1)*.3;fo.f.rotation.y=Math.sin(t*3+2)*.3;}};
 };
 
@@ -307,10 +313,11 @@ WORLDS.p3=(g)=>{
  const L=PEN.map(r=>r[1]),D=PEN.map(r=>r[2]),E=PEN.map(r=>r[0]);
  const fr=new THREE.Mesh(new THREE.PlaneGeometry(12,7),mat('#ffffff'));fr.position.set(CA,3.8,CZ-1.2);g.add(fr);
  const ax=new THREE.Mesh(new THREE.BoxGeometry(11,.07,.07),mat('#475569'));ax.position.set(CA,.5,CZ);const ay=new THREE.Mesh(new THREE.BoxGeometry(.07,6.2,.07),mat('#475569'));ay.position.set(CA-5.4,3.6,CZ);g.add(ax,ay);
- const lx=lab('comprimento do bico (mm)',{w:460,h:80,sc:3.6,fs:36});lx.position.set(CA,.05,CZ+1);g.add(lx);const ly=lab('profundidade\ndo bico (mm)',{w:300,h:110,sc:2.6,fs:32});ly.position.set(CA-5.4,7.4,CZ);g.add(ly);
+ const lx=lab('comprimento do bico (mm)',{w:460,h:80,sc:3.6,fs:36});lx.position.set(CA,-.6,CZ+1);g.add(lx);const ly=lab('profundidade\ndo bico (mm)',{w:300,h:110,sc:2.6,fs:32});ly.position.set(CA-5.4,7.4,CZ);g.add(ly);
+ for(let v=35;v<=55;v+=5){const l=lab(String(v),{w:90,h:70,sc:.9,fs:42,bg:'rgba(255,255,255,0)',bd:'rgba(0,0,0,0)'});l.position.set(XL(v),.2,CZ+.3);g.add(l);}
+ for(let v=14;v<=21;v+=2){const l=lab(String(v),{w:90,h:70,sc:.9,fs:42,bg:'rgba(255,255,255,0)',bd:'rgba(0,0,0,0)'});l.position.set(CA-5.7,YD(v),CZ);g.add(l);}
  const cinza=mat('#64748b'),cs=ECOR.map(c=>mat(c)),pts=[];
- PEN.forEach((r,i)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.15,8,8),cinza);s.position.set(XL(r[1]),YD(r[2]),CZ+(r[0]-1)*.5);s.userData.onTap=()=>{info.visible=true;info.position.set(s.position.x,s.position.y+1.3,CZ);setLab(info,ESP[r[0]]+'\ncomprimento '+fmt(r[1],1)+' mm · profundidade '+fmt(r[2],1)+' mm');pl.touch=1;};g.add(s);pts.push(s);taps.push(s);});
- const info=lab('',{w:520,h:130,sc:4.6,fs:30,bd:'#f97316'});info.visible=false;g.add(info);
+ PEN.forEach((r,i)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.15,8,8),cinza);s.position.set(XL(r[1]),YD(r[2]),CZ+(r[0]-1)*.5);s.userData.onTap=()=>{infoHud('<b>Pinguim '+ESP[r[0]]+'</b><br>comprimento do bico '+fmt(r[1],1)+' mm<br>profundidade do bico '+fmt(r[2],1)+' mm');pl.touch=1;};g.add(s);pts.push(s);taps.push(s);});
  const linha=(x1,y1,x2,y2,cor,esp=.1)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(1,esp,.1),mat(cor));const dx=x2-x1,dy=y2-y1;m.scale.x=Math.hypot(dx,dy);m.position.set((x1+x2)/2,(y1+y2)/2,CZ+.9);m.rotation.z=Math.atan2(dy,dx);g.add(m);m.visible=false;return m;};
  const rg=reg(L,D),rGeral=corr(L,D);
  const lg=linha(XL(32),YD(rg.i+rg.s*32),XL(60),YD(rg.i+rg.s*60),'#111827',.16);
@@ -335,7 +342,7 @@ WORLDS.p3=(g)=>{
   especies(){pts.forEach((s,i)=>s.material=cs[E[i]]);esps.forEach(e=>e.m.visible=true);lsL.visible=true;},
   corr(){rl.visible=true;setLab(rl,'correlação tubarão × picolé: r = '+fmt(rS,2));},
   controla(){tg.visible=true;rl.visible=true;setLab(rl,'r = '+fmt(rS,2)+'  →  controlando a temperatura: r = '+fmt(par,2));},
-  update(dt,t){}};
+  update(dt,t){setLeg(pl.x>1?`<b>Exemplo construído (regras do jogo):</b> para cada mês, barra vermelha = ataques de tubarão, amarela = picolés vendidos (mil), bolinha azul = temperatura (°C). Os números não são medições.`:`<b>Nuvem de pinguins:</b> cada bolinha é um pinguim. Eixo x: comprimento do bico (mm). Eixo y: profundidade do bico (mm). Toque numa bolinha para ver os valores. Dados reais de 333 pinguins.`);}};
 };
 
 /* ===== perguntas ===== */
