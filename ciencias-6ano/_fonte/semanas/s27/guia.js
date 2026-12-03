@@ -24,8 +24,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <h3>Aulas da semana</h3>
  <table class="tab"><tr><th>Aula</th><th>Tempo</th><th>O que fazer</th></tr>
  <tr><td>1</td><td>10 min</td><td>Abertura: foto de uma paisagem local projetada para a turma apontar rocha, água, ar e vida.</td></tr><tr><td>1</td><td>30 min</td><td>Duplas jogam os níveis 1, 2 e 3.</td></tr><tr><td>1</td><td>10 min</td><td>Fechamento: debate sobre a nuvem, ar ou água.</td></tr><tr><td>2</td><td>10 min</td><td>Retomada: interações entre esferas numa queimada.</td></tr><tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr><tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Pote transparente com terra, água, ar e uma planta pequena (terrário simples).</li><li>Lápis de quatro cores.</li><li>Fotos de paisagens da região.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 2:</b> a nuvem é atmosfera ou hidrosfera?</li><li><b>Depois do nível 4:</b> como a gota passou pelas quatro esferas?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> Terrário das quatro esferas. <b>Onde:</b> sala de aula. <b>Tempo:</b> uma aula e observação ao longo do bimestre.</p>
+ <p><b>Objetivo:</b> Montar um terrário e localizar as quatro esferas.</p>
+ <p><b>Material:</b></p><ul><li>Pote transparente com tampa.</li><li>Terra, pedrinhas, água e uma planta pequena.</li><li>Lápis de quatro cores.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Coloque pedrinhas, terra e a planta no pote.</li><li>Regue e feche a tampa.</li><li>Identifique em cada camada a litosfera, a hidrosfera, a atmosfera e a biosfera.</li><li>Observe nos dias seguintes as gotas na parede do pote.</li><li>Desenhe o terrário pintando cada esfera de uma cor.</li></ol>
+ <p><b>O que registrar no caderno:</b> desenho do terrário com as quatro esferas e as gotas observadas.</p>
+ <p><b>Cuidados:</b> terra só de local limpo; lave as mãos depois.</p>
+ <p><b>Ligação com o jogo:</b> o nível 2 procura as esferas numa paisagem, e o nível 4 segue a gota, como as gotas na parede do pote.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e o desenho da paisagem com as quatro esferas marcadas. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

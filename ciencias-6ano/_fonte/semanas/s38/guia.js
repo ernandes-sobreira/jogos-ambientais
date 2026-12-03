@@ -24,8 +24,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <h3>Aulas da semana</h3>
  <table class="tab"><tr><th>Aula</th><th>Tempo</th><th>O que fazer</th></tr>
  <tr><td>1</td><td>10 min</td><td>Abertura: cada dupla escreve uma pergunta sobre o pátio.</td></tr><tr><td>1</td><td>30 min</td><td>Duplas jogam os níveis 1, 2 e 3.</td></tr><tr><td>1</td><td>10 min</td><td>Fechamento: transformar as perguntas das duplas em perguntas investigáveis.</td></tr><tr><td>2</td><td>10 min</td><td>Retomada: variáveis da pesquisa do gnômon.</td></tr><tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr><tr><td>2</td><td>10 min</td><td>Fechamento: cronograma da pesquisa real no pátio.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Gnômon de 1 metro, trena e giz.</li><li>Papel quadriculado para o gráfico.</li><li>Copos, água, sal e termômetro, se a turma quiser fazer o teste do sal.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 2:</b> escreva uma pergunta investigável sobre o pátio.</li><li><b>Depois do nível 3:</b> no experimento do gnômon, o que muda, o que se mede e o que fica igual?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> Pesquisa da turma. <b>Onde:</b> sala de aula e pátio. <b>Tempo:</b> duas aulas.</p>
+ <p><b>Objetivo:</b> Planejar e começar uma pesquisa real com o gnômon.</p>
+ <p><b>Material:</b></p><ul><li>Gnômon de 1 metro, trena e giz.</li><li>Papel quadriculado.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Escolham em grupo uma pergunta investigável sobre a sombra do gnômon.</li><li>Escrevam uma hipótese.</li><li>Definam o que muda, o que se mede e o que fica igual.</li><li>Meçam a sombra em pelo menos cinco horários, em dias diferentes se possível.</li><li>Montem a tabela e o gráfico.</li><li>Comparem com a hipótese e apresentem o resultado, mesmo que ela não se confirme.</li></ol>
+ <p><b>O que registrar no caderno:</b> o plano completo, a tabela de dados, o gráfico e a conclusão.</p>
+ <p><b>Cuidados:</b> ninguém olha diretamente para o Sol. Nenhum dado é inventado ou ajustado.</p>
+ <p><b>Ligação com o jogo:</b> o nível 4 mostra como transformar a tabela em gráfico, com dados de exemplo calculados.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e o plano de pesquisa escrito no caderno. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

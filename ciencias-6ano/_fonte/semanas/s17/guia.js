@@ -24,8 +24,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <h3>Aulas da semana</h3>
  <table class="tab"><tr><th>Aula</th><th>Tempo</th><th>O que fazer</th></tr>
  <tr><td>1</td><td>10 min</td><td>Abertura: com olhos fechados, a turma tenta reconhecer objetos pelo tato.</td></tr><tr><td>1</td><td>30 min</td><td>Duplas jogam os níveis 1, 2 e 3.</td></tr><tr><td>1</td><td>10 min</td><td>Fechamento: teste dos dois pontos de verdade, com dois palitos de picolé.</td></tr><tr><td>2</td><td>10 min</td><td>Retomada: quem já sentiu a comida sem gosto no resfriado?</td></tr><tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr><tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Dois palitos de picolé e uma régua para o teste dos dois pontos, encostando de leve, sem ponta afiada.</li><li>Para a prova de alimentos, só com autorização da família, atenção a alergias e restrições, alimentos lavados e porções individuais.</li><li>Um texto em braile ou uma reglete, se a escola tiver, para discutir a leitura pelo tato.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 2:</b> por que a ponta do dedo sente dois pontos e as costas não?</li><li><b>Depois do nível 4:</b> por que a comida perde o gosto com o nariz tapado?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> O teste dos dois pontos. <b>Onde:</b> sala de aula. <b>Tempo:</b> cerca de 40 minutos.</p>
+ <p><b>Objetivo:</b> Comparar a sensibilidade de partes diferentes da pele.</p>
+ <p><b>Material:</b></p><ul><li>Dois palitos de picolé e régua.</li><li>Venda para os olhos (opcional).</li><li>Alimentos para o teste do nariz, só com autorização da família.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Um aluno fecha os olhos.</li><li>O colega encosta de leve os dois palitos ao mesmo tempo, a distâncias diferentes.</li><li>O aluno diz se sente um ou dois pontos.</li><li>Teste na ponta do dedo, na palma e no antebraço.</li><li>Anote a menor distância em que sentiu dois pontos.</li><li>Se houver autorização, faça o teste de sabor com e sem nariz tapado.</li></ol>
+ <p><b>O que registrar no caderno:</b> tabela com parte do corpo e menor distância em que sentiu dois pontos.</p>
+ <p><b>Cuidados:</b> encoste de leve e sem ponta afiada. Prova de alimentos só com autorização da família, atenção a alergias e restrições, alimentos lavados e porções individuais.</p>
+ <p><b>Ligação com o jogo:</b> o nível 2 é o mesmo teste, e o nível 4 mostra o nariz tapado.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e a tabela do teste dos dois pontos feita em duplas. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

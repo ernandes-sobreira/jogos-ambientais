@@ -33,10 +33,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <tr><td>2</td><td>10 min</td><td>Retomada: a turma estima quantas embalagens plásticas a escola descarta em um dia.</td></tr>
  <tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr>
  <tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo e uma proposta da turma para a escola.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Um vaso ou canteiro com terra, casca de fruta, papel e um pedaço de sacola plástica, para enterrar e conferir ao longo do bimestre.</li>
- <li>Retalhos de tecido de algodão e de plástico, com um conta-gotas, para testar a passagem de água.</li>
- <li>Etiquetas de roupas e embalagens com o símbolo de reciclagem, para leitura.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 2:</b> de onde vem a matéria-prima do plástico e do algodão?</li><li><b>Depois do nível 4:</b> o que ainda estaria enterrado depois de um ano?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> Enterrados por um bimestre. <b>Onde:</b> sala de aula e canteiro. <b>Tempo:</b> uma aula e conferência no fim do bimestre.</p>
+ <p><b>Objetivo:</b> Comparar a decomposição de materiais naturais e sintéticos.</p>
+ <p><b>Material:</b></p><ul><li>Vaso ou canteiro com terra.</li><li>Casca de fruta, papel e um pedaço de sacola plástica.</li><li>Palitos com etiqueta para marcar.</li><li>Retalhos de algodão e de plástico e conta-gotas.</li><li>Etiquetas de roupas.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Enterre cada material num ponto marcado com etiqueta.</li><li>Fotografe ou desenhe como cada um estava.</li><li>Pingue água nos retalhos de algodão e de plástico e veja qual absorve.</li><li>Leia etiquetas de roupas e classifique as fibras.</li><li>No fim do bimestre, desenterre e compare.</li><li>Discuta qual material dura mais e por quê.</li></ol>
+ <p><b>O que registrar no caderno:</b> desenho de cada material no dia em que foi enterrado e no fim do bimestre.</p>
+ <p><b>Cuidados:</b> use luvas para desenterrar e lave as mãos depois.</p>
+ <p><b>Ligação com o jogo:</b> o nível 4 simula o mesmo teste, e a turma pode comparar o resultado real com o do jogo.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e um quadro feito pelo aluno com cinco objetos de casa, o material, a origem e o destino de cada um. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

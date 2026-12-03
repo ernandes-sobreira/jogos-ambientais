@@ -32,8 +32,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <tr><td>1</td><td>10 min</td><td>Fechamento: quem previu melhor? Conversa sobre previsão e resultado.</td></tr>
  <tr><td>2</td><td>30 min</td><td>Cada aluno joga os níveis 4 e 5 e imprime o relatório.</td></tr>
  <tr><td>2</td><td>20 min</td><td>Devolutiva: com os relatórios, o professor monta grupos de revisão por semana a rejogar.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Um pote com limalha de ferro, areia e sal, ímã, funil, filtro de papel e um prato para a evaporação ao sol, para repetir o nível 3 com as mãos.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 2:</b> que método cada mistura pede?</li><li><b>Depois do nível 4:</b> que pista separa transformação física de química?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> Três materiais, um só pote. <b>Onde:</b> sala de aula. <b>Tempo:</b> cerca de 50 minutos.</p>
+ <p><b>Objetivo:</b> Repetir com as mãos a separação do nível 3 e revisar o bimestre.</p>
+ <p><b>Material:</b></p><ul><li>Pote com limalha de ferro, areia e sal.</li><li>Ímã em saquinho plástico, funil, filtro de papel, água e prato.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Planeje em grupo a ordem dos métodos antes de começar.</li><li>Retire a limalha com o ímã dentro do saquinho.</li><li>Acrescente água e mexa para dissolver o sal.</li><li>Filtre: a areia fica no filtro.</li><li>Deixe a água salgada secar ao sol para recuperar o sal.</li><li>Compare a ordem usada com a do jogo.</li></ol>
+ <p><b>O que registrar no caderno:</b> a ordem planejada, a ordem que funcionou e o que foi recuperado em cada etapa.</p>
+ <p><b>Cuidados:</b> limalha de ferro não vai aos olhos; o ímã fica no saquinho. Lave as mãos depois.</p>
+ <p><b>Ligação com o jogo:</b> é o nível 3 feito com material real. Use as previsões de erros do jogo para escolher o que revisar.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro das previsões e uma autoavaliação escrita em que o aluno indica qual semana vai rever e por quê. Todos os instrumentos têm o mesmo peso. A previsão não tira nem dá ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

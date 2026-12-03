@@ -24,8 +24,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <h3>Aulas da semana</h3>
  <table class="tab"><tr><th>Aula</th><th>Tempo</th><th>O que fazer</th></tr>
  <tr><td>1</td><td>10 min</td><td>Abertura: concha ou folha pressionada em massinha para criar um molde.</td></tr><tr><td>1</td><td>30 min</td><td>Duplas jogam os níveis 1, 2 e 3.</td></tr><tr><td>1</td><td>10 min</td><td>Fechamento: comparar o molde de massinha com o tipo molde do jogo.</td></tr><tr><td>2</td><td>10 min</td><td>Retomada: por que é raro virar fóssil.</td></tr><tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr><tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Massinha ou argila e conchas, folhas ou brinquedos para fazer moldes.</li><li>Caixa com areia e objetos enterrados para uma escavação com pincel.</li><li>Gesso, se houver, para fazer o contramolde.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 2:</b> por que a água-viva quase nunca vira fóssil?</li><li><b>Depois do nível 4:</b> por que anotar a camada de cada fóssil?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> Molde e escavação. <b>Onde:</b> sala de aula. <b>Tempo:</b> uma aula e secagem até a seguinte.</p>
+ <p><b>Objetivo:</b> Fazer moldes e simular uma escavação cuidadosa.</p>
+ <p><b>Material:</b></p><ul><li>Massinha ou argila e conchas, folhas ou brinquedos.</li><li>Gesso, se houver.</li><li>Caixa com areia e objetos enterrados.</li><li>Pincéis e colheres.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Pressione a concha ou folha na massinha e retire: é um molde.</li><li>Se houver gesso, o professor prepara e despeja no molde para o contramolde.</li><li>Na caixa de areia, cada grupo escava com pincel e colher.</li><li>Anote a posição de cada objeto antes de retirar.</li><li>Classifique o que achou como corpo, molde ou vestígio.</li></ol>
+ <p><b>O que registrar no caderno:</b> desenho do molde e o mapa da escavação com a posição dos objetos.</p>
+ <p><b>Cuidados:</b> gesso é preparado pelo professor, sem contato com olhos e boca. Lave as mãos depois.</p>
+ <p><b>Ligação com o jogo:</b> o nível 3 classifica os mesmos tipos de fóssil e o nível 4 é a escavação.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e os quadrinhos das cinco etapas da fossilização. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

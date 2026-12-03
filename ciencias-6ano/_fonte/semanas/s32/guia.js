@@ -24,8 +24,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <h3>Aulas da semana</h3>
  <table class="tab"><tr><th>Aula</th><th>Tempo</th><th>O que fazer</th></tr>
  <tr><td>1</td><td>10 min</td><td>Abertura: fita de papel de 4,54 m esticada no corredor.</td></tr><tr><td>1</td><td>30 min</td><td>Duplas jogam os níveis 1, 2 e 3.</td></tr><tr><td>1</td><td>10 min</td><td>Fechamento: marcar na fita de papel os pontos calculados no nível 3.</td></tr><tr><td>2</td><td>10 min</td><td>Retomada: o que é tempo profundo.</td></tr><tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr><tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Fita de papel ou barbante de 4,54 m.</li><li>Trena ou régua.</li><li>Calculadora.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 2:</b> em que dia do calendário surge o Homo sapiens?</li><li><b>Depois do nível 3:</b> quanto mede a história humana na fita?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> A fita de 4,54 metros. <b>Onde:</b> sala de aula ou corredor. <b>Tempo:</b> cerca de 40 minutos.</p>
+ <p><b>Objetivo:</b> Representar o tempo da Terra numa fita em escala.</p>
+ <p><b>Material:</b></p><ul><li>Fita de papel ou barbante de 4,54 m.</li><li>Trena, canetas e calculadora.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Estique a fita no corredor: uma ponta é a formação da Terra, a outra é hoje.</li><li>Combine a escala: 1 cm vale 10 milhões de anos.</li><li>Marque as primeiras células a 350 cm da ponta de hoje.</li><li>Marque o fim dos dinossauros a 6,6 cm.</li><li>Tente marcar o Homo sapiens a 0,3 mm e discuta o resultado.</li><li>Cada aluno calcula onde ficaria a própria idade.</li></ol>
+ <p><b>O que registrar no caderno:</b> a tabela de marcos com idade e distância na fita.</p>
+ <p><b>Cuidados:</b> cuidado para a fita esticada não atrapalhar a circulação no corredor.</p>
+ <p><b>Ligação com o jogo:</b> o nível 3 usa a mesma fita e a mesma escala.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e a conta da própria idade no calendário da Terra. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

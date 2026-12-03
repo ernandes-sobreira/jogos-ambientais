@@ -24,8 +24,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <h3>Aulas da semana</h3>
  <table class="tab"><tr><th>Aula</th><th>Tempo</th><th>O que fazer</th></tr>
  <tr><td>1</td><td>10 min</td><td>Abertura: fotos ou registros da sombra do meio-dia do gnômon da escola, se a turma mediu em meses diferentes.</td></tr><tr><td>1</td><td>30 min</td><td>Duplas jogam os níveis 1, 2 e 3.</td></tr><tr><td>1</td><td>10 min</td><td>Fechamento: globo inclinado dando a volta em torno de uma lâmpada.</td></tr><tr><td>2</td><td>10 min</td><td>Retomada: diferença entre rotação e translação.</td></tr><tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr><tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Gnômon da escola e caderno de registros mensais, se possível iniciado no começo do ano.</li><li>Globo ou bola com palito inclinado e lâmpada ou lanterna.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 1:</b> em que mês a sombra do meio-dia é mais longa?</li><li><b>Depois do nível 3:</b> qual polo está inclinado para o Sol em junho?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> A sombra do meio-dia do mês. <b>Onde:</b> sala de aula e pátio. <b>Tempo:</b> alguns minutos por mês, ao longo do ano.</p>
+ <p><b>Objetivo:</b> Registrar a sombra do meio-dia uma vez por mês.</p>
+ <p><b>Material:</b></p><ul><li>O mesmo gnômon da semana 35, sempre no mesmo lugar.</li><li>Trena e caderno de registros.</li><li>Bola com palito inclinado e lanterna.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Marque no chão o lugar fixo do gnômon.</li><li>Uma vez por mês, perto do meio-dia, marque a sombra mais curta.</li><li>Meça e anote o comprimento e a direção.</li><li>Ao fim de alguns meses, compare as medidas num gráfico.</li><li>Na sala, gire a bola com eixo inclinado em volta da lanterna e veja qual hemisfério fica mais iluminado.</li></ol>
+ <p><b>O que registrar no caderno:</b> tabela com mês, comprimento e direção da sombra do meio-dia.</p>
+ <p><b>Cuidados:</b> ninguém olha diretamente para o Sol.</p>
+ <p><b>Ligação com o jogo:</b> o nível 1 do jogo calcula as mesmas sombras do meio-dia; compare com as medidas reais.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e o desenho da órbita com junho e dezembro. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

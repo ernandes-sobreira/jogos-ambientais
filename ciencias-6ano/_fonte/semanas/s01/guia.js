@@ -33,10 +33,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <tr><td>2</td><td>10 min</td><td>Retomada: cada dupla dá um exemplo de mistura de casa e classifica.</td></tr>
  <tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr>
  <tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo e discussão das perguntas finais.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Copos transparentes, colheres, água, sal, açúcar, óleo, areia e álcool de cozinha (manuseado pelo professor).</li>
- <li>Para o limite de dissolução: balança de cozinha ou colher medida, e 100 mL de água.</li>
- <li>Para o laser: ponteira laser manuseada só pelo professor, nunca apontada para os olhos, e copos com água com sal, água com gotas de leite e água barrenta.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 1:</b> quantas fases tem água com óleo? E água com areia? Peça exemplos de casa.</li><li><b>Depois do nível 4:</b> por que o sal para de dissolver? O que aconteceria com mais água?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> Misturas no copo. <b>Onde:</b> sala de aula. <b>Tempo:</b> cerca de 40 minutos.</p>
+ <p><b>Objetivo:</b> Classificar misturas reais como homogêneas ou heterogêneas contando as fases.</p>
+ <p><b>Material:</b></p><ul><li>Copos transparentes e colheres.</li><li>Água, sal, açúcar, óleo e areia.</li><li>Álcool de cozinha, manuseado só pelo professor.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Organize a turma em grupos e numere cinco copos com água pela metade.</li><li>Em cada copo, um grupo acrescenta um material: sal, açúcar, óleo, areia; o professor faz o copo com álcool.</li><li>Mexam por um minuto e esperem dois minutos parados.</li><li>Olhem o copo contra a luz e contem quantas fases conseguem ver.</li><li>Classifiquem cada copo como homogêneo ou heterogêneo e comparem com os outros grupos.</li><li>Num copo com 100 mL de água, acrescentem sal de colher em colher, mexendo, até sobrar sal no fundo.</li></ol>
+ <p><b>O que registrar no caderno:</b> tabela com material, número de fases e classificação, e quantas colheres de sal dissolveram.</p>
+ <p><b>Cuidados:</b> o álcool fica com o professor, longe de qualquer chama. Ninguém prova as misturas. Se usar laser para ver o caminho da luz, só o professor manuseia e nunca aponta para os olhos.</p>
+ <p><b>Ligação com o jogo:</b> o nível 1 conta fases do mesmo jeito, e o nível 4 mostra o limite de dissolução que o grupo mediu na colher.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e a classificação de três misturas trazidas de casa. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

@@ -24,8 +24,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <h3>Aulas da semana</h3>
  <table class="tab"><tr><th>Aula</th><th>Tempo</th><th>O que fazer</th></tr>
  <tr><td>1</td><td>10 min</td><td>Abertura: em câmera lenta, um aluno chuta uma bola de papel e a turma narra os passos.</td></tr><tr><td>1</td><td>30 min</td><td>Duplas jogam os níveis 1, 2 e 3.</td></tr><tr><td>1</td><td>10 min</td><td>Fechamento: a turma desenha um braço robótico com as quatro partes.</td></tr><tr><td>2</td><td>10 min</td><td>Retomada: balão cheio de água como modelo de esqueleto hidrostático.</td></tr><tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr><tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Bola de papel para o chute em câmera lenta.</li><li>Balão de borracha com água, para a sustentação por líquido.</li><li>Imagens de animais do Pantanal com diferentes tipos de esqueleto.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 2:</b> em cada caso, que sistema falhou?</li><li><b>Depois do nível 4:</b> como a minhoca se sustenta sem ossos?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> Chute em câmera lenta. <b>Onde:</b> sala de aula ou quadra. <b>Tempo:</b> cerca de 40 minutos.</p>
+ <p><b>Objetivo:</b> Descrever um movimento citando os três sistemas.</p>
+ <p><b>Material:</b></p><ul><li>Bola de papel.</li><li>Balão de borracha com água.</li><li>Imagens de animais do Pantanal com diferentes esqueletos.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Um aluno chuta a bola de papel bem devagar enquanto a turma narra.</li><li>Para cada etapa, a turma diz o que fazem o nervoso, o muscular e o ósseo.</li><li>Aperte o balão com água e discuta como líquido pode sustentar um corpo.</li><li>Classifiquem as imagens de animais pelo tipo de sustentação.</li><li>Escrevam a narração do chute em três linhas, uma por sistema.</li></ol>
+ <p><b>O que registrar no caderno:</b> a narração do chute com os três sistemas e a classificação dos animais.</p>
+ <p><b>Cuidados:</b> atividade leve; respeite alunos com restrição física, que podem narrar.</p>
+ <p><b>Ligação com o jogo:</b> o nível 1 segue o pensamento até o movimento, e o nível 4 mostra outros esqueletos.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e uma explicação escrita do papel dos três sistemas num esporte. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

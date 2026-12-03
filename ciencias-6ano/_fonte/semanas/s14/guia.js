@@ -24,8 +24,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <h3>Aulas da semana</h3>
  <table class="tab"><tr><th>Aula</th><th>Tempo</th><th>O que fazer</th></tr>
  <tr><td>1</td><td>10 min</td><td>Abertura: a turma mede o pulso por 15 segundos, em repouso.</td></tr><tr><td>1</td><td>30 min</td><td>Duplas jogam os níveis 1, 2 e 3.</td></tr><tr><td>1</td><td>10 min</td><td>Fechamento: a turma pula por um minuto e mede o pulso de novo.</td></tr><tr><td>2</td><td>10 min</td><td>Retomada: comparação dos pulsos medidos com o gráfico do nível 3.</td></tr><tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr><tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Relógio ou cronômetro para medir o pulso no punho ou no pescoço.</li><li>Barbante colorido sobre um desenho do corpo para traçar os caminhos do alimento e do oxigênio.</li><li>Atividade física só em intensidade leve e respeitando alunos com restrição médica.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 3:</b> por que o coração acelerou na corrida?</li><li><b>Depois do nível 5:</b> que sistemas trabalharam juntos durante o lanche?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> Pulso antes e depois. <b>Onde:</b> sala de aula ou quadra. <b>Tempo:</b> cerca de 40 minutos.</p>
+ <p><b>Objetivo:</b> Medir o pulso em repouso e depois de atividade leve e relacionar sistemas.</p>
+ <p><b>Material:</b></p><ul><li>Relógio ou cronômetro.</li><li>Barbante colorido e desenho do corpo em papel grande.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Ensine a achar o pulso no punho.</li><li>Contem as batidas em 15 segundos e multipliquem por 4, em repouso.</li><li>Façam um minuto de atividade leve, como marchar no lugar.</li><li>Meçam de novo.</li><li>Tracem no desenho, com barbante, o caminho do alimento e o do oxigênio.</li><li>Discutam por que o pulso mudou.</li></ol>
+ <p><b>O que registrar no caderno:</b> pulso em repouso e depois da atividade, e o desenho com os dois caminhos.</p>
+ <p><b>Cuidados:</b> atividade física só em intensidade leve e respeitando alunos com restrição médica. Quem não puder participar faz a contagem e o registro.</p>
+ <p><b>Ligação com o jogo:</b> o nível 3 simula a corrida, e os níveis 1 e 2 seguem os mesmos caminhos do alimento e do oxigênio.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e a tabela de pulsos da turma com uma frase de explicação. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

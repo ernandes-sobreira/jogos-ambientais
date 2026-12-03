@@ -33,11 +33,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <tr><td>2</td><td>10 min</td><td>Retomada: leitura de uma conta de água ou do relatório anual de qualidade da empresa de saneamento.</td></tr>
  <tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr>
  <tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo e combinados sobre a caixa de água da escola.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Garrafa com água e terra para decantar de uma aula para a outra.</li>
- <li>Filtro de garrafa PET com algodão, areia e pedrinhas, para ver a água clarear. A água filtrada assim não é potável e não deve ser bebida.</li>
- <li>Conta de água da escola ou relatório de qualidade da água da cidade, para ler os valores reais de cloro e turbidez.</li>
- <li>Se possível, visita à estação de tratamento do município.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 2:</b> o que o coagulante faz com a sujeira da água?</li><li><b>Depois do nível 5:</b> por que água transparente pode não ser potável?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> Filtro de garrafa. <b>Onde:</b> sala de aula. <b>Tempo:</b> cerca de 50 minutos.</p>
+ <p><b>Objetivo:</b> Montar um filtro simples e observar quais etapas do tratamento ele imita.</p>
+ <p><b>Material:</b></p><ul><li>Garrafa PET cortada, algodão, areia e pedrinhas lavadas.</li><li>Água com terra.</li><li>Conta de água ou relatório de qualidade da água do município.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Corte a garrafa ao meio (o professor corta) e vire a parte de cima como funil.</li><li>Monte as camadas: algodão, areia fina, areia grossa e pedrinhas.</li><li>Despeje a água com terra e recolha a água que sai.</li><li>Compare a água antes e depois.</li><li>Leia na conta de água as informações de qualidade.</li><li>Discuta que etapas da estação o filtro não faz, como a desinfecção.</li></ol>
+ <p><b>O que registrar no caderno:</b> desenho das camadas do filtro e a comparação da água antes e depois.</p>
+ <p><b>Cuidados:</b> a água filtrada assim não é potável e não pode ser bebida. O professor corta a garrafa.</p>
+ <p><b>Ligação com o jogo:</b> o nível 1 monta as etapas da estação, e o nível 3 mostra o filtro que entope, como pode acontecer com o filtro de garrafa.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e um esquema desenhado das etapas da estação, com o que cada uma retira da água. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

@@ -24,8 +24,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <h3>Aulas da semana</h3>
  <table class="tab"><tr><th>Aula</th><th>Tempo</th><th>O que fazer</th></tr>
  <tr><td>1</td><td>10 min</td><td>Abertura: demonstração do teste da régua de verdade, em duplas.</td></tr><tr><td>1</td><td>30 min</td><td>Duplas jogam os níveis 1, 2 e 3.</td></tr><tr><td>1</td><td>10 min</td><td>Fechamento: a turma compara os tempos medidos no jogo e com a régua real.</td></tr><tr><td>2</td><td>10 min</td><td>Retomada: por que a dor da panela chega depois?</td></tr><tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr><tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Régua de 30 cm para o teste em duplas: um segura a régua pelo zero, o outro deixa os dedos abertos na marca do zero e fecha quando ela cair.</li><li>Tabela para converter a distância em tempo, feita pela turma com a mesma fórmula do jogo.</li><li>Barbantes e cartões para montar o arco reflexo no chão da sala.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 2:</b> pegar a régua é reflexo ou decisão?</li><li><b>Depois do nível 3:</b> por que os tempos variam de uma tentativa para outra?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> O teste da régua. <b>Onde:</b> sala de aula. <b>Tempo:</b> cerca de 40 minutos.</p>
+ <p><b>Objetivo:</b> Medir o tempo de reação em duplas com uma régua.</p>
+ <p><b>Material:</b></p><ul><li>Régua de 30 cm por dupla.</li><li>Tabela de conversão de distância em tempo, feita com a mesma fórmula do jogo.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Um aluno segura a régua pelo topo, com o zero embaixo.</li><li>O colega deixa os dedos abertos na marca do zero, sem encostar.</li><li>Sem aviso, a régua é solta e o colega fecha os dedos.</li><li>Anote em que centímetro a régua foi pega.</li><li>Faça cinco tentativas e troque de papel.</li><li>Converta a distância em tempo com a tabela e compare.</li></ol>
+ <p><b>O que registrar no caderno:</b> tabela com as cinco distâncias, os tempos e a média de cada aluno.</p>
+ <p><b>Cuidados:</b> a régua é solta, não jogada. Ninguém fica com a mão embaixo de objetos pesados.</p>
+ <p><b>Ligação com o jogo:</b> o nível 3 é o mesmo teste, com a mesma fórmula para converter a distância.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e a tabela de tempos de reação da turma com uma explicação. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

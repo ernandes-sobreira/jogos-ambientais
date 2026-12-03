@@ -24,8 +24,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <h3>Aulas da semana</h3>
  <table class="tab"><tr><th>Aula</th><th>Tempo</th><th>O que fazer</th></tr>
  <tr><td>1</td><td>10 min</td><td>Abertura: a turma lembra, de memória, os títulos das nove semanas.</td></tr><tr><td>1</td><td>30 min</td><td>Cada aluno joga os níveis 1, 2 e 3, de preferência individualmente.</td></tr><tr><td>1</td><td>10 min</td><td>Fechamento: quem previu melhor? Conversa sobre previsão e resultado.</td></tr><tr><td>2</td><td>30 min</td><td>Cada aluno joga os níveis 4 e 5 e imprime o relatório.</td></tr><tr><td>2</td><td>20 min</td><td>Devolutiva: com os relatórios, o professor monta grupos de revisão por semana a rejogar.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Relatórios de campo das semanas 21 a 29, se a turma os guardou, para comparar o desempenho.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> individualmente, para cada aluno comparar a própria previsão com o próprio resultado.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois de cada nível:</b> compare a previsão de erros com o resultado e anote no caderno.</li><li><b>Depois do nível 5:</b> que semana do bimestre a turma quer rever?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> Estações de revisão. <b>Onde:</b> sala de aula. <b>Tempo:</b> uma aula.</p>
+ <p><b>Objetivo:</b> Revisar o bimestre refazendo atividades curtas.</p>
+ <p><b>Material:</b></p><ul><li>Material do braço de papelão, da Terra em massinha e do teste do vinagre.</li><li>Relatórios de campo das semanas 21 a 29.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Monte três estações com atividades já feitas.</li><li>Os grupos explicam em cada estação o conceito envolvido.</li><li>Cada grupo escolhe a estação mais difícil.</li><li>Comparem com os erros do jogo desta semana.</li><li>Planejem que semana cada aluno vai rejogar.</li></ol>
+ <p><b>O que registrar no caderno:</b> a estação mais difícil e a semana que cada um vai rever.</p>
+ <p><b>Cuidados:</b> os mesmos cuidados das atividades originais.</p>
+ <p><b>Ligação com o jogo:</b> as estações retomam as habilidades dos cinco níveis do desafio.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro das previsões e uma autoavaliação escrita em que o aluno indica qual semana vai rever e por quê. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

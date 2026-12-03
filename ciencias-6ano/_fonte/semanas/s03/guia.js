@@ -33,12 +33,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <tr><td>2</td><td>10 min</td><td>Retomada: garrafa com água barrenta preparada na aula anterior. O que mudou?</td></tr>
  <tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr>
  <tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo e discussão sobre água transparente e água potável.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Peneiras de malhas diferentes, feijão, arroz, areia e farinha.</li>
- <li>Ímã, clipes ou pregos, e areia. Serragem e uma bacia com água.</li>
- <li>Garrafa transparente com água e terra, deixada parada de uma aula para a outra.</li>
- <li>Funil, coador de pano, filtro de papel para café e copos. Água com areia, com terra e com sal.</li>
- <li>Garrafa PET cortada com tampa furada, para imitar o funil de decantação com água e óleo.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 2:</b> que propriedade cada método usa: tamanho, magnetismo ou densidade?</li><li><b>Depois do nível 4:</b> por que o filtro não segura o sal dissolvido?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> Estações de separação. <b>Onde:</b> sala de aula. <b>Tempo:</b> cerca de 50 minutos.</p>
+ <p><b>Objetivo:</b> Escolher o método de separação mais adequado para cada mistura.</p>
+ <p><b>Material:</b></p><ul><li>Peneiras de malhas diferentes, feijão, arroz, areia e farinha.</li><li>Ímã, clipes e areia.</li><li>Serragem e bacia com água.</li><li>Garrafa transparente com água e terra.</li><li>Funil, coador de pano e filtro de papel.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Monte quatro estações e divida a turma em grupos que passam por todas.</li><li>Estação 1: separar feijão, arroz e farinha com as peneiras.</li><li>Estação 2: tirar os clipes da areia com o ímã, embrulhado num saquinho plástico.</li><li>Estação 3: jogar areia com serragem na bacia e ver o que boia.</li><li>Estação 4: filtrar a água com terra no funil com filtro de papel.</li><li>Deixe a garrafa com água e terra parada até a aula seguinte para ver a decantação.</li></ol>
+ <p><b>O que registrar no caderno:</b> para cada estação, a mistura, o método e a propriedade usada.</p>
+ <p><b>Cuidados:</b> o ímã vai dentro de um saquinho para não grudar limalha. Lave as mãos depois de mexer com terra.</p>
+ <p><b>Ligação com o jogo:</b> os níveis 1 a 4 seguem as mesmas propriedades das estações, e o nível 5 junta os métodos na água da enchente.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e um plano escrito de separação para uma mistura sorteada. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>

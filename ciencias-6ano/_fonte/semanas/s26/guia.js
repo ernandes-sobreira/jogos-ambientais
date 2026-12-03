@@ -24,8 +24,23 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <h3>Aulas da semana</h3>
  <table class="tab"><tr><th>Aula</th><th>Tempo</th><th>O que fazer</th></tr>
  <tr><td>1</td><td>10 min</td><td>Abertura: pêssego ou ovo cozido cortado ao meio na frente da turma.</td></tr><tr><td>1</td><td>30 min</td><td>Duplas jogam os níveis 1, 2 e 3.</td></tr><tr><td>1</td><td>10 min</td><td>Fechamento: corda esticada entre alunos para simular ondas que passam ou não passam.</td></tr><tr><td>2</td><td>10 min</td><td>Retomada: limites do modelo da fruta.</td></tr><tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr><tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo.</td></tr></table>
- <h3>Faça de verdade: material</h3>
- <ul><li>Pêssego, abacate ou ovo cozido cortado ao meio.</li><li>Mola maluca ou corda para mostrar ondas.</li><li>Massinha de três cores para montar um modelo da Terra em camadas.</li></ul>
+ <h3>Para jogar online com os alunos</h3>
+ <ul><li><b>Organização:</b> em duplas, um celular ou computador por dupla; quem quiser pode jogar sozinho em casa depois.</li>
+ <li><b>Divisão das aulas:</b> níveis 1 a 3 na primeira aula e níveis 4 e 5 na segunda. Na primeira vez que usar a trilha, anote quanto tempo a turma leva em cada nível para planejar as próximas semanas.</li>
+ <li><b>Hipótese:</b> antes de cada nível o jogo mostra uma pergunta de hipótese em destaque. Peça que as duplas digam a resposta em voz alta antes de tocar no botão. A hipótese não vale ponto.</li></ul>
+ <p><b>Pare a turma para discutir:</b></p>
+ <ul><li><b>Depois do nível 2:</b> como os terremotos revelam o núcleo externo líquido?</li><li><b>Depois do nível 4:</b> que limites tem o modelo da fruta?</li></ul>
+ <p><b>Depois do jogo:</b></p>
+ <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
+ <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
+ <h3>Para fazer em sala ou em campo</h3>
+ <p><b>Atividade:</b> A Terra em massinha. <b>Onde:</b> sala de aula. <b>Tempo:</b> cerca de 40 minutos.</p>
+ <p><b>Objetivo:</b> Montar um modelo da Terra em camadas e discutir seus limites.</p>
+ <p><b>Material:</b></p><ul><li>Massinha de três ou quatro cores.</li><li>Faca de plástico ou fio de náilon.</li><li>Pêssego, abacate ou ovo cozido cortado ao meio.</li><li>Mola maluca ou corda.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Faça uma bolinha para o núcleo, cubra com o manto e por fim com a crosta.</li><li>Corte ao meio com o fio e identifique as camadas.</li><li>Compare com a fruta ou o ovo cortado.</li><li>Com a mola, mostre uma onda passando e discuta as ondas dos terremotos.</li><li>Liste o que o modelo de massinha acerta e o que erra.</li></ol>
+ <p><b>O que registrar no caderno:</b> desenho do corte com as camadas e duas limitações do modelo.</p>
+ <p><b>Cuidados:</b> ovo e frutas não são comidos depois de manuseados. O professor corta.</p>
+ <p><b>Ligação com o jogo:</b> o nível 1 ordena as camadas e o nível 4 compara com modelos de fruta.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e o modelo de massinha com as camadas nomeadas e uma característica de cada. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>
