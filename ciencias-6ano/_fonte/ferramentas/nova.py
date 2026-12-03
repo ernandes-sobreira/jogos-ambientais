@@ -69,3 +69,4 @@ open(d+'guia.js','w').write(g[:i]+h+g[j:])
 print('NOVA_OK',n)
 if n in ('20','30','40'):
     open(d+'build2.py','a').write("P=open('/home/claude/s6/s%s/jogo/index.html').read()\nfor a,c in [('Sua hipótese:','Sua previsão:'),('Escolha antes de fazer o experimento.','Escolha antes de começar.'),('`Hipótese: ${G.hipT}`','`Previsão de erros: ${G.hipT}`')]:P=P.replace(a,c)\nopen('/home/claude/s6/s%s/jogo/index.html','w').write(P)\n"%(n,n))
+import subprocess;subprocess.run(['python3','/home/claude/s6/pratica.py',n])
