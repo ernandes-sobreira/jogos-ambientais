@@ -34,13 +34,13 @@ function guia(){parar();$('hud').style.display='none';$('rankBox').style.display
  <ul><li><b>Fechamento:</b> no fim do nível 5, cada aluno salva ou imprime o relatório de campo da semana.</li>
  <li><b>Sem internet:</b> com internet, abra o jogo uma vez e salve a página no computador (Ctrl+S). O arquivo salvo funciona sem internet; só o ranking fica desligado.</li></ul>
  <h3>Para fazer em sala ou em campo</h3>
- <p><b>Atividade:</b> A atmosfera em escala. <b>Onde:</b> sala de aula ou corredor. <b>Tempo:</b> cerca de 40 minutos.</p>
- <p><b>Objetivo:</b> Montar uma coluna da atmosfera em papel.</p>
- <p><b>Material:</b></p><ul><li>Faixa de papel comprida, régua e canetas.</li><li>Termômetro, se houver.</li></ul>
- <p><b>Passo a passo:</b></p><ol><li>Combine com a turma uma escala simples para a faixa.</li><li>Marque os limites das camadas com base no material de referência do professor.</li><li>Desenhe em cada camada um fenômeno: nuvens, ozônio, meteoros, auroras.</li><li>Se houver termômetro, meça a temperatura no térreo e no andar mais alto da escola.</li><li>Discuta por que a diferença na escola é tão pequena.</li></ol>
- <p><b>O que registrar no caderno:</b> foto ou desenho da faixa e as temperaturas medidas.</p>
- <p><b>Cuidados:</b> não suba em lugares altos sem proteção para medir.</p>
- <p><b>Ligação com o jogo:</b> o nível 1 ordena as mesmas camadas e o nível 2 mostra a queda de temperatura com a altura.</p>
+ <p><b>Atividade:</b> A atmosfera em escala no corredor. <b>Onde:</b> corredor, pátio ou quadra. <b>Tempo:</b> cerca de 40 minutos.</p>
+ <p><b>Objetivo:</b> Montar uma coluna da atmosfera em escala e perceber como a camada onde vivemos é fina.</p>
+ <p><b>Material:</b></p><ul><li>Barbante ou fita de papel de 6 metros.</li><li>Trena, fita adesiva e etiquetas de papel.</li><li>Termômetro, se houver.</li></ul>
+ <p><b>Passo a passo:</b></p><ol><li>Combine a escala com a turma: 1 centímetro do barbante vale 1 quilômetro de altura.</li><li>Fixe o início do barbante no chão: é o nível do mar.</li><li>Cole uma etiqueta a 12 cm: fim da troposfera, onde ficam as nuvens e o ar que respiramos.</li><li>Cole outra a 50 cm: fim da estratosfera, onde fica a camada de ozônio.</li><li>Cole outra a 80 cm: fim da mesosfera, onde os meteoros queimam.</li><li>Estique o barbante até 6 m: a termosfera, onde aparecem as auroras, vai até cerca de 600 km.</li><li>Discuta: a exosfera seguiria até cerca de 100 metros nesta escala, fora do corredor.</li><li>Se houver termômetro, meça a temperatura no térreo e no andar mais alto da escola.</li></ol>
+ <p><b>O que registrar no caderno:</b> desenho do barbante com as etiquetas, a escala usada e as temperaturas medidas.</p>
+ <p><b>Cuidados:</b> não suba em lugares altos para medir. Cuidado para o barbante esticado não atrapalhar a passagem. Os limites das camadas são valores médios aproximados, da NASA e da NOAA: eles mudam com a latitude, a época do ano e a atividade do Sol, e as fontes escolares podem trazer números um pouco diferentes.</p>
+ <p><b>Ligação com o jogo:</b> o nível 1 do jogo ordena as mesmas camadas, mas desenha todas do mesmo tamanho. O barbante mostra o que o jogo não mostra: a troposfera ocupa só os primeiros centímetros.</p>
  <h3>Avaliação</h3>
  <p>Use o relatório de campo impresso, o registro de hipóteses e a coluna da atmosfera do caderno com um fenômeno por camada. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
  <h3>Competências gerais da BNCC mobilizadas</h3>
