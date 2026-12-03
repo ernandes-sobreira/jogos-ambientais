@@ -1,0 +1,44 @@
+import asyncio,sys
+from playwright.async_api import async_playwright
+URL='file:///home/claude/vai-encher/index.html'
+async def run(w,h,tag):
+    async with async_playwright() as p:
+        br=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        pg=await br.new_page(viewport={'width':w,'height':h},device_scale_factor=2 if w<500 else 1)
+        erros=[];pg.on('pageerror',lambda e:erros.append(str(e)))
+        await pg.goto(URL);await pg.wait_for_timeout(500)
+        await pg.click('#bJ');await pg.click('#bGo');await pg.wait_for_timeout(300)
+        for k in range(4): await pg.click('#bS5');await pg.wait_for_timeout(2700)
+        pv=await pg.evaluate('Math.round(G.sorteios.filter(Boolean).length/G.sorteios.length*20)*5')
+        await pg.evaluate(f'(()=>{{const r=document.getElementById("rg");r.value={pv};r.dispatchEvent(new Event("input"))}})()')
+        await pg.screenshot(path=f'/home/claude/shots/ve_{tag}_f1.png');await pg.click('#bOk')
+        await pg.wait_for_selector('#bNx',timeout=8000);print(tag,'F1',await pg.evaluate('S.res[0]'))
+        await pg.click('#bNx');await pg.click('#bGo');await pg.wait_for_timeout(300)
+        for n in [10,50]: await pg.click(f'[data-n="{n}"]');await pg.click('#bR');await pg.wait_for_timeout(300)
+        await pg.screenshot(path=f'/home/claude/shots/ve_{tag}_f2.png');await pg.click('[data-r="50"]')
+        print(tag,'F2',await pg.evaluate('S.res[1]'))
+        await pg.click('#bNx');await pg.click('#bGo');await pg.wait_for_timeout(300)
+        await pg.evaluate('(()=>{const r=document.getElementById("rg");r.value=20;r.dispatchEvent(new Event("input"))})()')
+        await pg.click('#bR');await pg.wait_for_timeout(400);await pg.screenshot(path=f'/home/claude/shots/ve_{tag}_f3.png');await pg.click('#bF')
+        print(tag,'F3',await pg.evaluate('S.res[2]'))
+        await pg.click('#bNx');await pg.click('#bGo');await pg.wait_for_timeout(300)
+        for r in range(3):
+            await pg.evaluate('(()=>{const r=document.getElementById("rg");r.value=7;r.dispatchEvent(new Event("input"))})()')
+            await pg.click('#bR');await pg.wait_for_timeout(3800)
+        await pg.screenshot(path=f'/home/claude/shots/ve_{tag}_f4.png');await pg.click('#bF')
+        print(tag,'F4',await pg.evaluate('S.res[3]'))
+        await pg.click('#bNx');await pg.click('#bGo');await pg.wait_for_timeout(300)
+        for s in range(6):
+            top=await pg.evaluate('G.risco.map((p,i)=>[p,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1])')
+            for i in top:
+                x,y=await pg.evaluate(f'[REG[{i}][0]+40,REG[{i}][1]+40]')
+                b=await pg.eval_on_selector('#cv','e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height]}')
+                await pg.mouse.click(b[0]+x*b[2]/760,b[1]+y*b[3]/372)
+            if s==0: await pg.screenshot(path=f'/home/claude/shots/ve_{tag}_f5.png')
+            await pg.click('#bR');await pg.wait_for_timeout(200);await pg.click('#bN');await pg.wait_for_timeout(200)
+        await pg.wait_for_selector('#bNx',timeout=8000);print(tag,'F5',await pg.evaluate('S.res[4]'))
+        print(tag,'TOTAL',await pg.evaluate('S.tot'),'ERROS',erros[:5])
+        await br.close()
+a=sys.argv[1:] or ['d']
+if 'd' in a: asyncio.run(run(1000,900,'d'))
+if 'm' in a: asyncio.run(run(390,844,'m'))

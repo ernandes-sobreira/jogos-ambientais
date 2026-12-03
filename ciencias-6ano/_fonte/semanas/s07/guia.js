@@ -1,0 +1,57 @@
+function guia(){parar();$('hud').style.display='none';$('rankBox').style.display='none';
+ $('tela').innerHTML=`<div class="card guia">
+ <div class="row top noprint"><button class="btn ghost sm" id="bVt">← Voltar</button><button class="btn sm" id="bPr">Imprimir guia</button></div>
+ <h2 style="margin-top:10px">Plano de aula · Semana 07 · Pistas de uma Reação</h2>
+ <p class="small">Trilha de Ciências do 6º ano · semana 07 de 40 · 1º bimestre</p>
+ <h3>Onde esta semana entra na BNCC</h3>
+ <table class="tab"><tr><th>Item</th><th>Na BNCC</th></tr>
+ <tr><td>Etapa e ano</td><td>Ensino Fundamental, Anos Finais, 6º ano</td></tr>
+ <tr><td>Componente</td><td>Ciências</td></tr>
+ <tr><td>Unidade temática</td><td>Matéria e energia</td></tr>
+ <tr><td>Objeto de conhecimento</td><td>Transformações químicas</td></tr>
+ <tr><td>Habilidade</td><td>EF06CI02</td></tr></table>
+ <div class="hab"><b>EF06CI02.</b> Identificar evidências de transformações químicas a partir do resultado de misturas de materiais que originam produtos diferentes dos que foram misturados (mistura de ingredientes para fazer um bolo, mistura de vinagre com bicarbonato de sódio etc.).</div>
+ <p>Esta semana fecha a habilidade. A semana 06 ensinou a perguntar se surgiu uma substância nova. Agora o aluno aprende a reconhecer, medir e pôr à prova as evidências. A semana 08 abre a EF06CI04, com materiais naturais e sintéticos.</p>
+ <h3>Objetivos de aprendizagem da semana</h3>
+ <ul><li>Reconhecer as evidências mais comuns de transformação química: gás, mudança de cor, sólido novo, mudança de temperatura ou luz e cheiro novo.</li><li>Medir a temperatura antes e depois de uma mistura e comparar as medidas.</li><li>Entender o papel do experimento de controle.</li><li>Identificar várias evidências em uma mesma transformação.</li><li>Distinguir evidência de prova, conferindo se o material final é diferente do inicial.</li></ul>
+ <h3>Como o jogo conduz a aula</h3>
+ <p>Uma pesquisadora apresenta cada atividade em 3 passos. O aluno escolhe uma hipótese, faz o experimento, mede, anota no caderno de campo e compara o resultado com a própria hipótese antes da explicação. O aluno consegue seguir sozinho. O papel do professor é abrir a aula, mediar as discussões entre os níveis e fechar com a turma.</p>
+ <h3>Os cinco níveis, do mais simples ao mais difícil</h3>
+ <table class="tab"><tr><th>Nível</th><th>O aluno faz</th><th>O que sobe de dificuldade</th><th>Para discutir</th></tr>
+ <tr><td>1. As cinco pistas</td><td>Faz 5 experimentos e nomeia a evidência</td><td>Observação e vocabulário</td><td>Que pista já viu na cozinha?</td></tr>
+ <tr><td>2. Esquentou ou esfriou?</td><td>Mede antes e depois em 3 misturas</td><td>Medida e comparação</td><td>Como funciona a bolsa de gelo instantâneo?</td></tr>
+ <tr><td>3. O sopro que turva a água</td><td>Faz controle, experimento, filtração e explica</td><td>Experimento de controle</td><td>Para que serviu a água pura?</td></tr>
+ <tr><td>4. Quantas pistas?</td><td>Marca todas as evidências de 3 casos</td><td>Várias evidências ao mesmo tempo</td><td>E na pipoca? E no ovo frito?</td></tr>
+ <tr><td>5. Pista não é prova</td><td>Usa 3 instrumentos em 4 casos, 2 com pista falsa</td><td>Julgamento com evidência enganosa</td><td>Que pista falsa você conhece?</td></tr></table>
+ <h3>Pontuação</h3>
+ <p>Cada nível vale até 200 pontos, 1000 na semana. O aluno ganha pontos a cada evidência reconhecida, mistura medida, etapa do experimento, caso marcado e conclusão correta. Perde pontos a cada resposta errada. A hipótese não vale ponto: errar a hipótese não tira nada.</p>
+ <h3>Aulas da semana</h3>
+ <table class="tab"><tr><th>Aula</th><th>Tempo</th><th>O que fazer</th></tr>
+ <tr><td>1</td><td>10 min</td><td>Abertura: jogue um comprimido efervescente em um copo de água e peça que a turma descreva tudo o que percebe.</td></tr>
+ <tr><td>1</td><td>30 min</td><td>Duplas jogam os níveis 1, 2 e 3.</td></tr>
+ <tr><td>1</td><td>10 min</td><td>Fechamento: a turma monta no quadro a lista das evidências.</td></tr>
+ <tr><td>2</td><td>10 min</td><td>Retomada: abra um refrigerante e pergunte se as bolhas são evidência de transformação química.</td></tr>
+ <tr><td>2</td><td>30 min</td><td>Duplas jogam os níveis 4 e 5.</td></tr>
+ <tr><td>2</td><td>10 min</td><td>Fechamento: impressão do relatório de campo e discussão das pistas falsas.</td></tr></table>
+ <h3>Faça de verdade: material</h3>
+ <ul><li>Comprimido efervescente, copo de água e termômetro de laboratório, para medir antes e depois.</li>
+ <li>Casca de ovo em um copo com vinagre, para observar de um dia para o outro.</li>
+ <li>Palha de aço úmida em um pires, para acompanhar a mudança de cor na semana.</li>
+ <li>Não use cal virgem com a turma: ela queima a pele e os olhos e esquenta muito ao molhar. A água de cal também exige cuidado e deve ser manipulada só pelo professor, com óculos e luvas.</li></ul>
+ <h3>Avaliação</h3>
+ <p>Use o relatório de campo impresso, o registro de hipóteses e um pequeno relatório escrito pelo aluno sobre uma transformação observada em casa, com as evidências listadas. Todos os instrumentos têm o mesmo peso. Errar a hipótese não tira ponto.</p>
+ <h3>Competências gerais da BNCC mobilizadas</h3>
+ <ul><li><b>2. Pensamento científico, crítico e criativo:</b> medir, usar controle e distinguir evidência de prova.</li><li><b>7. Argumentação:</b> sustentar uma conclusão com mais de uma evidência.</li></ul>
+ <h3>Como as áreas se encontram</h3>
+ <table class="tab"><tr><th>Área</th><th>Onde aparece</th></tr>
+ <tr><td>Ciências</td><td>Evidências de transformação química, precipitado, calor liberado e absorvido.</td></tr>
+ <tr><td>Matemática</td><td>Comparação de medidas de temperatura antes e depois.</td></tr>
+ <tr><td>Língua Portuguesa</td><td>Diferença entre descrever o que se observa e concluir.</td></tr></table>
+ <h3>Cuidados na mediação</h3>
+ <p>Evidência não é prova: bolhas, calor e mudança de cor também ocorrem em mudanças físicas, e o nível 5 foi feito para isso. As temperaturas do nível 2 são de um modelo do jogo. É real o sentido de cada mudança: a cal virgem com água aquece muito, e o comprimido efervescente esfria um pouco a água. O sólido branco do nível 3 é carbonato de cálcio, formado pelo gás carbônico do sopro com a cal dissolvida. O jogo não usa nomes de fórmulas nem equações, que entram em anos posteriores. No leite esquecido, o jogo destaca só o cheiro, embora outras mudanças ocorram junto.</p>
+ <h3>Referências</h3>
+ <ul class="ref">
+ <li>Brasil. Ministério da Educação. Base Nacional Comum Curricular. Brasília: MEC, 2018.</li></ul>
+ </div>`;
+ $('bVt').onclick=inicio;$('bPr').onclick=()=>window.print();
+}

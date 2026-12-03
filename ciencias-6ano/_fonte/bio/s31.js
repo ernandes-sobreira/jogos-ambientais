@@ -1,0 +1,58 @@
+
+/* ---------- FASE 1 ---------- */
+function f1(){ordem({tit:'Nível 1 · De ser vivo a fóssil',fita:'As etapas da fossilização',cor:'#ea580c',bg:['#fed7aa','#e7e5e4'],ET:['Morte','Soterramento','Decomposição','Mineralização','Exposição'],DS:['o peixe morre no lago','a lama cobre o corpo','as partes moles somem','minerais ocupam os ossos','a erosão revela o fóssil'],cad:['morte','soterramento','decomposição','mineralização','exposição'],
+ des:(c,k,x,y,t)=>fos2(c,['peixe','peixe','osso','osso','osso'][k],x,y,.7),
+ ER:(j,p)=>j>p?'Ainda não. Antes disso acontece outra etapa.':'Essa etapa já aconteceu.',
+ P:['Na semana 29 você viu que fósseis aparecem nas rochas sedimentares. Hoje você vai ver como um fóssil se forma, passo a passo.','Um peixe morre e afunda. Se a lama o cobre logo, ele fica protegido. As partes moles se decompõem, mas os ossos ficam. Com o tempo, a água do subsolo leva minerais que ocupam os ossos, e a lama vira rocha. Milhões de anos depois, a erosão pode trazer o fóssil de volta à superfície.','São cinco etapas. Escolha nos botões a próxima. Fora de ordem perde pontos.'],
+ ini:'Tudo começa com um ser vivo. Qual é a primeira etapa?',fim:'O fóssil chegou à superfície.',rod:'demora milhares a milhões de anos',
+ sint:'Primeiro o ser vivo morre. Depois é soterrado rapidamente por sedimentos, como lama ou areia. As partes moles se decompõem e as partes duras ficam. Minerais trazidos pela água ocupam os espaços dos ossos ou conchas, enquanto os sedimentos endurecem e viram rocha. Muito tempo depois, a erosão pode expor o fóssil. A grande maioria dos seres vivos nunca vira fóssil, porque falta alguma dessas condições.','Por que é tão raro um ser vivo virar fóssil?',
+ hq:'O que mais ajuda um animal morto a virar fóssil?',hops:['Ficar ao ar livre por dias','Ser coberto logo por lama','Ser comido por outros bichos'],hc:1});}
+
+/* ---------- FASE 2 ---------- */
+function f2(){classif({tit:'Nível 2 · Vai virar fóssil?',fita:'Chance alta ou baixa?',bg:['#fed7aa','#bae6fd'],cor:['#16a34a','#dc2626'],lab:['chance alta','chance baixa'],cd:['alta','baixa'],bt:['Chance alta','Chance baixa'],dica:'soterrado rápido? tem partes duras?',des:(c,k,x,y,t)=>fos2(c,k,x,y,1.3),
+ IT:[['Peixe na lama','peixe',0,'Coberto rápido pela lama, tem boa chance.'],['Folha ao sol','seco',1,'Exposta ao ar, a folha seca e se decompõe.'],['Na resina','ambar',0,'A resina endurece e vira âmbar, guardando o inseto.'],['Água-viva','agua',1,'Sem partes duras, quase nunca vira fóssil.'],['Concha no mar','concha',0,'Partes duras cobertas por sedimento no fundo do mar.','Concha'],['Osso na chuva','chuva',1,'Exposto à chuva e ao vento, o osso se desgasta.','Osso exposto']],
+ P:['Nem todo ser vivo tem a mesma chance de virar fóssil. Duas perguntas ajudam a decidir.','Primeira: ele foi coberto rápido, longe do ar e dos animais? Segunda: tem partes duras, como ossos, dentes ou conchas? Há também casos especiais, como insetos presos em resina de árvore.','São seis situações. Classifique a chance de cada uma virar fóssil. Resposta errada perde pontos.'],
+ erro:'Pergunte: foi coberto rápido? Tem partes duras?',ini:'Primeira situação: um peixe coberto de lama.',fim:'Seis situações avaliadas.',
+ sint:'Peixe na lama, concha no fundo do mar e inseto preso em resina têm chance alta: ficaram protegidos rapidamente. Folha ao sol, água-viva e osso na chuva têm chance baixa: ficaram expostos ou não têm partes duras. Por isso o registro fóssil tem mais conchas, ossos e dentes do que animais de corpo mole, e mais seres de lugares com sedimento do que de lugares secos.','Que seres do Pantanal teriam mais chance de virar fóssil? Por quê?',
+ hq:'Um animal sem ossos nem concha vira fóssil com facilidade?',hops:['Sim, sempre','Não, é bem raro','Só se for pequeno'],hc:1});}
+
+/* ---------- FASE 3 ---------- */
+function f3(){classif({tit:'Nível 3 · Tipos de fóssil',fita:'Corpo, molde ou vestígio?',bg:['#e7e5e4','#fed7aa'],cor:['#a16207','#57534e','#16a34a'],lab:['corpo','molde','vestígio'],cd:['corpo','molde','vestígio'],bt:['Corpo','Molde','Vestígio'],dica:'é o próprio ser, a forma dele ou um sinal do que fazia?',des:(c,k,x,y,t)=>fos2(c,k,x,y,1.3),
+ IT:[['Osso','osso',0,'O próprio osso, mineralizado: fóssil de corpo.'],['Pegada','pegada',2,'A pegada mostra o que o animal fazia: vestígio.'],['Marca','marca',1,'A folha sumiu e ficou a forma dela na rocha: molde.'],['Âmbar','ambar',0,'O próprio inseto, preservado na resina.'],['Toca','toca',2,'A toca é sinal de atividade: vestígio.'],['Molde de concha','molde',1,'A concha se dissolveu e ficou a forma.','Molde']],
+ P:['Fóssil não é só osso. Os paleontólogos separam os fósseis em tipos.','Fóssil de corpo é o próprio ser ou parte dele, como ossos, dentes, conchas ou um inseto no âmbar. Molde é a forma que ficou na rocha depois que o ser sumiu. Vestígio é um sinal da atividade, como pegadas e tocas.','São seis fósseis. Classifique cada um. Resposta errada perde pontos.'],
+ erro:'Pergunte: é o próprio ser, só a forma dele ou um sinal do que ele fazia?',ini:'Primeiro fóssil: um osso.',fim:'Seis fósseis classificados.',
+ sint:'Osso e inseto no âmbar são fósseis de corpo. Marca de folha e molde de concha são moldes: o ser sumiu e ficou a forma. Pegada e toca são vestígios: não são o animal, mas contam como ele vivia, por exemplo se andava em bando ou cavava o solo. Cada tipo traz informações diferentes sobre a vida do passado.','O que uma sequência de pegadas pode contar que um osso não conta?',
+ hq:'Uma pegada fossilizada é um fóssil?',hops:['Não, só ossos são fósseis','Sim, é um vestígio','Só se tiver osso junto'],hc:1});}
+
+/* ---------- FASE 4: escavação ---------- */
+function f4(){FSC=1.25;const CW=50,X0=40,Y0=140,NC=8,NR=5,FO=[['osso',[[2,1],[3,1]],0,'Osso'],['pegada',[[6,3]],2,'Pegada'],['molde',[[1,3],[1,4]],1,'Molde de concha']],TP=['Corpo','Molde','Vestígio'];
+ G={t:0,O:{},A:[],q:-1,ok:[],err:0,fim:0,aD:null,fase:'aula'};telaJogo('Nível 4 · A escavação','0 de 3 fósseis');placar();
+ const dono=(i,j)=>FO.findIndex(f=>f[1].some(p=>p[0]===i&&p[1]===j));
+ const cena=(c,t)=>{fundoC(c,'#fed7aa','#e7e5e4');fita(c,'Escave com o pincel','#ea580c');c.fillStyle='#d6d3d1';c.fillRect(X0,Y0,CW*NC,CW*NR);
+  FO.forEach((f,k)=>{const cx=f[1].reduce((s,p)=>s+p[0],0)/f[1].length,cy=f[1].reduce((s,p)=>s+p[1],0)/f[1].length;fos2(c,f[0],X0+cx*CW+CW/2,Y0+cy*CW+CW/2,1.2);});
+  for(let i=0;i<NC;i++)for(let j=0;j<NR;j++){if(G.O[i+','+j])continue;c.fillStyle=(i+j)%2?'#d97706':'#b45309';c.fillRect(X0+i*CW,Y0+j*CW,CW,CW);c.fillStyle='rgba(255,255,255,.12)';c.fillRect(X0+i*CW+6,Y0+j*CW+8,12,3);}
+  c.strokeStyle='rgba(0,0,0,.15)';c.lineWidth=1;for(let i=0;i<=NC;i++){c.beginPath();c.moveTo(X0+i*CW,Y0);c.lineTo(X0+i*CW,Y0+NR*CW);c.stroke();}for(let j=0;j<=NR;j++){c.beginPath();c.moveTo(X0,Y0+j*CW);c.lineTo(X0+NC*CW,Y0+j*CW);c.stroke();}
+  G.ok.forEach(k=>{const p=FO[k][1][0];selo(c,X0+p[0]*CW+CW/2,Y0+p[1]*CW-6,FO[k][3],'#16a34a');});
+  c.fillStyle=MUT;c.font='700 11px system-ui';c.textAlign='left';c.fillText(`Quadrados escavados: ${Object.keys(G.O).length} de 40`,X0,Y0+NR*CW+26);};
+ const P=[{t:'Agora você é paleontóloga ou paleontólogo. Nesta camada de rocha sedimentar há três fósseis escondidos.','d':c=>cena(c,0)},
+  {t:'Toque nos quadrados para remover o sedimento com o pincel. Quando um fóssil aparecer inteiro, diga de que tipo ele é: corpo, molde ou vestígio.','d':c=>cena(c,0)},
+  {t:'Escavar com cuidado conta: quanto menos quadrados você abrir até achar os três, melhor. Tipo errado perde pontos.','d':c=>cena(c,0)}];
+ const ctrl=()=>{if(G.q<0||G.fim){$('ctrl').innerHTML='';return;}$('ctrl').innerHTML=TP.map((o,j)=>`<button class="btn" data-k="${j}">${o}</button>`).join('');document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const f=FO[G.q];if(+b.dataset.k!==f[2]){G.err++;pt(-10,240,300);acao('Pense: é o próprio ser, a forma dele ou um sinal de atividade?');return;}pt(40,240,300);G.ok.push(G.q);G.q=-1;$('ctrl').innerHTML='';$('info').textContent=`${G.ok.length} de 3 fósseis`;
+  if(G.ok.length<3){acao(`${f[3]}: ${TP[f[2]].toLowerCase()}. Continue escavando.`);return;}const n=Object.keys(G.O).length,b2=n<=14?20:n<=24?10:0;pt(15+b2,240,200);G.fim=1;fimH(`Três fósseis em ${n} quadrados.`,1);
+  botao('Ver a explicação',()=>fimFase(S.fp,true,`Você escavou ${n} dos 40 quadrados e achou um osso, que é fóssil de corpo, um molde de concha e uma pegada, que é vestígio. Paleontólogos escavam devagar, com pincéis e ferramentas pequenas, e anotam a posição de cada fóssil e a camada onde estava, porque essa informação se perde quando o fóssil é retirado. A posição dos fósseis neste jogo foi escolhida para o desafio.`,'Por que é importante anotar em que camada cada fóssil foi achado?'));});};
+ G.tap=(x,y)=>{if(G.fase!=='jogo'||G.fim||G.q>=0)return;const i=Math.floor((x-X0)/CW),j=Math.floor((y-Y0)/CW);if(i<0||j<0||i>=NC||j>=NR||G.O[i+','+j])return;G.O[i+','+j]=1;const k=dono(i,j);
+  if(k>=0&&!G.ok.includes(k)&&FO[k][1].every(p=>G.O[p[0]+','+p[1]])){pt(15,x,y);G.q=k;ctrl();acao(`Apareceu um fóssil inteiro! Que tipo é: corpo, molde ou vestígio?`);}else if(k>=0)acao('Tem algo aqui! Continue escavando ao redor.');};
+ G.upd=dt=>{G.t+=dt;};
+ G.desenha=c=>{if(AU(c))return;cena(c,G.t);cad(c,'#ea580c');FO.forEach((f,k)=>linhaM(c,492,78+k*24,`Fóssil ${k+1}`,G.ok.includes(k)?TP[f[2]].toLowerCase():'...',G.ok.includes(k)?ACC2:MUT));linhaM(c,492,160,'Escavados',`${Object.keys(G.O).length}`,MUT);linhaM(c,492,184,'Erros',`${G.err}`,G.err?VM:MUT);hipL(c);};
+ rodar();aula(P,()=>hipotese('Para achar fósseis, é melhor cavar rápido ou devagar?',['Rápido, com pá grande','Devagar, com pincel','Tanto faz'],()=>{G.fase='jogo';acao('Toque nos quadrados para escavar.');}));}
+
+/* ---------- FASE 5 ---------- */
+function f5(){multi({tit:'Nível 5 · O que os fósseis contam',fita:'Explique a fossilização',cor:'#ea580c',bg:['#e7e5e4','#fed7aa'],des:(c,k,x,y,t)=>fos2(c,k,x,y,2),
+ Q:[{d:'concha',q:'Concha fóssil no alto de uma serra, longe do mar. O que isso indica?',ops:['Alguém levou a concha','Ali já teve água','As conchas sobem a serra'],c:1,ok:'O ambiente daquele lugar mudou com o tempo.',cad:'Concha na serra',val:'era água'},
+  {d:'osso',q:'Por que quase todo fóssil é de partes duras?',ops:['Resistem mais tempo','São mais bonitas','Só elas existiam'],c:0,ok:'Partes moles se decompõem antes de fossilizar.',cad:'Partes duras',val:'resistem'},
+  {d:'pegada',q:'Pegadas fósseis lado a lado, todas na mesma direção, sugerem...',ops:['Animais em grupo','Um animal voando','Pegadas feitas por pessoas'],c:0,ok:'Vestígios mostram comportamento.',cad:'Pegadas',val:'grupo'},
+  {d:'ambar',q:'Por que o âmbar guarda bem os insetos?',ops:['A resina é quente','Fica isolado do ar','O inseto vira pedra na hora'],c:1,ok:'Sem ar, a decomposição quase para.',cad:'Âmbar',val:'sem ar'}],
+ P:['Agora use tudo o que viu: as etapas, as chances e os tipos de fóssil.','Lembre que fósseis são pistas de como era a vida e o ambiente no passado.','São quatro questões. Toque na melhor resposta. Resposta errada perde pontos.'],
+ ini:'Primeira questão. Toque na resposta.',fim:'Quatro questões respondidas.',
+ sint:'Conchas fósseis numa serra mostram que ali já houve água. Quase todo fóssil é de partes duras porque elas resistem mais tempo. Pegadas lado a lado sugerem animais andando em grupo. E o âmbar isola o inseto do ar, o que quase para a decomposição. Os fósseis são as evidências que permitem contar a história da vida. Na próxima semana você vai organizar essa história no tempo.','Se você fosse paleontólogo, que pergunta tentaria responder com fósseis?',
+ hq:'Um fóssil pode contar como era o ambiente no passado?',hops:['Não, só mostra o animal','Sim, é uma pista','Só se for de planta'],hc:1});}

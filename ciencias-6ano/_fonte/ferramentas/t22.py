@@ -1,0 +1,23 @@
+import sys;sys.path.insert(0,'/home/claude/tools');from rob import run
+def play(h):
+    h.aula();h.hip(1);h.cl('[data-r="1"]')
+    for r in [0,2,1,0,0,1]:h.cl(f'[data-r="{r}"]')
+    h.sh('1');h.fim(1);h.nx()
+    h.aula();h.hip(0)
+    h.cl('#bCk');print('f2e',h.ac())
+    h.cl('#bBi');h.pg.wait_for_timeout(2500);h.sh('2a');h.cl('#bCk')
+    h.cl('#bBi');h.cl('#bTr');h.pg.wait_for_timeout(2500);h.sh('2b');h.cl('#bCk')
+    h.cl('#bTr');h.cl('#bBi');h.W('__a.G.th>80');h.cl('#bTr');h.sh('2c');h.cl('#bCk');print('f2c',h.ac())
+    h.cl('[data-q="0"]');h.fim(2);h.nx()
+    h.aula();h.hip(2)
+    for i,j in enumerate([0,1,2]):
+        if i==0:h.cl('[data-o="1"]')
+        h.sh(f'3{i}') if i==0 else None;h.cl(f'[data-o="{j}"]')
+    h.fim(3);h.nx()
+    h.aula();h.hip(1);h.cl('[data-r="1"]')
+    for r in [0,2,1,0,1,1]:h.cl(f'[data-r="{r}"]')
+    h.sh('4');h.fim(4);h.nx()
+    h.aula();h.hip(0)
+    for i,j in enumerate([0,1,2,0]):h.sh(f'5{i}') if i in(0,1) else None;h.tap(240,270+j*78)
+    h.fim(5)
+run('22',play)

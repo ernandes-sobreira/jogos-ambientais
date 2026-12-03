@@ -1,0 +1,2 @@
+#!/bin/bash
+cd "$(dirname "$0")" && python3 rb.py && python3 build.py && sed -i 's/Guia do professor/Plano de aula do professor/g' jogo/index.html && python3 /home/claude/s6/abre.py /home/claude/s6/s11/ && python3 /home/claude/s6/s11/build2.py && python3 -c "import re;s=open('/home/claude/s6/s11/jogo/index.html').read();open('/tmp/a.js','w').write(max(re.findall(r'<script>(.*?)</script>',s,re.S),key=len))" && node --check /tmp/a.js && echo BUILD_OK

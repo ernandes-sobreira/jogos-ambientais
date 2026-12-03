@@ -1,0 +1,8 @@
+/* ================= FASES ================= */
+const FASES=[
+ {nome:'Nível 1 · Mudou ou virou outra coisa?',ic:'01',obj:'Separar seis mudanças do dia a dia em dois grupos: o material continua o mesmo ou virou outra substância.',passos:[['1','Leia o que a pesquisadora diz e escolha sua hipótese.'],['2','Observe a cena em destaque.'],['3','Decida se o material continua o mesmo.']],ini:()=>f1()},
+ {nome:'Nível 2 · O teste da volta',ic:'02',obj:'Escolher o caminho que recupera o material original em quatro amostras, quando houver um.',passos:[['1','Leia o que aconteceu com a amostra.'],['2','Escolha um caminho para recuperar o material.'],['3','Veja se ele voltou.']],ini:()=>f2()},
+ {nome:'Nível 3 · O balão que enche sozinho',ic:'03',obj:'Misturar vinagre e bicarbonato em doses diferentes, medir o balão e explicar o que o encheu.',passos:[['1','Escolha as colheres de bicarbonato.'],['2','Misture e meça o balão.'],['3','Depois de três testes, explique o que encheu o balão.']],ini:()=>f3()},
+ {nome:'Nível 4 · As aparências enganam',ic:'04',obj:'Comparar duas cenas com a mesma pista e apontar aquela em que surgiu uma substância nova.',passos:[['1','Leia a pista que as duas cenas têm em comum.'],['2','Compare as duas cenas.'],['3','Toque naquela em que surgiu uma substância nova.']],ini:()=>f4()},
+ {nome:'Nível 5 · O laboratório misterioso',ic:'05',obj:'Fazer quatro misturas, tentar separar os materiais e concluir se houve transformação química.',passos:[['1','Misture e observe.'],['2','Tente separar os materiais.'],['3','Conclua: mudança física ou transformação química.']],ini:()=>f5()}
+];

@@ -1,0 +1,15 @@
+/* ---------- sistema nervoso: desenhos ---------- */
+function cerebroL(c,x,y,s,t,op){op=op||{};c.save();const H=op.hi||'';
+ c.fillStyle=H==='tronco'?'#fde68a':'#fcd9b6';c.strokeStyle='#b45309';c.lineWidth=3;c.beginPath();c.roundRect(x+12*s,y+70*s,34*s,130*s,16*s);c.fill();c.stroke();
+ c.fillStyle=H==='cerebelo'?'#fde68a':'#f9a8d4';c.strokeStyle='#be185d';c.beginPath();c.ellipse(x+88*s,y+100*s,60*s,38*s,0,0,7);c.fill();c.stroke();c.strokeStyle='rgba(190,24,93,.45)';c.lineWidth=2;for(let k=-2;k<=2;k++){c.beginPath();c.ellipse(x+88*s,y+100*s+k*9*s,52*s-Math.abs(k)*8*s,4*s,0,0,7);c.stroke();}
+ c.fillStyle=H==='cerebro'?'#fde68a':'#fbcfe8';c.strokeStyle='#be185d';c.lineWidth=3;c.beginPath();c.ellipse(x,y,150*s,104*s,0,0,7);c.fill();c.stroke();c.strokeStyle='rgba(190,24,93,.45)';c.lineWidth=2.5;for(let k=0;k<9;k++){c.beginPath();const a=-2.6+k*.55;c.moveTo(x+Math.cos(a)*40*s,y+Math.sin(a)*30*s);c.quadraticCurveTo(x+Math.cos(a+.2)*90*s,y+Math.sin(a+.3)*70*s,x+Math.cos(a)*138*s,y+Math.sin(a)*94*s);c.stroke();}
+ if(op.lab){c.font='800 13px system-ui';c.textAlign='center';[['cérebro',x-30*s,y-10*s],['cerebelo',x+92*s,y+150*s],['tronco encefálico',x-60*s,y+180*s]].forEach(l=>{const w=c.measureText(l[0]).width;c.fillStyle='rgba(255,255,255,.92)';c.beginPath();c.roundRect(l[1]-w/2-8,l[2]-15,w+16,22,8);c.fill();c.fillStyle=INK;c.fillText(l[0],l[1],l[2]);});c.strokeStyle='#64748b';c.lineWidth=1.5;c.beginPath();c.moveTo(x-10*s,y+176*s);c.lineTo(x+14*s,y+160*s);c.stroke();}
+ c.restore();}
+function sisNerv(c,x,y,s,t,op){op=op||{};const L=op.les,sel=op.sel||{},cor=k=>sel[k]?'#dc2626':'#eab308';corpo(c,x,y,s,{},t);c.save();
+ const zona=(k,path)=>{if(sel[k]){c.fillStyle='rgba(220,38,38,.18)';c.beginPath();path();c.fill();}};
+ zona('bracos',()=>{c.roundRect(x-74*s,y-104*s,24*s,150*s,12*s);c.roundRect(x+50*s,y-104*s,24*s,150*s,12*s);});zona('pernas',()=>{c.roundRect(x-36*s,y+62*s,28*s,130*s,14*s);c.roundRect(x+8*s,y+62*s,28*s,130*s,14*s);});zona('tronco',()=>c.roundRect(x-52*s,y-112*s,104*s,180*s,30*s));zona('cabeca',()=>c.arc(x,y-150*s,30*s,0,7));
+ c.fillStyle='#f9a8d4';c.strokeStyle='#be185d';c.lineWidth=2;c.beginPath();c.ellipse(x,y-156*s,22*s,16*s,0,0,7);c.fill();c.stroke();
+ c.strokeStyle='#eab308';c.lineWidth=7*s;c.lineCap='round';c.beginPath();c.moveTo(x,y-140*s);c.lineTo(x,y+40*s);c.stroke();
+ c.lineWidth=2.5*s;[[-1],[1]].forEach(([d])=>{c.strokeStyle=L==='braco'&&d<0?'#94a3b8':'#eab308';c.beginPath();c.moveTo(x,y-96*s);c.lineTo(x+d*62*s,y-80*s);c.lineTo(x+d*62*s,y+44*s);c.stroke();c.strokeStyle='#eab308';c.beginPath();c.moveTo(x,y+36*s);c.lineTo(x+d*22*s,y+70*s);c.lineTo(x+d*22*s,y+188*s);c.stroke();[[-60],[-20],[10]].forEach(([h])=>{c.beginPath();c.moveTo(x,y+h*s);c.lineTo(x+d*44*s,y+(h+16)*s);c.stroke();});});
+ if(L){const ly={pescoco:-128,costas:-10,braco:-82}[L],lx=L==='braco'?x-62*s:x;c.strokeStyle='#dc2626';c.lineWidth=4;c.beginPath();c.moveTo(lx-12,y+ly*s-8);c.lineTo(lx+12,y+ly*s+8);c.moveTo(lx+12,y+ly*s-8);c.lineTo(lx-12,y+ly*s+8);c.stroke();}
+ c.restore();}

@@ -1,0 +1,8 @@
+/* ================= FASES ================= */
+const FASES=[
+ {nome:'Nível 1 · Conte as fases',ic:'01',obj:'Misturar cinco pares de materiais, contar quantas fases aparecem e descobrir o que é mistura homogênea e heterogênea.',passos:[['1','Leia o que a pesquisadora diz e escolha sua hipótese.'],['2','Misture, mexa e toque em cada fase que você vê.'],['3','Registre a contagem.']],ini:()=>f1()},
+ {nome:'Nível 2 · O que o microscópio revela',ic:'02',obj:'Olhar cinco materiais a olho nu e ao microscópio e decidir se cada um é homogêneo ou heterogêneo.',passos:[['1','Arraste o zoom até o máximo.'],['2','Compare o que via antes e o que vê agora.'],['3','Toque em homogênea ou heterogênea.']],ini:()=>f2()},
+ {nome:'Nível 3 · Monte o sistema',ic:'03',obj:'Escolher os materiais para montar sistemas com o número de componentes e de fases pedido.',passos:[['1','Leia a meta: componentes e fases.'],['2','Toque nos materiais para pôr ou tirar da água.'],['3','Confira a meta.']],ini:()=>f3()},
+ {nome:'Nível 4 · Até onde dissolve?',ic:'04',obj:'Descobrir quanto sal e quanto açúcar a água consegue dissolver e prever o resultado com o dobro de água.',passos:[['1','Adicione aos poucos e observe o fundo.'],['2','Registre o máximo que dissolveu.'],['3','Use a proporção para prever.']],ini:()=>f4()},
+ {nome:'Nível 5 · O caso das quatro amostras',ic:'05',obj:'Investigar quatro amostras desconhecidas com testes de laboratório e classificar cada uma.',passos:[['1','Escolha os testes para cada amostra.'],['2','Leia os resultados no caderno.'],['3','Classifique: solução, coloide ou suspensão.']],ini:()=>f5()}
+];

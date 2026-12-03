@@ -1,0 +1,22 @@
+import sys;sys.path.insert(0,'/home/claude/tools');from rob import run
+def play(h):
+    h.aula();h.hip(1);h.cl('[data-e="2"]')
+    for j in range(5):h.cl(f'[data-e="{j}"]')
+    h.sh('1');h.fim(1);h.nx()
+    h.aula();h.hip(1);h.cl('[data-r="1"]')
+    for r in [0,1,0,1,0,1]:h.cl(f'[data-r="{r}"]')
+    h.sh('2');h.fim(2);h.nx()
+    h.aula();h.hip(1);h.cl('[data-r="0"]')
+    for r in [0,2,1,0,2,1]:h.cl(f'[data-r="{r}"]')
+    h.sh('3');h.fim(3);h.nx()
+    h.aula();h.hip(1)
+    cell=lambda i,j:h.tap(40+i*50+25,140+j*50+25)
+    cell(0,0);cell(2,1);cell(3,1);h.cl('[data-k="1"]');h.cl('[data-k="0"]')
+    cell(6,3);h.sh('4');h.cl('[data-k="2"]');cell(1,3);cell(1,4);h.cl('[data-k="1"]')
+    h.fim(4);h.nx()
+    h.aula();h.hip(1)
+    for i,j in enumerate([1,0,0,1]):
+        if i==2:h.sh('5')
+        h.tap(240,270+j*78)
+    h.fim(5)
+run('31',play)
