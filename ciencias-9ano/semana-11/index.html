@@ -451,9 +451,412 @@ function BK(tag,bank){return function(){var B=pick(bank),o=[{t:B.ok,ok:1}].conca
 function BO(tag,bank){return function(){var B=pick(bank),idx=B.it.map(function(_,i){return i});return {tipo:'ord',tag:tag,enun:B.q,vals:shuf(idx),rot:B.it,resp:idx,dicas:B.d,passos:B.p,porque:'',diag:function(){return {cod:B.cod,msg:B.msg}}}}}
 function BN(tag,bank){return function(){var B=pick(bank);var r={tipo:'num',tag:tag,enun:B.q,resp:B.r,dicas:B.d,passos:B.p,porque:'',diag:function(v){for(var i=0;i<(B.e||[]).length;i++){if(near(v,B.e[i][0]))return {cod:B.e[i][1],msg:B.e[i][2]}}return {cod:B.cod,msg:B.msg}}};if(B.tx){r.vis=txt(B.tx,B.ti);r.visSempre=1}if(B.u)r.unid=B.u;return r}}
 function PK(tag,o){return function(){var k=pick(o.ok),w=shuf(o.w.slice()).slice(0,3);return BK(tag,[{tx:o.tx,ti:o.ti,q:o.q,ok:k,w:w.map(function(x){return typeof x==='string'?[x,o.cod,o.msg]:[x[0],o.cod,x[1]]}),d:o.d,p:[o.p[0],o.p[1],o.p[2]+' '+k]}])()}}
-function CL(tag,o){return function(){var it=pick(o.it),cl=o.cl.slice();var w=[];for(var i=0;i<cl.length;i++)if(i!==it[1])w.push([cl[i],o.cod,it[2]]);var q=o.q.replace('{f}','<br><i>'+it[0]+'</i>');return BK(tag,[{tx:o.tx?it[0]:0,q:o.tx?o.q:q,ok:cl[it[1]],w:w,d:o.d,p:[o.p[0],o.p[1],'Resposta: '+cl[it[1]]+'. '+it[2]]}])()}}
+function CL(tag,o){var F=function(){var it=pick(o.it),cl=o.cl.slice();var w=[];for(var i=0;i<cl.length;i++)if(i!==it[1])w.push([cl[i],o.cod,it[2]]);var q=o.q.replace('{f}','<br><i>'+it[0]+'</i>');return BK(tag,[{tx:o.tx?it[0]:0,q:o.tx?o.q:q,ok:cl[it[1]],w:w,d:o.d,p:[o.p[0],o.p[1],'Resposta: '+cl[it[1]]+'. '+it[2]]}])()};F.src={tag:tag,I:o.it,L:o.cl,d:o.d};return F}
+/* CENAS animadas reutilizaveis. Cada funcao devolve HTML (SVG + botoes).
+   Os botoes chamam CENA.x(id) pelo atributo onclick, entao funcionam mesmo
+   quando o HTML e inserido com innerHTML. */
+var CENA=(function(){
+var ST={},CSS_OK=false;
+function css(){return '<style>'+
+'.cena{box-sizing:border-box;min-width:0;background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:14px;margin:12px 0;max-width:620px}'+
+'.cena svg{width:100%;height:auto;display:block}'+
+'.cena .cb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}'+
+'.cena button{font:inherit;font-weight:700;border:2px solid #0f766e;background:#0f766e;color:#fff;border-radius:10px;padding:8px 14px;cursor:pointer}'+
+'.cena button.s{background:#fff;color:#0f766e}'+
+'.cena .leg{font-size:.95rem;color:#334155;margin-top:8px;min-height:1.4em}'+
+'.cena input[type=range]{width:200px;accent-color:#0f766e}'+
+'@keyframes cz-trem{0%{transform:translate(0,0)}25%{transform:translate(2px,-2px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}100%{transform:translate(0,0)}}'+
+'@keyframes cz-fluxo{to{stroke-dashoffset:-40}}'+
+'@keyframes cz-asa{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.25)}}'+
+'@keyframes cz-pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}'+
+'@keyframes cz-onda{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}'+
+'.cz-p{transform-box:fill-box;transform-origin:center}'+
+'.cz-pop{animation:cz-pop .5s ease-out both;transform-box:fill-box;transform-origin:center}'+
+'</style>'}
+function el(id){return document.getElementById(id)}
+function lerp(a,b,t){return a+(b-a)*t}
 
-function BIN(tag,I,L,Q,d){return function(){var c=Math.random()<.5?0:1;var ok=I.filter(function(x){return x[1]===c}).map(function(x){return x[0]}),w=I.filter(function(x){return x[1]!==c}).map(function(x){return [x[0],'Você marcou um item do grupo "'+L[1-c]+'". A pergunta pede o grupo "'+L[c]+'".']});return PK(tag,{q:Q[c],ok:ok,w:w,cod:tag,msg:'',d:d,p:['Leia cada opção.','Compare com a pergunta.','Resposta:']})()}}
+/* 1. CALOR: dois copos, o calor passa do quente para o frio */
+function calor(id,o){o=o||{};var q=o.quente||80,f=o.frio||20;ST[id]={q:q,f:f,q0:q,f0:f,run:0};
+ var h=css()+'<div class="cena" id="'+id+'"><svg viewBox="0 0 520 260" role="img" aria-label="Dois copos de agua, um quente e um frio">'+
+ copo(id,'q',70,'#fecaca','#dc2626')+copo(id,'f',300,'#bfdbfe','#2563eb')+
+ '<g id="'+id+'_seta" opacity="0"><path d="M215 150 H295" stroke="#ea580c" stroke-width="8" stroke-dasharray="14 6" style="animation:cz-fluxo .8s linear infinite"/><path d="M290 138 L310 150 L290 162 Z" fill="#ea580c"/><text x="255" y="132" text-anchor="middle" font-size="15" font-weight="700" fill="#c2410c">calor</text></g>'+
+ '<text id="'+id+'_tq" x="135" y="248" text-anchor="middle" font-size="18" font-weight="700" fill="#dc2626">'+q+' graus</text>'+
+ '<text id="'+id+'_tf" x="365" y="248" text-anchor="middle" font-size="18" font-weight="700" fill="#2563eb">'+f+' graus</text>'+
+ '</svg><div class="cb"><button onclick="CENA.calorGo(\''+id+'\')">Encostar os copos</button><button class="s" onclick="CENA.calorReset(\''+id+'\')">Recomeçar</button></div>'+
+ '<div class="leg" id="'+id+'_leg">As bolinhas são as partículas da água. No copo quente elas se agitam mais.</div></div>';
+ return h}
+function copo(id,k,x,cor,borda){var s='<g><rect x="'+x+'" y="60" width="130" height="160" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="3"/>'+
+ '<rect id="'+id+'_a'+k+'" x="'+(x+4)+'" y="90" width="122" height="126" rx="6" fill="'+cor+'"/>';
+ for(var i=0;i<9;i++){var cx=x+22+(i%3)*42,cy=115+Math.floor(i/3)*36;
+  s+='<circle class="cz-p" data-g="'+id+k+'" cx="'+cx+'" cy="'+cy+'" r="8" fill="'+borda+'" style="animation:cz-trem '+(k==='q'?'.18s':'.9s')+' linear infinite"/>'}
+ return s+'</g>'}
+function vel(t){return (1.1-0.9*(t-10)/80).toFixed(2)+'s'}
+function calorGo(id){var s=ST[id];if(!s||s.run)return;s.run=1;el(id+'_seta').setAttribute('opacity','1');
+ el(id+'_leg').textContent='O calor é a energia que passa do copo quente para o frio. As temperaturas vão se aproximando.';
+ var m=(s.q0+s.f0)/2,t=0;var iv=setInterval(function(){if(!el(id)){clearInterval(iv);return}t+=0.02;var k=Math.min(1,t);
+  s.q=Math.round(lerp(s.q0,m,k));s.f=Math.round(lerp(s.f0,m,k));
+  el(id+'_tq').textContent=s.q+' graus';el(id+'_tf').textContent=s.f+' graus';
+  [].forEach.call(document.querySelectorAll('[data-g='+id+'q]'),function(c){c.style.animationDuration=vel(s.q)});
+  [].forEach.call(document.querySelectorAll('[data-g='+id+'f]'),function(c){c.style.animationDuration=vel(s.f)});
+  if(k>=1){clearInterval(iv);el(id+'_seta').setAttribute('opacity','0');
+   el(id+'_leg').textContent='Equilíbrio térmico: os dois copos chegaram a '+s.q+' graus. Sem diferença de temperatura, o calor para de passar.'}},60)}
+function calorReset(id){var s=ST[id];s.run=0;s.q=s.q0;s.f=s.f0;el(id+'_tq').textContent=s.q+' graus';el(id+'_tf').textContent=s.f+' graus';el(id+'_seta').setAttribute('opacity','0');
+ [].forEach.call(document.querySelectorAll('[data-g='+id+'q]'),function(c){c.style.animationDuration='.18s'});
+ [].forEach.call(document.querySelectorAll('[data-g='+id+'f]'),function(c){c.style.animationDuration='.9s'});
+ el(id+'_leg').textContent='As bolinhas são as partículas da água. No copo quente elas se agitam mais.'}
+
+/* 2. RECIPIENTE: o balde enche ou esvazia conforme entrada e saida */
+function balde(id,o){o=o||{};ST[id]={nivel:o.nivel||40,ent:o.ent||3,sai:o.sai||2,iv:null,
+ rotE:o.rotEntrada||'Entrada',rotS:o.rotSaida||'Saída',rotN:o.rotNivel||'Nível'};var s=ST[id];
+ return css()+'<div class="cena" id="'+id+'"><svg viewBox="0 0 520 280" role="img" aria-label="Balde que enche e esvazia">'+
+ '<rect x="150" y="10" width="40" height="18" rx="4" fill="#64748b"/><rect x="186" y="14" width="40" height="10" fill="#64748b"/>'+
+ '<rect id="'+id+'_jato" x="208" y="24" width="10" height="150" fill="#60a5fa" opacity=".85"/>'+
+ '<path d="M150 70 L370 70 L345 250 L175 250 Z" fill="#f8fafc" stroke="#475569" stroke-width="4"/>'+
+ '<clipPath id="'+id+'_cl"><path d="M152 72 L368 72 L343 248 L177 248 Z"/></clipPath>'+
+ '<g clip-path="url(#'+id+'_cl)"><rect id="'+id+'_agua" x="140" y="160" width="240" height="100" fill="#3b82f6" opacity=".75" style="animation:cz-onda 1.6s ease-in-out infinite"/></g>'+
+ '<rect x="343" y="232" width="60" height="10" fill="#64748b"/><rect id="'+id+'_saida" x="396" y="242" width="8" height="30" fill="#60a5fa"/>'+
+ '<text id="'+id+'_txt" x="260" y="140" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">'+s.nivel+'%</text>'+
+ '</svg><div class="cb"><label>'+s.rotE+' <input type="range" min="0" max="10" value="'+s.ent+'" oninput="CENA.baldeSet(\''+id+'\',\'ent\',this.value)"></label>'+
+ '<label>'+s.rotS+' <input type="range" min="0" max="10" value="'+s.sai+'" oninput="CENA.baldeSet(\''+id+'\',\'sai\',this.value)"></label>'+
+ '<button onclick="CENA.baldeGo(\''+id+'\')">Ligar</button></div><div class="leg" id="'+id+'_leg">'+s.rotN+': '+s.nivel+'%. Ajuste a entrada e a saída e ligue.</div></div>'}
+function baldeDraw(id){var s=ST[id],y=248-1.76*s.nivel;el(id+'_agua').setAttribute('y',y);el(id+'_txt').textContent=Math.round(s.nivel)+'%';
+ el(id+'_jato').setAttribute('width',s.ent*1.6);el(id+'_saida').setAttribute('width',s.sai*1.4)}
+function baldeSet(id,k,v){ST[id][k]=+v;if(el(id))baldeDraw(id)}
+function baldeGo(id){var s=ST[id];if(s.iv)return;baldeDraw(id);var n=0;s.iv=setInterval(function(){if(!el(id)){clearInterval(s.iv);s.iv=null;return}
+ s.nivel=Math.max(0,Math.min(100,s.nivel+(s.ent-s.sai)*0.25));baldeDraw(id);n++;
+ var d=s.ent-s.sai,msg=d>0?'Entra mais do que sai: o nível sobe.':d<0?'Sai mais do que entra: o nível desce.':'Entrada igual à saída: o nível fica parado.';
+ if(s.nivel>=100)msg='Transbordou! Entrou muito mais do que saiu.';if(s.nivel<=0)msg='Esvaziou! Saiu mais do que entrou.';
+ el(id+'_leg').textContent=s.rotN+': '+Math.round(s.nivel)+'%. '+msg;
+ if(n>160||s.nivel>=100||s.nivel<=0){clearInterval(s.iv);s.iv=null}},80)}
+
+/* 3. CICLO DE VIDA: ovo, lagarta, casulo, borboleta */
+var FASES=[
+ {n:'Ovo',t:'A borboleta põe o ovo numa folha.',g:'<ellipse cx="0" cy="0" rx="18" ry="24" fill="#fde68a" stroke="#b45309" stroke-width="3"/>'},
+ {n:'Lagarta',t:'Do ovo nasce a lagarta, que come muitas folhas e cresce.',g:'<g>'+[0,1,2,3,4,5].map(function(i){return '<circle cx="'+(i*22-55)+'" cy="'+(i%2?-4:4)+'" r="14" fill="'+(i===5?'#15803d':'#22c55e')+'" style="animation:cz-onda .6s '+(i*0.1)+'s ease-in-out infinite"/>'}).join('')+'<circle cx="57" cy="-2" r="3" fill="#0f172a"/></g>'},
+ {n:'Casulo',t:'A lagarta forma o casulo (crisálida). Por fora parece parada, por dentro o corpo se transforma.',g:'<line x1="0" y1="-70" x2="0" y2="-42" stroke="#78350f" stroke-width="4"/><ellipse cx="0" cy="0" rx="22" ry="44" fill="#a3e635" stroke="#4d7c0f" stroke-width="3" style="animation:cz-trem 2s linear infinite" class="cz-p"/>'},
+ {n:'Borboleta',t:'Sai a borboleta adulta, que voa e põe novos ovos. O ciclo recomeça.',g:'<g class="cz-p" style="animation:cz-asa .5s ease-in-out infinite"><path d="M0 0 C-60 -70 -90 -10 -8 6 Z" fill="#f97316" stroke="#7c2d12" stroke-width="3"/><path d="M0 0 C60 -70 90 -10 8 6 Z" fill="#f97316" stroke="#7c2d12" stroke-width="3"/><path d="M0 4 C-50 50 -30 60 -4 14 Z" fill="#fb923c" stroke="#7c2d12" stroke-width="3"/><path d="M0 4 C50 50 30 60 4 14 Z" fill="#fb923c" stroke="#7c2d12" stroke-width="3"/></g><rect x="-4" y="-22" width="8" height="50" rx="4" fill="#1e293b"/>'}];
+function ciclo(id){ST[id]={k:0};return css()+'<div class="cena" id="'+id+'"><svg viewBox="0 0 520 250" role="img" aria-label="Ciclo de vida da borboleta">'+
+ '<rect x="0" y="0" width="520" height="250" rx="12" fill="#f0fdf4"/><path d="M20 230 Q260 190 500 230" stroke="#86efac" stroke-width="10" fill="none"/>'+
+ FASES.map(function(f,i){return '<g opacity=".35" id="'+id+'_m'+i+'"><circle cx="'+(80+i*120)+'" cy="215" r="12" fill="#16a34a"/><text x="'+(80+i*120)+'" y="245" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">'+f.n+'</text></g>'}).join('')+
+ '<g id="'+id+'_fig" transform="translate(260 100)"></g></svg><div class="cb"><button onclick="CENA.cicloGo(\''+id+'\',1)">Próxima fase</button><button class="s" onclick="CENA.cicloGo(\''+id+'\',-1)">Voltar</button></div><div class="leg" id="'+id+'_leg"></div></div>'+
+ '<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none" onload="CENA.cicloGo(\''+id+'\',0)" onerror="CENA.cicloGo(\''+id+'\',0)">'}
+function cicloGo(id,d){var s=ST[id];if(!el(id))return;s.k=(s.k+d+FASES.length)%FASES.length;var f=FASES[s.k];
+ el(id+'_fig').innerHTML='<g class="cz-pop">'+f.g+'</g>';el(id+'_leg').innerHTML='<b>'+f.n+'.</b> '+f.t;
+ for(var i=0;i<FASES.length;i++)el(id+'_m'+i).setAttribute('opacity',i===s.k?'1':'.35')}
+
+/* 4. LINHA DO TEMPO: um marcador anda e os fatos aparecem em ordem */
+function linha(id,ev){ST[id]={k:-1,ev:ev};var n=ev.length,x0=50,x1=470;
+ var s=css()+'<div class="cena" id="'+id+'"><svg viewBox="0 0 520 230" role="img" aria-label="Linha do tempo">'+
+ '<line x1="'+x0+'" y1="120" x2="'+x1+'" y2="120" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>'+
+ '<line id="'+id+'_prog" x1="'+x0+'" y1="120" x2="'+x0+'" y2="120" stroke="#7c3aed" stroke-width="8" stroke-linecap="round" style="transition:all .7s"/>';
+ ev.forEach(function(e,i){var x=x0+(x1-x0)*i/(n-1),up=i%2===0;
+  s+='<g id="'+id+'_e'+i+'" opacity=".25" style="transition:opacity .5s"><circle cx="'+x+'" cy="120" r="11" fill="#7c3aed" stroke="#fff" stroke-width="3"/>'+
+  '<text x="'+x+'" y="'+(up?96:156)+'" text-anchor="middle" font-size="16" font-weight="800" fill="#4c1d95">'+e.ano+'</text>'+
+  wrap(e.txt,x,up?40:180,16)+'</g>'});
+ s+='<circle id="'+id+'_mk" cx="'+x0+'" cy="120" r="7" fill="#f59e0b" style="transition:all .7s"/></svg>'+
+ '<div class="cb"><button onclick="CENA.linhaGo(\''+id+'\',1)">Avançar no tempo</button><button class="s" onclick="CENA.linhaGo(\''+id+'\',-1)">Voltar</button></div><div class="leg" id="'+id+'_leg">Aperte para avançar e ver o que aconteceu em cada momento.</div></div>';
+ return s}
+function wrap(t,x,y,max){var w=t.split(' '),L=[''],s='';w.forEach(function(p){if((L[L.length-1]+' '+p).trim().length>max)L.push(p);else L[L.length-1]=(L[L.length-1]+' '+p).trim()});
+ return '<text text-anchor="middle" font-size="12" fill="#334155">'+L.map(function(l,i){return '<tspan x="'+x+'" y="'+(y+i*14)+'">'+l+'</tspan>'}).join('')+'</text>'}
+function linhaGo(id,d){var s=ST[id],n=s.ev.length;if(!el(id))return;s.k=Math.max(0,Math.min(n-1,s.k+d));var x=50+420*s.k/(n-1);
+ el(id+'_prog').setAttribute('x2',x);el(id+'_mk').setAttribute('cx',x);
+ for(var i=0;i<n;i++)el(id+'_e'+i).setAttribute('opacity',i<=s.k?'1':'.25');
+ el(id+'_leg').innerHTML='<b>'+s.ev[s.k].ano+'.</b> '+s.ev[s.k].txt+(s.ev[s.k].mais?' '+s.ev[s.k].mais:'')}
+
+/* 5. PONTO E LINHA: pontos que se aproximam ate virar linha */
+function pontos(id){ST[id]={e:60};var s=css()+'<div class="cena" id="'+id+'"><svg viewBox="0 0 520 200" role="img" aria-label="Pontos que viram linha"><rect width="520" height="200" rx="12" fill="#eff6ff"/><g id="'+id+'_g"></g></svg>'+
+ '<div class="cb"><label>Distância entre os pontos <input id="'+id+'_r" type="range" min="1" max="60" value="60" oninput="CENA.pontosSet(\''+id+'\',this.value)"></label><button onclick="CENA.pontosAnim(\''+id+'\')">Juntar sozinho</button></div>'+
+ '<div class="leg" id="'+id+'_leg"></div></div><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none" onload="CENA.pontosSet(\''+id+'\',60)" onerror="CENA.pontosSet(\''+id+'\',60)">';return s}
+function pontosSet(id,e){e=+e;ST[id].e=e;var g=el(id+'_g');if(!g)return;var h='',n=Math.floor(420/e)+1;
+ for(var i=0;i<n;i++){var x=50+i*e,y=100+Math.sin(i*e/60)*45;h+='<circle cx="'+x+'" cy="'+y+'" r="7" fill="#1d4ed8"/>'}
+ g.innerHTML=h;if(el(id+'_r'))el(id+'_r').value=e;el(id+'_leg').textContent=e>30?'Pontos separados: o olho vê marcas soltas.':e>12?'Pontos próximos: o olho já começa a ver um caminho.':'Pontos colados: agora vemos uma linha. A linha é um ponto em movimento.'}
+function pontosAnim(id){var e=ST[id].e;var iv=setInterval(function(){if(!el(id)){clearInterval(iv);return}e-=1.5;if(e<=2){e=2;clearInterval(iv)}pontosSet(id,e)},50)}
+
+return {css:css,calor:calor,calorGo:calorGo,calorReset:calorReset,balde:balde,baldeSet:baldeSet,baldeGo:baldeGo,
+ ciclo:ciclo,cicloGo:cicloGo,linha:linha,linhaGo:linhaGo,pontos:pontos,pontosSet:pontosSet,pontosAnim:pontosAnim}
+})();
+
+/* QUESTOES-CENA: o aluno responde mexendo na cena. Item tipo 'cz'. */
+var CZ={v:null,lock:0,it:null};
+function CZr(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function CZvel(t){return Math.max(.12,1.3-1.1*t/90).toFixed(2)+'s'}
+function CZcopo(i,x,t,cor,borda,show,sel){var s='<g class="czc" data-i="'+i+'" style="cursor:pointer"><rect x="'+x+'" y="40" width="120" height="150" rx="10" fill="#f8fafc" stroke="'+(sel?'#7c3aed':'#475569')+'" stroke-width="'+(sel?6:3)+'"/>'+
+ '<rect x="'+(x+4)+'" y="66" width="112" height="120" rx="6" fill="'+cor+'"/>';
+ for(var k=0;k<9;k++){var cx=x+20+(k%3)*40,cy=92+Math.floor(k/3)*34;s+='<circle class="cz-p" cx="'+cx+'" cy="'+cy+'" r="8" fill="'+borda+'" style="animation:cz-trem '+CZvel(t)+' linear infinite"/>'}
+ return s+'<text x="'+(x+60)+'" y="216" text-anchor="middle" font-size="17" font-weight="700" fill="#334155">'+(show?t+' graus':'Copo '+'ABC'[i])+'</text></g>'}
+var CZK={
+ /* qual copo esta mais quente, so pela agitacao das particulas */
+ agit:{html:function(it){var d=it.d,s='<div class="cena"><svg id="czs" viewBox="0 0 520 230">';d.t.forEach(function(t,i){s+=CZcopo(i,20+i*170,t,'#e0f2fe','#0369a1',0,0)});return s+'</svg><div class="leg">Observe as partículas e toque no copo.</div></div>'},
+  ini:function(it){CZK.agit.bind(it)},bind:function(it){[].forEach.call(document.querySelectorAll('#czs .czc'),function(g){g.onclick=function(){if(CZ.lock)return;CZ.v=+g.dataset.i;CZK.agit.draw(it,0)}})},
+  draw:function(it,show){var d=it.d,s='';d.t.forEach(function(t,i){s+=CZcopo(i,20+i*170,t,'#e0f2fe','#0369a1',show,CZ.v===i)});document.getElementById('czs').innerHTML=s;if(!show)CZK.agit.bind(it)},
+  ok:function(it,v){return v===it.resp},after:function(it){CZK.agit.draw(it,1)}},
+ /* de onde o calor sai */
+ fonte:{html:function(it){var d=it.d;return '<div class="cena"><svg id="czs" viewBox="0 0 520 230">'+CZK.fonte.g(it,-1,0)+'</svg><div class="leg">Toque no copo de onde a energia sai.</div></div>'},
+  g:function(it,sel,flow){var d=it.d,s=CZcopo(0,40,d.t[0],d.t[0]>d.t[1]?'#fecaca':'#bfdbfe',d.t[0]>d.t[1]?'#dc2626':'#2563eb',1,sel===0)+CZcopo(1,360,d.t[1],d.t[1]>d.t[0]?'#fecaca':'#bfdbfe',d.t[1]>d.t[0]?'#dc2626':'#2563eb',1,sel===1);
+   if(flow){var q=it.resp,x1=q===0?170:350,x2=q===0?350:170,dir=q===0?1:-1;s+='<path d="M'+x1+' 110 H'+(x2-dir*14)+'" stroke="#ea580c" stroke-width="8" stroke-dasharray="14 6" style="animation:cz-fluxo .8s linear infinite"/><path d="M'+(x2-dir*16)+' 98 L'+x2+' 110 L'+(x2-dir*16)+' 122 Z" fill="#ea580c"/><text x="260" y="90" text-anchor="middle" font-size="15" font-weight="700" fill="#c2410c">calor</text>'}
+   return s},
+  ini:function(it){CZK.fonte.bind(it)},bind:function(it){[].forEach.call(document.querySelectorAll('#czs .czc'),function(g){g.onclick=function(){if(CZ.lock)return;CZ.v=+g.dataset.i;document.getElementById('czs').innerHTML=CZK.fonte.g(it,CZ.v,0);CZK.fonte.bind(it)}})},
+  ok:function(it,v){return v===it.resp},after:function(it){document.getElementById('czs').innerHTML=CZK.fonte.g(it,CZ.v,1)}},
+ /* temperatura de equilibrio com termometro de arrastar */
+ equil:{html:function(it){var d=it.d;return '<div class="cena"><svg id="czs" viewBox="0 0 520 240">'+CZK.equil.g(it,d.t[0],d.t[1],50)+'</svg><div class="cb"><label>Termômetro <input id="czr" type="range" min="0" max="100" value="50"></label><b id="czv">50 graus</b></div><div class="leg" id="czl">Os dois copos têm a mesma quantidade de água. Arraste o termômetro até a temperatura em que os dois vão parar.</div></div>'},
+  g:function(it,a,b,v){var s=CZcopo(0,20,a,'#fecaca','#dc2626',1,0)+CZcopo(1,380,b,'#bfdbfe','#2563eb',1,0);
+   var h=150*v/100;s+='<rect x="244" y="30" width="32" height="170" rx="16" fill="#fff" stroke="#475569" stroke-width="3"/><circle cx="260" cy="208" r="22" fill="#ef4444" stroke="#475569" stroke-width="3"/><rect x="252" y="'+(195-h)+'" width="16" height="'+(h+5)+'" fill="#ef4444"/>';
+   for(var k=0;k<=100;k+=20)s+='<line x1="276" y1="'+(195-1.5*k)+'" x2="286" y2="'+(195-1.5*k)+'" stroke="#475569" stroke-width="2"/><text x="290" y="'+(199-1.5*k)+'" font-size="11" fill="#475569">'+k+'</text>';return s},
+  ini:function(it){var r=document.getElementById('czr');CZ.v=null;r.oninput=function(){if(CZ.lock)return;CZ.v=+r.value;CZK.equil.set(it,CZ.v)}},
+  set:function(it,v){document.getElementById('czr').value=v;document.getElementById('czv').textContent=v+' graus';document.getElementById('czs').innerHTML=CZK.equil.g(it,it.d.t[0],it.d.t[1],v)},
+  ok:function(it,v){return Math.abs(v-it.resp)<=2},
+  after:function(it){var a=it.d.t[0],b=it.d.t[1],m=it.resp,k=0,v=CZ.v==null?50:CZ.v;var iv=setInterval(function(){if(!document.getElementById('czs')||CZ.it!==it){clearInterval(iv);return}k+=.04;var f=Math.min(1,k);
+   document.getElementById('czs').innerHTML=CZK.equil.g(it,Math.round(a+(m-a)*f),Math.round(b+(m-b)*f),v);if(f>=1){clearInterval(iv);document.getElementById('czl').textContent='Os dois copos pararam em '+m+' graus: a média entre '+a+' e '+b+'. Seu termômetro marcou '+v+'.'}},70)}},
+ /* tocar nas marcas que sao pontos */
+ marca:{html:function(it){return '<div class="cena"><svg id="czs" viewBox="0 0 520 220"><rect width="520" height="220" rx="12" fill="#eff6ff"/>'+CZK.marca.g(it,0)+'</svg><div class="leg">Toque em todas as marcas que são pontos. Toque de novo para desmarcar.</div></div>'},
+  g:function(it,show){var s='',sel=CZ.v||[];it.d.forEach(function(m,i){var x=60+(i%4)*130,y=60+Math.floor(i/4)*100,on=sel.indexOf(i)>=0,c=show?(m.p?'#16a34a':'#94a3b8'):(on?'#7c3aed':'#1d4ed8');
+   s+='<g class="czm" data-i="'+i+'" style="cursor:pointer"><rect x="'+(x-50)+'" y="'+(y-40)+'" width="100" height="80" rx="10" fill="'+(on?'#ede9fe':'#fff')+'" stroke="'+(on?'#7c3aed':'#cbd5e1')+'" stroke-width="3"/>'+m.svg.replace(/COR/g,c).replace(/X/g,x).replace(/Y/g,y)+'</g>'});return s},
+  ini:function(it){CZ.v=[];CZK.marca.bind(it)},bind:function(it){[].forEach.call(document.querySelectorAll('#czs .czm'),function(g){g.onclick=function(){if(CZ.lock)return;var i=+g.dataset.i,k=CZ.v.indexOf(i);if(k>=0)CZ.v.splice(k,1);else CZ.v.push(i);CZK.marca.redraw(it,0)}})},
+  redraw:function(it,show){document.getElementById('czs').innerHTML='<rect width="520" height="220" rx="12" fill="#eff6ff"/>'+CZK.marca.g(it,show);if(!show)CZK.marca.bind(it)},
+  ok:function(it,v){return v&&v.slice().sort().join()===it.resp.slice().sort().join()},after:function(it){CZK.marca.redraw(it,1)}},
+ /* ordenar fatos tocando: cada toque leva o cartao para a linha do tempo */
+ seq:{html:function(it){return '<div class="cena"><svg id="czs" viewBox="0 0 520 300"></svg><div class="cb"><button class="s" id="czz">Recomeçar</button></div><div class="leg">Toque nos cartões na ordem em que os fatos aconteceram. Cada um vai para a linha do tempo.</div></div>'},
+  ini:function(it){CZ.v=[];CZK.seq.draw(it,0);document.getElementById('czz').onclick=function(){if(CZ.lock)return;CZ.v=[];CZK.seq.draw(it,0)}},
+  draw:function(it,show){var n=it.d.length,s='<line x1="40" y1="240" x2="480" y2="240" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>',cw=Math.min(150,440/Math.ceil(n/2)-10);
+   for(var k=0;k<n;k++){var x=40+440*k/(n-1);s+='<circle cx="'+x+'" cy="240" r="8" fill="#c4b5fd"/>'}
+   it.d.forEach(function(e,i){var p=(CZ.v||[]).indexOf(i),x,y,w=104;if(p>=0){x=Math.max(2,Math.min(518-w,40+440*p/(n-1)-w/2));y=170}else{var c=i%3,r=Math.floor(i/3);x=20+c*165;y=10+r*72;w=150}
+    var ok=show&&it.resp[p]===i,bad=show&&p>=0&&it.resp[p]!==i;
+    s+='<g class="czq" data-i="'+i+'" style="cursor:pointer;transition:all .4s"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+(p>=0?60:62)+'" rx="10" fill="'+(ok?'#dcfce7':bad?'#fee2e2':p>=0?'#ede9fe':'#fff')+'" stroke="'+(p>=0?'#7c3aed':'#94a3b8')+'" stroke-width="2.5"/>'+CENAwrap(e.txt,x+w/2,y+18,p>=0?15:20,p>=0?11:12)+(show&&e.ano?'<text x="'+(40+440*p/(n-1))+'" y="'+(272)+'" text-anchor="middle" font-size="13" font-weight="800" fill="#4c1d95">'+e.ano+'</text>':'')+'</g>'});
+   document.getElementById('czs').innerHTML=s;if(!show)[].forEach.call(document.querySelectorAll('#czs .czq'),function(g){g.onclick=function(){if(CZ.lock)return;var i=+g.dataset.i;if(CZ.v.indexOf(i)<0){CZ.v.push(i);CZK.seq.draw(it,0)}}})},
+  ok:function(it,v){return v&&v.length===it.resp.length&&v.join()===it.resp.join()},after:function(it){CZK.seq.draw(it,1)}}
+};
+function CENAwrap(t,x,y,max,fs){var w=t.split(' '),L=[''];w.forEach(function(p){if((L[L.length-1]+' '+p).trim().length>max)L.push(p);else L[L.length-1]=(L[L.length-1]+' '+p).trim()});
+ return '<text text-anchor="middle" font-size="'+fs+'" fill="#1e293b">'+L.map(function(l,i){return '<tspan x="'+x+'" y="'+(y+i*(fs+2))+'">'+l+'</tspan>'}).join('')+'</text>'}
+var CZW={html:function(it){CZ.lock=0;CZ.v=null;CZ.it=it;return CENA.css()+CZK[it.kind].html(it)},ini:function(it){CZK[it.kind].ini(it)},get:function(){var v=CZ.v;return (v===null||(Array.isArray(v)&&!v.length))?null:v},
+ ok:function(it,v){return CZK[it.kind].ok(it,v)},trava:function(it){CZ.lock=1;CZK[it.kind].after(it)},gab:function(it){return it.gab}};
+/* para o teste automatico */
+CZ.set=function(v){var it=CZ.it;CZ.v=Array.isArray(v)?v.slice():v;if(it.kind==='equil')CZK.equil.set(it,v);else if(it.kind==='marca')CZK.marca.redraw(it,0);else if(it.kind==='seq')CZK.seq.draw(it,0);else if(it.kind==='agit')CZK.agit.draw(it,0)};
+/* geradores */
+function CZI(tag,kind,o){return function(){var it={tipo:'cz',kind:kind,tag:tag,dicas:o.dicas,passos:o.passos,porque:o.porque||''};var r=o.mk(it);return it}}
+/* ---- CLASSIFICAR: tocar no cartao e depois no cesto ---- */
+var CZcss2='<style>.czw{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.cena button.czk{overflow-wrap:anywhere;font:inherit;font-size:.93rem;font-weight:500;text-align:left;border:2px solid #94a3b8!important;background:#fff!important;color:#0f172a!important;border-radius:12px;padding:8px 11px;cursor:pointer;max-width:100%;animation:cz-pop .35s ease-out both}'+
+'.cena button.czk.on{border-color:#7c3aed!important;background:#ede9fe!important;box-shadow:0 0 0 3px #ddd6fe}.cena button.czk.ok{border-color:#16a34a!important;background:#dcfce7!important}.cena button.czk.no{border-color:#dc2626!important;background:#fee2e2!important}'+
+'.czcesto .czk{font-size:.85rem!important;padding:6px 8px!important}.czb{display:grid;gap:10px}.czcesto{min-width:0;border:3px dashed #0f766e;border-radius:16px;background:#f0fdfa;padding:10px;min-height:86px;cursor:pointer;transition:background .2s}.czcesto:hover{background:#ccfbf1}'+
+'.czcesto h4{margin:0 0 6px;font-size:1rem;color:#0f766e}.czcesto .czw{margin:0}.czslot{display:flex;align-items:center;gap:8px;margin:6px 0}.czslot b{flex:0 0 30px;height:30px;border-radius:50%;background:#7c3aed;color:#fff;display:flex;align-items:center;justify-content:center}'+
+'.czslot .vz{flex:1;border:2px dashed #c4b5fd;border-radius:12px;min-height:40px}.czano{font-weight:800;color:#4c1d95;margin-left:6px}</style>';
+CZK.sort={html:function(it){return CZcss2+'<div class="cena"><div class="leg">Toque num cartão e depois no cesto certo.</div><div class="czw" id="czpool"></div><div class="czb" id="czbins" style="grid-template-columns:repeat('+Math.min(it.L.length,2)+',minmax(0,1fr))"></div></div>'},
+ ini:function(it){CZ.v=it.cards.map(function(){return -1});CZ.sel=null;CZK.sort.draw(it,0)},
+ draw:function(it,show){var P='',B='';it.cards.forEach(function(c,i){if(CZ.v[i]<0)P+='<button class="czk'+(CZ.sel===i?' on':'')+'" data-c="'+i+'">'+c[0]+'</button>'});
+  it.L.forEach(function(l,b){var inn='';it.cards.forEach(function(c,i){if(CZ.v[i]===b)inn+='<button class="czk'+(show?(c[1]===b?' ok':' no'):'')+'" data-c="'+i+'">'+c[0]+'</button>'});B+='<div class="czcesto" data-b="'+b+'"><h4>'+l+'</h4><div class="czw">'+inn+'</div></div>'});
+  document.getElementById('czpool').innerHTML=P||'<span class="mu">Todos os cartões estão nos cestos. Toque num cartão do cesto para tirá-lo.</span>';document.getElementById('czbins').innerHTML=B;if(show)return;
+  [].forEach.call(document.querySelectorAll('#czpool .czk'),function(e){e.onclick=function(ev){ev.stopPropagation();if(CZ.lock)return;CZ.sel=+e.dataset.c;CZK.sort.draw(it,0)}});
+  [].forEach.call(document.querySelectorAll('#czbins .czk'),function(e){e.onclick=function(ev){ev.stopPropagation();if(CZ.lock)return;CZ.v[+e.dataset.c]=-1;CZK.sort.draw(it,0)}});
+  [].forEach.call(document.querySelectorAll('.czcesto'),function(e){e.onclick=function(){if(CZ.lock||CZ.sel===null)return;CZ.v[CZ.sel]=+e.dataset.b;CZ.sel=null;CZK.sort.draw(it,0)}})},
+ ok:function(it,v){return v.every(function(b,i){return b===it.cards[i][1]})},after:function(it){CZK.sort.draw(it,1)}};
+/* ---- ORDENAR em casas numeradas ---- */
+CZK.seqh={html:function(it){return CZcss2+'<div class="cena"><div class="leg">Toque nos cartões na ordem certa. Cada um vai para a próxima casa.</div><div class="czw" id="czpool"></div><div id="czsl"></div><div class="cb"><button class="s" id="czz">Recomeçar</button></div></div>'},
+ ini:function(it){CZ.v=[];CZK.seqh.draw(it,0);document.getElementById('czz').onclick=function(){if(CZ.lock)return;CZ.v=[];CZK.seqh.draw(it,0)}},
+ draw:function(it,show){var P='',S='';it.d.forEach(function(e,i){if(CZ.v.indexOf(i)<0)P+='<button class="czk" data-c="'+i+'">'+e.txt+'</button>'});
+  for(var k=0;k<it.d.length;k++){var i=CZ.v[k],c=i==null?'':'<button class="czk'+(show?(it.resp[k]===i?' ok':' no'):'')+'" data-c="'+i+'">'+it.d[i].txt+(show&&it.d[i].ano?'<span class="czano">'+it.d[i].ano+'</span>':'')+'</button>';S+='<div class="czslot"><b>'+(k+1)+'</b>'+(c||'<div class="vz"></div>')+'</div>'}
+  document.getElementById('czpool').innerHTML=P;document.getElementById('czsl').innerHTML=S;if(show)return;
+  [].forEach.call(document.querySelectorAll('#czpool .czk'),function(e){e.onclick=function(){if(CZ.lock)return;CZ.v.push(+e.dataset.c);CZK.seqh.draw(it,0)}})},
+ ok:function(it,v){return v&&v.length===it.resp.length&&v.join()===it.resp.join()},after:function(it){CZK.seqh.draw(it,1)}};
+CZ.set0=CZ.set;CZ.set=function(v){var it=CZ.it;if(it.kind==='sort'){CZ.v=v.slice();CZK.sort.draw(it,0)}else if(it.kind==='seqh'){CZ.v=v.slice();CZK.seqh.draw(it,0)}else CZ.set0(v)};
+/* conversores automaticos */
+function SORTV(f,n){return function(){var s=f.src,L=s.L,by=L.map(function(_,b){return shuf(s.I.filter(function(x){return x[1]===b}))}),cards=[],k=n||6,b=0,g=0;
+ while(cards.length<k&&g<50){if(by[b].length)cards.push(by[b].shift());b=(b+1)%L.length;g++}
+ cards=shuf(cards.map(function(c){return [c[0],c[1]]}));var it={tipo:'cz',kind:'sort',tag:s.tag,L:L,cards:cards,resp:cards.map(function(c){return c[1]}),
+  enun:'Separe os cartões nos cestos: <b>'+L.join('</b>, <b>')+'</b>.',dicas:s.d,passos:['Leia cada cartão.','Pergunte a que grupo ele pertence.','Leve ao cesto certo.'],porque:'Todos os cartões estão no cesto certo.',
+  gab:cards.map(function(c){return c[0]+': '+L[c[1]]}).join('. ')};
+ it.wrong=it.resp.map(function(r,i){return i===0?(r+1)%L.length:r});it.diag=function(v){var e=v.filter(function(b,i){return b!==cards[i][1]}).length;return {cod:s.tag,msg:e+(e===1?' cartão está no cesto errado.':' cartões estão nos cestos errados.')+(v.indexOf(-1)>=0?' Ainda há cartões fora dos cestos.':'')}};return it}}
+function SEQV(g){return function(){var o=g(),n=o.rot.length,ord=shuf(o.resp.slice());var it={tipo:'cz',kind:'seqh',tag:o.tag,enun:o.enun,dicas:o.dicas,passos:o.passos,porque:'',
+ d:ord.map(function(k){return {txt:o.rot[k]}}),gab:o.rot.join(', ')};it.resp=o.resp.map(function(k){return ord.indexOf(k)});it.wrong=it.resp.slice().reverse();it.diag=function(){return o.diag()};return it}}
+
+/* ===== CENAS SOB MEDIDA DE CIENCIAS ===== */
+function CZsvg(h,inner){return '<svg id="czs" viewBox="0 0 520 '+h+'" style="width:100%;height:auto;display:block;touch-action:manipulation">'+inner+'</svg>'}
+function CZel(i){return document.getElementById(i)||{set textContent(x){},set innerHTML(x){},setAttribute:function(){},value:0}}
+function CZtap(sel,fn){[].forEach.call(document.querySelectorAll(sel),function(g){g.onclick=function(){if(CZ.lock)return;fn(g)}})}
+function CZrange(lab,min,max,step,val){return '<div class="cb"><label>'+lab+' <input id="czr" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"></label><b id="czv"></b></div>'}
+
+/* 1. SOMBRA: posicao do Sol ao longo do dia */
+CZK.sombra={g:function(it,h){var a=Math.PI*(h-6)/12,sx=260-210*Math.cos(a),sy=230-190*Math.sin(a),el=Math.max(.08,Math.sin(a));
+  var L=Math.min(230,60/Math.tan(Math.asin(el))),dir=sx<260?1:-1,s='<rect width="520" height="300" rx="12" fill="'+(el<.2?'#fde68a':'#e0f2fe')+'"/><rect y="230" width="520" height="70" fill="#bbf7d0"/>';
+  s+='<text x="20" y="290" font-size="16" fill="#166534" font-weight="700">Leste</text><text x="500" y="290" text-anchor="end" font-size="16" fill="#166534" font-weight="700">Oeste</text>';
+  s+='<path d="M50 230 A210 190 0 0 1 470 230" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 6"/>';
+  s+='<polygon points="255,230 265,230 '+(260+dir*L)+',236 '+(260+dir*L)+',224" fill="#334155" opacity=".55"/><rect x="255" y="170" width="10" height="60" fill="#78350f"/>';
+  s+='<circle cx="'+sx+'" cy="'+sy+'" r="20" fill="#facc15" stroke="#f59e0b" stroke-width="4"/>';return s},
+ html:function(it){var h=it.mode==='lado'?it.h:12;return '<div class="cena">'+CZsvg(300,CZK.sombra.g(it,h))+(it.mode==='lado'?'<div class="cb"><button class="s czl" data-l="0">Sombra para o leste</button><button class="s czl" data-l="1">Sombra para o oeste</button></div>':CZrange('Hora do dia',6,18,0.5,9))+'<div class="leg" id="czl">'+(it.mode==='lado'?'São '+it.h+' horas.':'Arraste para mudar a hora.')+'</div></div>'},
+ ini:function(it){if(it.mode==='lado'){CZtap('.czl',function(b){CZ.v=+b.dataset.l;[].forEach.call(document.querySelectorAll('.czl'),function(x){x.className='czl'+(x===b?'':' s')})})}else{var r=CZel('czr');CZ.v=null;var f=function(){CZ.v=+r.value;CZK.sombra.set(it,CZ.v)};r.oninput=f;CZel('czv').textContent='9 h'}},
+ set:function(it,v){if(it.mode==='lado'){CZ.v=v;return}CZel('czr').value=v;CZel('czv').textContent=v+' h';CZel('czs').innerHTML=CZK.sombra.g(it,v)},
+ ok:function(it,v){return it.mode==='lado'?v===it.resp:Math.abs(v-12)<=0.5},
+ after:function(it){if(it.mode==='lado'){CZel('czl').textContent='O Sol está no '+(it.h<12?'leste':'oeste')+', então a sombra aponta para o '+(it.h<12?'oeste':'leste')+'.';return}
+  var h=6,iv=setInterval(function(){if(!document.getElementById('czs')||CZ.it!==it){clearInterval(iv);return}h+=.25;CZel('czs').innerHTML=CZK.sombra.g(it,h);if(h>=18){clearInterval(iv);CZel('czl').textContent='Veja o dia inteiro: a sombra é longa de manhã e à tarde, e mais curta perto do meio-dia.'}},60)}};
+
+/* 2. ORBITA: estacoes pela inclinacao do eixo */
+CZK.orbita={P:[[400,150,'dezembro'],[260,60,'março'],[120,150,'junho'],[260,240,'setembro']],
+ terra:function(x,y,sel,show,k){var s='<g class="czo" data-i="'+k+'" style="cursor:pointer"><circle cx="'+x+'" cy="'+y+'" r="34" fill="'+(sel?'#ede9fe':'transparent')+'" stroke="'+(sel?'#7c3aed':'none')+'" stroke-width="3"/>'+
+  '<circle cx="'+x+'" cy="'+y+'" r="22" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/><path d="M'+(x-22)+' '+y+' A22 22 0 0 0 '+(x+22)+' '+y+'" fill="#22c55e" opacity=".55"/>'+
+  '<line x1="'+(x-9)+'" y1="'+(y-28)+'" x2="'+(x+9)+'" y2="'+(y+28)+'" stroke="#0f172a" stroke-width="3"/><text x="'+x+'" y="'+(y+50)+'" text-anchor="middle" font-size="15" font-weight="700" fill="#334155">'+(show?CZK.orbita.P[k][2]:'Posição '+(k+1))+'</text></g>';return s},
+ g:function(it,show){var s='<rect width="520" height="300" rx="12" fill="#0f172a"/><ellipse cx="260" cy="150" rx="140" ry="90" fill="none" stroke="#64748b" stroke-dasharray="6 6"/><circle cx="260" cy="150" r="30" fill="#facc15"/><text x="260" y="156" text-anchor="middle" font-size="14" font-weight="800">Sol</text>';
+  CZK.orbita.P.forEach(function(p,k){s+=CZK.orbita.terra(p[0],p[1],CZ.v===k,show,k)});return s.replace(/fill="#334155">/g,'fill="#e2e8f0">')},
+ html:function(it){return '<div class="cena">'+CZsvg(300,CZK.orbita.g(it,0))+'<div class="leg">O eixo da Terra é sempre inclinado para o mesmo lado. A metade de baixo de cada Terra é o hemisfério sul. Toque numa posição.</div></div>'},
+ ini:function(it){CZ.v=null;CZK.orbita.bind(it)},bind:function(it){CZtap('#czs .czo',function(g){CZ.v=+g.dataset.i;CZel('czs').innerHTML=CZK.orbita.g(it,0);CZK.orbita.bind(it)})},
+ set:function(it,v){CZ.v=v;CZel('czs').innerHTML=CZK.orbita.g(it,0)},ok:function(it,v){return v===it.resp},after:function(it){CZel('czs').innerHTML=CZK.orbita.g(it,1)}};
+
+/* 3. LUA: fases e eclipses */
+CZK.lua={pos:function(k){var a=Math.PI*k/4;return [330+110*Math.cos(a+Math.PI),150-110*Math.sin(a+Math.PI)]},
+ g:function(it,show){var s='<rect width="520" height="300" rx="12" fill="#0f172a"/><circle cx="20" cy="150" r="60" fill="#facc15"/><text x="40" y="250" font-size="15" fill="#fde68a" font-weight="700">luz do Sol</text>';
+  for(var y=40;y<=260;y+=44)s+='<line x1="90" y1="'+y+'" x2="200" y2="'+y+'" stroke="#fde68a" stroke-width="2" opacity=".5"/>';
+  s+='<circle cx="330" cy="150" r="110" fill="none" stroke="#475569" stroke-dasharray="5 6"/><circle cx="330" cy="150" r="28" fill="#38bdf8"/><path d="M330 122 A28 28 0 0 1 330 178" fill="#0c4a6e" opacity=".75"/><text x="330" y="196" text-anchor="middle" font-size="13" fill="#e2e8f0">Terra</text>';
+  for(var k=0;k<8;k++){var p=CZK.lua.pos(k),on=CZ.v===k,ok=show&&k===it.resp;s+='<g class="czm2" data-i="'+k+'" style="cursor:pointer"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="22" fill="'+(ok?'#16a34a':on?'#7c3aed':'transparent')+'" opacity=".6"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="13" fill="#e5e7eb"/><path d="M'+p[0]+' '+(p[1]-13)+' A13 13 0 0 1 '+p[0]+' '+(p[1]+13)+'" fill="#334155"/></g>'}
+  if(show&&it.mode!=='fase'){var p=CZK.lua.pos(it.resp);s+='<line x1="80" y1="150" x2="'+(it.mode==='esolar'?p[0]:500)+'" y2="150" stroke="#f97316" stroke-width="3" stroke-dasharray="8 6"/>'}
+  return s},
+ html:function(it){return '<div class="cena">'+CZsvg(300,CZK.lua.g(it,0))+'<div class="leg">Em cada posição, a metade da Lua virada para o Sol está iluminada. Toque numa posição da Lua.</div></div>'},
+ ini:function(it){CZ.v=null;CZK.lua.bind(it)},bind:function(it){CZtap('#czs .czm2',function(g){CZ.v=+g.dataset.i;CZel('czs').innerHTML=CZK.lua.g(it,0);CZK.lua.bind(it)})},
+ set:function(it,v){CZ.v=v;CZel('czs').innerHTML=CZK.lua.g(it,0)},ok:function(it,v){return v===it.resp},after:function(it){CZel('czs').innerHTML=CZK.lua.g(it,1)}};
+
+/* 4. CIRCUITO: interruptores e lampadas em paralelo */
+CZK.circ={g:function(it,s){var on=[s[0]&&s[1],s[0]&&s[2]],x='<rect width="520" height="300" rx="12" fill="#f8fafc"/>';
+  var fio=function(d,v){return '<path d="'+d+'" fill="none" stroke="'+(v?'#f59e0b':'#64748b')+'" stroke-width="5"'+(v?' stroke-dasharray="10 8" style="animation:cz-fluxo .6s linear infinite"':'')+'/>'};
+  x+=fio('M70 240 V60 H460 V240 H70',0);x+=fio('M70 240 V60 H180',s[0]);x+=fio('M180 60 H460 V240',s[0]&&(s[1]||s[2]));
+  x+='<rect x="50" y="120" width="40" height="70" rx="6" fill="#334155"/><rect x="62" y="110" width="16" height="12" fill="#334155"/><text x="70" y="160" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">+</text><text x="70" y="216" text-anchor="middle" font-size="18" font-weight="700">pilha</text>';
+  var sw=function(i,cx,cy,lab){return '<g class="czsw" data-i="'+i+'" style="cursor:pointer"><rect x="'+(cx-32)+'" y="'+(cy-30)+'" width="64" height="50" fill="transparent"/><circle cx="'+(cx-20)+'" cy="'+cy+'" r="6" fill="#0f172a"/><circle cx="'+(cx+20)+'" cy="'+cy+'" r="6" fill="#0f172a"/><line x1="'+(cx-20)+'" y1="'+cy+'" x2="'+(cx+20)+'" y2="'+(s[i]?cy:cy-24)+'" stroke="#0f172a" stroke-width="5" stroke-linecap="round" style="transition:all .3s"/><text x="'+cx+'" y="'+(cy+24)+'" text-anchor="middle" font-size="19" font-weight="800">'+lab+'</text></g>'};
+  x+='<rect x="146" y="50" width="70" height="20" fill="#f8fafc"/>'+sw(0,180,60,'geral');
+  x+=fio('M260 60 V240',s[0]&&s[1]);x+=fio('M380 60 V240',s[0]&&s[2]);
+  var lamp=function(cx,cy,o,l){return '<circle cx="'+cx+'" cy="'+cy+'" r="'+(o?36:0)+'" fill="#fde047" opacity=".45" style="transition:all .4s"/><circle cx="'+cx+'" cy="'+cy+'" r="20" fill="'+(o?'#fde047':'#e5e7eb')+'" stroke="#334155" stroke-width="3"/><text x="'+(cx+30)+'" y="'+(cy+6)+'" font-size="18" font-weight="800" fill="#334155">'+l+'</text>'};
+  x+='<rect x="250" y="100" width="20" height="40" fill="#f8fafc"/>'+sw(1,260,120,'A');x+='<rect x="370" y="100" width="20" height="40" fill="#f8fafc"/>'+sw(2,380,120,'B');
+  x+=lamp(260,190,on[0],'A');x+=lamp(380,190,on[1],'B');return x},
+ html:function(it){return '<div class="cena">'+CZsvg(300,CZK.circ.g(it,[0,0,0]))+'<div class="leg">Toque nos interruptores para abrir e fechar. A corrente só passa por um caminho fechado.</div></div>'},
+ ini:function(it){CZ.v=[0,0,0];CZK.circ.bind(it)},bind:function(it){CZtap('#czs .czsw',function(g){var i=+g.dataset.i;CZ.v[i]=CZ.v[i]?0:1;CZel('czs').innerHTML=CZK.circ.g(it,CZ.v);CZK.circ.bind(it)})},
+ set:function(it,v){CZ.v=v.slice();CZel('czs').innerHTML=CZK.circ.g(it,CZ.v)},
+ ok:function(it,v){var a=v[0]&&v[1]?1:0,b=v[0]&&v[2]?1:0;return a===it.alvo[0]&&b===it.alvo[1]},after:function(it){}};
+
+/* 5. CONSUMO: potencia x tempo enche o medidor */
+CZK.cons={g:function(it,h){var e=it.p*h/1000,max=it.max,f=Math.min(1,e/max);var s='<rect width="520" height="260" rx="12" fill="#f8fafc"/><rect x="40" y="40" width="160" height="120" rx="14" fill="#e0e7ff" stroke="#4338ca" stroke-width="3"/><text x="120" y="96" text-anchor="middle" font-size="18" font-weight="800" fill="#312e81">'+it.ap+'</text><text x="120" y="124" text-anchor="middle" font-size="16" fill="#312e81">'+it.p+' W</text>';
+  s+='<rect x="300" y="30" width="70" height="200" rx="10" fill="#fff" stroke="#334155" stroke-width="3"/><rect x="304" y="'+(226-192*f)+'" width="62" height="'+(192*f)+'" rx="7" fill="#f59e0b" style="transition:all .3s"/>';
+  s+='<text x="390" y="130" font-size="20" font-weight="800" fill="#b45309">'+(Math.round(e*100)/100).toString().replace('.',',')+' kWh</text><text x="120" y="200" text-anchor="middle" font-size="16" fill="#334155">ligado por '+h+' h</text>';
+  if(h>0)s+='<path d="M200 100 H295" stroke="#f59e0b" stroke-width="6" stroke-dasharray="12 8" style="animation:cz-fluxo .7s linear infinite"/>';return s},
+ html:function(it){return '<div class="cena">'+CZsvg(260,CZK.cons.g(it,0))+CZrange('Horas ligado',0,it.hmax,1,0)+'<div class="leg">Valores fictícios, para o exercício. Energia (kWh) = potência (kW) x horas.</div></div>'},
+ ini:function(it){var r=CZel('czr');CZ.v=null;r.oninput=function(){CZ.v=+r.value;CZK.cons.set(it,CZ.v)};CZel('czv').textContent='0 h'},
+ set:function(it,v){CZel('czr').value=v;CZel('czv').textContent=v+' h';CZel('czs').innerHTML=CZK.cons.g(it,v)},ok:function(it,v){return v===it.resp},after:function(it){}};
+
+/* 6. ALAVANCA: equilibrar a gangorra */
+CZK.alav={g:function(it,d2){var m=it.w1*it.d1-it.w2*d2,ang=Math.max(-14,Math.min(14,-m*1.2));var s='<rect width="520" height="260" rx="12" fill="#f8fafc"/><polygon points="260,200 236,240 284,240" fill="#78350f"/>';
+  s+='<g transform="rotate('+ang+' 260 196)" style="transition:transform .5s"><rect x="40" y="190" width="440" height="12" rx="6" fill="#a16207"/>';
+  for(var k=1;k<=5;k++){s+='<text x="'+(260-40*k)+'" y="222" text-anchor="middle" font-size="13" fill="#78350f">'+k+'</text><text x="'+(260+40*k)+'" y="222" text-anchor="middle" font-size="13" fill="#78350f">'+k+'</text>'}
+  var cx=function(d,l){return l?260-40*d:260+40*d};
+  s+='<rect x="'+(cx(it.d1,1)-18-it.w1*2)+'" y="'+(190-36-it.w1*4)+'" width="'+(36+it.w1*4)+'" height="'+(36+it.w1*4)+'" rx="6" fill="#2563eb"/><text x="'+cx(it.d1,1)+'" y="'+(190-12)+'" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">'+it.w1+' kg</text>';
+  if(d2>0)s+='<rect x="'+(cx(d2,0)-18-it.w2*2)+'" y="'+(190-36-it.w2*4)+'" width="'+(36+it.w2*4)+'" height="'+(36+it.w2*4)+'" rx="6" fill="#dc2626"/><text x="'+cx(d2,0)+'" y="'+(190-12)+'" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">'+it.w2+' kg</text>';
+  return s+'</g>'+(Math.abs(m)<1e-9&&d2>0?'<text x="260" y="40" text-anchor="middle" font-size="20" font-weight="800" fill="#16a34a">Equilíbrio!</text>':'')},
+ html:function(it){return '<div class="cena">'+CZsvg(260,CZK.alav.g(it,0))+CZrange('Posição do peso vermelho',1,5,1,1)+'<div class="leg">Valores fictícios. Peso x distância de um lado deve igualar o do outro lado.</div></div>'},
+ ini:function(it){var r=CZel('czr');CZ.v=null;r.oninput=function(){CZ.v=+r.value;CZK.alav.set(it,CZ.v)};CZel('czv').textContent='arraste'},
+ set:function(it,v){CZel('czr').value=v;CZel('czv').textContent=v;CZel('czs').innerHTML=CZK.alav.g(it,v)},ok:function(it,v){return v===it.resp},after:function(it){CZel('czs').innerHTML=CZK.alav.g(it,it.resp)}};
+
+/* 7. ESTADO: temperatura e particulas da agua */
+CZK.est={P:null,est:function(t){return t<0?0:t<100?1:2},g:function(it,t){var e=CZK.est.est(t),s='<rect width="520" height="260" rx="12" fill="#f8fafc"/><rect x="150" y="30" width="220" height="200" rx="12" fill="#fff" stroke="#475569" stroke-width="3"/>';
+  for(var k=0;k<20;k++){var x,y,an;if(e===0){x=185+(k%5)*38;y=110+Math.floor(k/5)*30;an='cz-trem .9s'}else if(e===1){x=170+((k*53)%180);y=150+((k*37)%70);an='cz-onda '+(0.8+(k%4)*.2)+'s'}else{x=170+((k*71)%180);y=45+((k*43)%170);an='cz-trem .15s'}
+   s+='<circle class="cz-p" cx="'+x+'" cy="'+y+'" r="9" fill="#2563eb" style="animation:'+an+' linear infinite"/>'}
+  s+='<text x="260" y="252" text-anchor="middle" font-size="18" font-weight="800" fill="#0f172a">'+t+' graus</text>';return s},
+ html:function(it){return '<div class="cena">'+CZsvg(260,CZK.est.g(it,25))+CZrange('Temperatura',-30,130,5,25)+'<div class="leg">Água pura, ao nível do mar. Arraste e observe as partículas.</div></div>'},
+ ini:function(it){var r=CZel('czr');CZ.v=null;r.oninput=function(){CZ.v=+r.value;CZK.est.set(it,CZ.v)}},
+ set:function(it,v){CZel('czr').value=v;CZel('czv').textContent=v+' graus';CZel('czs').innerHTML=CZK.est.g(it,v)},ok:function(it,v){return CZK.est.est(v)===it.st},after:function(it){}};
+
+/* 8. LUZ E COR: mistura de luzes */
+CZK.luz={N:['vermelha','verde','azul'],C:['#ff0000','#00ff00','#0000ff'],g:function(it,s){var x='<rect width="520" height="280" rx="12" fill="#111827"/>',P=[[220,130],[300,130],[260,195]];
+  x+='<g style="mix-blend-mode:normal">';for(var i=0;i<3;i++)if(s[i])x+='<circle cx="'+P[i][0]+'" cy="'+P[i][1]+'" r="80" fill="'+CZK.luz.C[i]+'" style="mix-blend-mode:screen"/>';x+='</g>';return x},
+ html:function(it){return '<div class="cena"><div style="isolation:isolate">'+CZsvg(280,CZK.luz.g(it,[0,0,0]))+'</div><div class="cb">'+CZK.luz.N.map(function(n,i){return '<button class="s czlz" data-i="'+i+'">Luz '+n+'</button>'}).join('')+'</div><div class="leg">Toque nas lanternas para acender e apagar.</div></div>'},
+ ini:function(it){CZ.v=[0,0,0];CZtap('.czlz',function(b){var i=+b.dataset.i;CZ.v[i]=CZ.v[i]?0:1;b.className='czlz'+(CZ.v[i]?'':' s');CZel('czs').innerHTML=CZK.luz.g(it,CZ.v)})},
+ set:function(it,v){CZ.v=v.slice();CZel('czs').innerHTML=CZK.luz.g(it,CZ.v)},ok:function(it,v){return v.join()===it.resp.join()},after:function(it){}};
+
+/* 9. PUNNETT: preencher o quadro */
+CZK.pun={G:['AA','Aa','aa'],cor:function(g){return g==='aa'?'#16a34a':'#facc15'},g:function(it,show){var p1=it.p1,p2=it.p2,s='<rect width="520" height="300" rx="12" fill="#f8fafc"/>';
+  s+='<text x="150" y="40" text-anchor="middle" font-size="20" font-weight="800">'+p1[0]+'</text><text x="250" y="40" text-anchor="middle" font-size="20" font-weight="800">'+p1[1]+'</text>';
+  s+='<text x="80" y="110" text-anchor="middle" font-size="20" font-weight="800">'+p2[0]+'</text><text x="80" y="210" text-anchor="middle" font-size="20" font-weight="800">'+p2[1]+'</text>';
+  for(var k=0;k<4;k++){var x=100+(k%2)*100,y=60+Math.floor(k/2)*100,v=CZ.v?CZ.v[k]:-1,gt=v>=0?CZK.pun.G[v]:'',ok=show&&v===it.resp[k];
+   s+='<g class="czpc" data-i="'+k+'" style="cursor:pointer"><rect x="'+x+'" y="'+y+'" width="96" height="96" rx="10" fill="'+(show?(ok?'#dcfce7':'#fee2e2'):'#fff')+'" stroke="#475569" stroke-width="3"/>'+(gt?'<circle cx="'+(x+48)+'" cy="'+(y+38)+'" r="20" fill="'+CZK.pun.cor(gt)+'" stroke="#334155" stroke-width="2"/><text x="'+(x+48)+'" y="'+(y+86)+'" text-anchor="middle" font-size="18" font-weight="800">'+gt+'</text>':'<text x="'+(x+48)+'" y="'+(y+55)+'" text-anchor="middle" font-size="14" fill="#94a3b8">toque</text>')+'</g>'}
+  s+='<text x="330" y="90" font-size="15" fill="#334155">A = semente amarela</text><text x="330" y="114" font-size="15" fill="#334155">(dominante)</text><text x="330" y="150" font-size="15" fill="#334155">a = semente verde</text><text x="330" y="174" font-size="15" fill="#334155">(recessivo)</text>';return s},
+ html:function(it){return '<div class="cena">'+CZsvg(300,CZK.pun.g(it,0))+'<div class="leg">Toque em cada casa para trocar entre AA, Aa e aa.</div></div>'},
+ ini:function(it){CZ.v=[-1,-1,-1,-1];CZK.pun.bind(it)},bind:function(it){CZtap('#czs .czpc',function(g){var i=+g.dataset.i;CZ.v[i]=(CZ.v[i]+1)%3;CZel('czs').innerHTML=CZK.pun.g(it,0);CZK.pun.bind(it)})},
+ set:function(it,v){CZ.v=v.slice();CZel('czs').innerHTML=CZK.pun.g(it,0)},ok:function(it,v){return v.join()===it.resp.join()},after:function(it){CZel('czs').innerHTML=CZK.pun.g(it,1)}};
+
+/* 10. MARIPOSAS: selecao natural em geracoes */
+CZK.mar={g:function(it,ger,claras){var s='<rect width="520" height="280" rx="12" fill="#e2e8f0"/><rect x="180" y="0" width="160" height="280" fill="'+it.tronco+'"/>';
+  var n=16,c=Math.round(n*claras);for(var k=0;k<n;k++){var x=195+(k%4)*36,y=30+Math.floor(k/4)*56;s+='<g transform="translate('+x+' '+y+') scale(1.5)"><path d="M0 0 C-14 -14 -18 6 -2 4 Z M0 0 C14 -14 18 6 2 4 Z" fill="'+(k<c?'#f8fafc':'#292524')+'" stroke="#57534e" stroke-width="1"/></g>'}
+  s+='<text x="20" y="40" font-size="16" font-weight="800" fill="#0f172a">Geração '+ger+'</text><text x="20" y="70" font-size="15" fill="#334155">claras: '+c+'</text><text x="20" y="94" font-size="15" fill="#334155">escuras: '+(n-c)+'</text>';return s},
+ html:function(it){return '<div class="cena">'+CZsvg(280,CZK.mar.g(it,1,.5))+'<div class="cb"><button class="s czmo" data-i="0">Vão aumentar as claras</button><button class="s czmo" data-i="1">Vão aumentar as escuras</button></div><div class="leg" id="czl">Pássaros comem as mariposas que eles enxergam melhor no tronco.</div></div>'},
+ ini:function(it){CZ.v=null;CZtap('.czmo',function(b){CZ.v=+b.dataset.i;[].forEach.call(document.querySelectorAll('.czmo'),function(x){x.className='czmo'+(x===b?'':' s')})})},
+ set:function(it,v){CZ.v=v},ok:function(it,v){return v===it.resp},
+ after:function(it){var g=1,c=.5,alvo=it.resp===0?.94:.06,iv=setInterval(function(){if(!document.getElementById('czs')||CZ.it!==it){clearInterval(iv);return}g++;c=c+(alvo-c)*.35;CZel('czs').innerHTML=CZK.mar.g(it,g,c);if(g>=8){clearInterval(iv);CZel('czl').textContent='Depois de várias gerações, sobram mais as mariposas que se camuflam no tronco. Isso é seleção natural.'}},600)}};
+
+/* 11. ESTUFA: duas Terras, qual esquenta mais */
+CZK.estufa={g:function(it,t,show){var s='<rect width="520" height="280" rx="12" fill="#0f172a"/><circle cx="260" cy="-30" r="70" fill="#facc15"/>';
+  it.gas.forEach(function(gq,k){var x=130+k*260;s+='<g class="czt" data-i="'+k+'" style="cursor:pointer"><circle cx="'+x+'" cy="170" r="'+(CZ.v===k?96:0)+'" fill="#7c3aed" opacity=".35"/><circle cx="'+x+'" cy="170" r="86" fill="#94a3b8" opacity=".25"/>';
+   for(var j=0;j<gq;j++){var a=j*2.4,r=72+(j%3)*6;s+='<circle cx="'+(x+r*Math.cos(a))+'" cy="'+(170+r*Math.sin(a))+'" r="4" fill="#f97316"/>'}
+   s+='<circle cx="'+x+'" cy="170" r="50" fill="#38bdf8"/><path d="M'+(x-30)+' 150 q20 -16 40 0 q10 20 -16 30 z" fill="#22c55e"/>';
+   for(var r2=0;r2<3;r2++){var bx=x-30+r2*30;s+='<path d="M'+bx+' 30 L'+bx+' 118" stroke="#fde047" stroke-width="3" stroke-dasharray="8 6" style="animation:cz-fluxo .9s linear infinite"/>';
+    var esc=r2>=Math.round(gq/6);s+='<path d="M'+(bx+8)+' 120 L'+(bx+8+(esc?0:20))+' '+(esc?20:70)+'" stroke="#ef4444" stroke-width="3" stroke-dasharray="6 6" style="animation:cz-fluxo 1.2s linear infinite reverse"/>'}
+   s+='<text x="'+x+'" y="272" text-anchor="middle" font-size="16" font-weight="800" fill="#e2e8f0">'+(show?(gq>it.gas[1-k]?'mais quente':'mais fria'):'Planeta '+(k+1))+'</text></g>'});return s},
+ html:function(it){return '<div class="cena">'+CZsvg(280,CZK.estufa.g(it,0,0))+'<div class="leg">Amarelo: luz do Sol chegando. Vermelho: calor que a Terra devolve. Bolinhas laranja: gases de efeito estufa. Toque no planeta.</div></div>'},
+ ini:function(it){CZ.v=null;CZK.estufa.bind(it)},bind:function(it){CZtap('#czs .czt',function(g){CZ.v=+g.dataset.i;CZel('czs').innerHTML=CZK.estufa.g(it,0,0);CZK.estufa.bind(it)})},
+ set:function(it,v){CZ.v=v;CZel('czs').innerHTML=CZK.estufa.g(it,0,0)},ok:function(it,v){return v===it.resp},after:function(it){CZel('czs').innerHTML=CZK.estufa.g(it,0,1)}};
+
+/* 12. REGIAO: tocar na parte certa de um desenho */
+var CZD={
+ terra:{h:300,fundo:'<rect width="520" height="300" rx="12" fill="#f8fafc"/>',R:[
+  ['Crosta','<path d="M60 280 A200 200 0 0 1 460 280 Z" fill="#a16207"/>'],
+  ['Manto','<path d="M74 280 A186 186 0 0 1 446 280 Z" fill="#ea580c"/>'],
+  ['Núcleo externo','<path d="M150 280 A110 110 0 0 1 370 280 Z" fill="#f59e0b"/>'],
+  ['Núcleo interno','<path d="M200 280 A60 60 0 0 1 320 280 Z" fill="#fde047"/>']]},
+ atm:{h:320,fundo:'<rect width="520" height="320" rx="12" fill="#f8fafc"/>',R:[
+  ['Termosfera','<rect x="40" y="10" width="440" height="70" fill="#312e81"/>'],
+  ['Mesosfera','<rect x="40" y="80" width="440" height="70" fill="#4f46e5"/>'],
+  ['Estratosfera','<rect x="40" y="150" width="440" height="70" fill="#818cf8"/>'],
+  ['Troposfera','<rect x="40" y="220" width="440" height="70" fill="#bae6fd"/><path d="M60 290 l30 -40 l30 40 M380 290 l40 -55 l40 55" fill="#16a34a"/>']]},
+ celula:{h:300,fundo:'<rect width="520" height="300" rx="12" fill="#f8fafc"/>',R:[
+  ['Membrana plasmática','<ellipse cx="260" cy="150" rx="210" ry="125" fill="none" stroke="#db2777" stroke-width="16"/>'],
+  ['Citoplasma','<ellipse cx="260" cy="150" rx="196" ry="111" fill="#fce7f3"/>'],
+  ['Núcleo','<circle cx="300" cy="140" r="48" fill="#a855f7"/>'],
+  ['Mitocôndria','<ellipse cx="160" cy="190" rx="34" ry="16" fill="#f97316"/>']]},
+ olho:{h:280,fundo:'<rect width="520" height="280" rx="12" fill="#f8fafc"/><circle cx="270" cy="140" r="115" fill="#fff" stroke="#94a3b8" stroke-width="4"/>',R:[
+  ['Córnea','<path d="M160 80 Q120 140 160 200" fill="none" stroke="#38bdf8" stroke-width="14"/>'],
+  ['Cristalino (lente)','<ellipse cx="190" cy="140" rx="16" ry="40" fill="#a5f3fc"/>'],
+  ['Retina','<path d="M330 40 A115 115 0 0 1 330 240" fill="none" stroke="#ef4444" stroke-width="14"/>'],
+  ['Nervo óptico','<rect x="380" y="128" width="100" height="24" rx="10" fill="#facc15"/>']]},
+ solar:{h:200,fundo:'<rect width="520" height="200" rx="12" fill="#0f172a"/><circle cx="-40" cy="100" r="80" fill="#facc15"/>',R:[
+  ['Mercúrio','<circle cx="70" cy="100" r="7" fill="#a8a29e"/>'],['Vênus','<circle cx="110" cy="100" r="11" fill="#fbbf24"/>'],['Terra','<circle cx="152" cy="100" r="12" fill="#38bdf8"/>'],['Marte','<circle cx="190" cy="100" r="9" fill="#ef4444"/>'],
+  ['Júpiter','<circle cx="255" cy="100" r="30" fill="#d97706"/>'],['Saturno','<circle cx="340" cy="100" r="25" fill="#fcd34d"/><ellipse cx="340" cy="100" rx="40" ry="8" fill="none" stroke="#fde68a" stroke-width="3"/>'],['Urano','<circle cx="415" cy="100" r="17" fill="#67e8f9"/>'],['Netuno','<circle cx="475" cy="100" r="16" fill="#3b82f6"/>']]}
+};
+CZK.regiao={g:function(it,show){var D=CZD[it.des],s=D.fundo;D.R.forEach(function(r,k){var sel=CZ.v===k,ok=show&&k===it.resp;s+='<g class="czrg" data-i="'+k+'" style="cursor:pointer'+(sel||ok?';filter:drop-shadow(0 0 6px '+(ok?'#16a34a':'#7c3aed')+')':'')+'">'+r[1]+'</g>'});
+  if(show){var r=D.R[it.resp];s+='<text x="260" y="'+(D.h-12)+'" text-anchor="middle" font-size="18" font-weight="800" fill="'+(it.des==='solar'?'#fde68a':'#0f172a')+'" stroke="'+(it.des==='solar'?'#0f172a':'#fff')+'" stroke-width="4" paint-order="stroke">'+r[0]+'</text>'}return s},
+ html:function(it){return '<div class="cena">'+CZsvg(CZD[it.des].h,CZK.regiao.g(it,0))+'<div class="leg" id="czl">Toque na parte do desenho.</div></div>'},
+ ini:function(it){CZ.v=null;CZK.regiao.bind(it)},bind:function(it){CZtap('#czs .czrg',function(g){CZ.v=+g.dataset.i;CZel('czs').innerHTML=CZK.regiao.g(it,0);CZK.regiao.bind(it);CZel('czl').textContent='Você tocou numa parte. Confira quando tiver certeza.'})},
+ set:function(it,v){CZ.v=v;CZel('czs').innerHTML=CZK.regiao.g(it,0)},ok:function(it,v){return v===it.resp},after:function(it){CZel('czs').innerHTML=CZK.regiao.g(it,1)}};
+
+CZ.set1=CZ.set;CZ.set=function(v){var it=CZ.it;if(CZK[it.kind]&&CZK[it.kind].set&&['sombra','orbita','lua','circ','cons','alav','est','luz','pun','mar','estufa','regiao'].indexOf(it.kind)>=0){CZ.v=Array.isArray(v)?v.slice():v;CZK[it.kind].set(it,v)}else CZ.set1(v)};
+
+/* ===== GERADORES (dados) ===== */
+function CZG(tag,kind,mk,d,p){return function(){var it={tipo:'cz',kind:kind,tag:tag,dicas:d,passos:p||['Observe a cena.','Pense no que estudou.','Responda mexendo na cena.'],porque:''};mk(it);
+ if(!it.diag)it.diag=function(){return {cod:tag,msg:it.msg||'Ainda não. Observe a cena de novo.'}};return it}}
+var CZGEN={
+ sombra_curta:function(tag){return CZG(tag,'sombra',function(it){it.mode='curta';it.resp=12;it.wrong=8;it.enun='Arraste o Sol até a hora em que a <b>sombra da vara fica mais curta</b>.';it.gab='Por volta do meio-dia (12 h)';it.porque='Perto do meio-dia o Sol está mais alto no céu e a sombra fica mais curta.';it.msg='A sombra ainda está comprida. O Sol precisa estar mais alto.'},['Quanto mais alto o Sol, mais curta a sombra.','O Sol fica mais alto perto do meio-dia.'])},
+ sombra_lado:function(tag){return CZG(tag,'sombra',function(it){it.mode='lado';it.h=pick([7,8,9,15,16,17]);it.resp=it.h<12?1:0;it.wrong=1-it.resp;it.enun='Olhe onde está o Sol. Para que lado a <b>sombra</b> da vara aponta?';it.gab='Para o '+(it.resp?'oeste':'leste');it.porque='A sombra fica sempre do lado oposto ao Sol.';it.msg='A sombra fica do lado oposto ao Sol.'},['A sombra fica do lado contrário ao da luz.','De manhã o Sol está no leste.'])},
+ orbita_verao:function(tag){return CZG(tag,'orbita',function(it){var q=pick([[0,'verão no hemisfério sul'],[2,'inverno no hemisfério sul']]);it.resp=q[0];it.wrong=(q[0]+1)%4;it.enun='Toque na posição em que é <b>'+q[1]+'</b>.';it.gab='Posição em '+CZK.orbita.P[q[0]][2];it.porque='No verão do sul, o hemisfério sul está inclinado para o Sol e recebe luz mais direta.';it.msg='Veja para onde o hemisfério sul está inclinado nessa posição.'},['O hemisfério que está inclinado para o Sol recebe luz mais direta.','No verão do sul, a metade de baixo da Terra aponta para o Sol.'])},
+ lua_fase:function(tag){return CZG(tag,'lua',function(it){var q=pick([[0,'Lua cheia'],[4,'Lua nova'],[2,'quarto minguante'],[6,'quarto crescente']]);it.mode='fase';it.resp=q[0];it.wrong=(q[0]+4)%8;
+  it.enun='Toque na posição em que, da Terra, vemos a <b>'+q[1]+'</b>.';it.gab='A posição '+(q[0]===0?'do lado oposto ao Sol':q[0]===4?'entre a Terra e o Sol':'em ângulo reto com o Sol');it.porque='A fase depende de quanto da parte iluminada da Lua está virada para a Terra.';it.msg='Pense em quanto da metade iluminada está virada para a Terra nessa posição.'},['Cheia: a Terra fica entre o Sol e a Lua.','Nova: a Lua fica entre o Sol e a Terra.'])},
+ lua_ecl:function(tag){return CZG(tag,'lua',function(it){var q=pick([[4,'esolar','um eclipse solar'],[0,'elunar','um eclipse lunar']]);it.mode=q[1];it.resp=q[0];it.wrong=2;it.enun='Toque na posição da Lua em que pode acontecer <b>'+q[2]+'</b>.';it.gab=q[0]===4?'Lua entre o Sol e a Terra':'Lua atrás da Terra, na sombra dela';it.porque='Eclipses acontecem quando Sol, Terra e Lua ficam alinhados.';it.msg='Os três precisam ficar alinhados.'},['No eclipse solar a Lua tapa o Sol.','No eclipse lunar a Lua entra na sombra da Terra.'])},
+ circ:function(tag){return CZG(tag,'circ',function(it){var a=pick([[1,0],[0,1],[1,1]]);it.alvo=a;it.resp=[1,a[0],a[1]];it.wrong=[0,1,1];var t=a[0]&&a[1]?'as duas lâmpadas':a[0]?'só a lâmpada A':'só a lâmpada B';
+  it.enun='Mexa nos interruptores para acender <b>'+t+'</b>.';it.gab='Interruptor geral fechado e '+(a[0]&&a[1]?'A e B fechados':a[0]?'só A fechado':'só B fechado');it.porque='A corrente só passa quando o caminho da pilha até a lâmpada e de volta está todo fechado.';it.msg='Confira se o caminho da corrente até cada lâmpada está fechado, inclusive o interruptor geral.'},['O interruptor geral fica no caminho das duas lâmpadas.','Cada lâmpada tem o seu próprio interruptor.'])},
+ cons:function(tag){return CZG(tag,'cons',function(it){var A=pick([['Chuveiro',4000],['Ferro de passar',1000],['Ventilador',100],['Geladeira',200],['Televisão',100]]);it.ap=A[0];it.p=A[1];var h=CZr(2,8);it.resp=h;it.hmax=12;it.max=A[1]*12/1000;var e=A[1]*h/1000;
+  it.alvo=e;it.wrong=h===2?3:h-1;it.enun='<b>'+A[0]+'</b> com potência de <b>'+A[1]+' W</b> (valor fictício). Arraste até o consumo chegar a <b>'+String(e).replace('.',',')+' kWh</b>.';it.gab=h+' horas';it.porque='Energia = potência x tempo: '+(A[1]/1000).toString().replace('.',',')+' kW x '+h+' h = '+String(e).replace('.',',')+' kWh.';it.msg='Divida a energia pela potência em kW para achar as horas.'},['Passe a potência para kW: divida por 1000.','Horas = energia dividida pela potência em kW.'])},
+ alav:function(tag){return CZG(tag,'alav',function(it){var c;do{c=[CZr(2,6),CZr(1,5),CZr(2,6)]}while(c[0]*c[1]%c[2]||c[0]*c[1]/c[2]>5||c[0]*c[1]/c[2]<1||c[0]===c[2]);it.w1=c[0];it.d1=c[1];it.w2=c[2];it.resp=c[0]*c[1]/c[2];it.wrong=it.resp===5?4:it.resp+1;
+  it.enun='Do lado azul há <b>'+c[0]+' kg</b> na posição <b>'+c[1]+'</b>. Arraste o peso vermelho de <b>'+c[2]+' kg</b> até a gangorra ficar em equilíbrio.';it.gab='Posição '+it.resp;it.porque=c[0]+' x '+c[1]+' = '+c[2]+' x '+it.resp+'. Peso vezes distância igual dos dois lados.';it.msg='Compare peso x distância dos dois lados.'},['Equilíbrio: peso x distância de um lado igual ao do outro.','Calcule '+'peso azul x distância e divida pelo peso vermelho.'])},
+ est:function(tag){return CZG(tag,'est',function(it){var q=pick([[0,'sólido (gelo)',-20,50],[1,'líquido',50,-20],[2,'gasoso (vapor)',120,50]]);it.st=q[0];it.resp=q[2];it.wrong=q[3];it.enun='Arraste a temperatura até a água ficar no estado <b>'+q[1]+'</b>.';it.gab=q[0]===0?'Abaixo de 0 grau':q[0]===1?'Entre 0 e 100 graus':'Acima de 100 graus';it.porque='Ao nível do mar a água congela a 0 grau e ferve a 100 graus.';it.msg='Observe as partículas: no sólido ficam em fila, no gás voam soltas.'},['A água congela a 0 grau.','A água ferve a 100 graus, ao nível do mar.'])},
+ luz:function(tag){return CZG(tag,'luz',function(it){var q=pick([[[1,1,0],'amarela'],[[1,0,1],'magenta'],[[0,1,1],'ciano'],[[1,1,1],'branca']]);it.resp=q[0];it.wrong=[1,0,0];it.enun='Acenda as lanternas certas para formar a luz <b>'+q[1]+'</b>.';it.gab=q[0].map(function(v,i){return v?CZK.luz.N[i]:''}).filter(String).join(' + ');it.porque='Luzes coloridas se somam: vermelha, verde e azul juntas formam o branco.';it.msg='Teste combinações de duas luzes e observe a cor no meio.'},['Vermelho e verde juntos formam amarelo.','As três juntas formam o branco.'])},
+ pun:function(tag){return CZG(tag,'pun',function(it){var q=pick([['Aa','Aa'],['AA','aa'],['Aa','aa']]);it.p1=q[0];it.p2=q[1];var r=[];for(var k=0;k<4;k++){var g=it.p1[k%2]+it.p2[Math.floor(k/2)];g=g.split('').sort(function(a,b){return a<b?-1:1}).join('');r.push(g)}it.resp=r.map(function(g){return CZK.pun.G.indexOf(g)});
+  it.wrong=it.resp.map(function(x){return (x+1)%3});it.enun='Cruzamento <b>'+q[0]+' x '+q[1]+'</b>. Complete o quadro com os filhos possíveis.';it.gab=r.join(', ');it.porque='Cada filho recebe um fator de cada pai: junte a letra da coluna com a da linha.';it.msg='Em cada casa, junte a letra de cima com a letra do lado.'
+  },['Cada casa junta a letra da coluna com a letra da linha.','A maiúscula se escreve primeiro: Aa.'])},
+ mar:function(tag){return CZG(tag,'mar',function(it){var q=pick([['#292524',1],['#d6d3d1',0]]);it.tronco=q[0];it.resp=q[1];it.wrong=1-q[1];it.enun='Neste ambiente o tronco é <b>'+(q[1]?'escuro':'claro')+'</b>. Depois de muitas gerações, o que acontece?';it.gab='Aumentam as '+(q[1]?'escuras':'claras');it.porque='As mariposas camufladas são menos vistas pelos pássaros, sobrevivem e deixam mais filhotes.';it.msg='Pense em quais mariposas os pássaros veem com mais facilidade nesse tronco.'},['Os pássaros comem o que enxergam.','Quem sobrevive deixa mais filhotes.'])},
+ estufa:function(tag){return CZG(tag,'estufa',function(it){var a=pick([[6,18],[18,6]]);it.gas=a;it.resp=a[0]>a[1]?0:1;it.wrong=1-it.resp;it.enun='Os dois planetas recebem a mesma luz do Sol. Toque no que vai ficar <b>mais quente</b>.';it.gab='O planeta com mais gases de efeito estufa';it.porque='Mais gases de efeito estufa seguram mais calor perto da superfície.';it.msg='Veja onde o calor vermelho consegue escapar para o espaço.'},['Os gases seguram parte do calor que a Terra devolve.','Mais gases, menos calor escapa.'])},
+ regiao:function(tag,des,dic){return CZG(tag,'regiao',function(it){it.des=des;var R=CZD[des].R,k=CZr(0,R.length-1);it.resp=k;it.wrong=(k+1)%R.length;it.enun='Toque em: <b>'+R[k][0]+'</b>.';it.gab=R[k][0];it.porque='';it.msg='Essa é outra parte. Releia o nome.'},dic)}
+};
+
+function BIN(tag,I,L,Q,d){var F=function(){var c=Math.random()<.5?0:1;var ok=I.filter(function(x){return x[1]===c}).map(function(x){return x[0]}),w=I.filter(function(x){return x[1]!==c}).map(function(x){return [x[0],'Você marcou um item do grupo "'+L[1-c]+'". A pergunta pede o grupo "'+L[c]+'".']});return PK(tag,{q:Q[c],ok:ok,w:w,cod:tag,msg:'',d:d,p:['Leia cada opção.','Compare com a pergunta.','Resposta:']})()};F.src={tag:tag,I:I,L:L,d:d};return F}
 function MQ(tag,B,msg,d){return function(){var X=pick(B);return BK(tag,[{q:X.q,ok:X.ok,w:X.w.map(function(x){return [x,tag,msg]}),d:d,p:['Leia com atenção.','Elimine o que não combina.',X.ok+'.']}])()}}
 var EF_CL=['Sólido','Líquido','Gasoso'];
 var EF_IT=[['Partículas bem organizadas, vibrando em posições quase fixas.',0,''],['Tem forma e volume próprios.',0,''],['Partículas próximas, mas que deslizam umas sobre as outras.',1,''],['Tem volume próprio e toma a forma do recipiente.',1,''],['Partículas muito afastadas e em movimento livre.',2,''],['Ocupa todo o espaço disponível e pode ser comprimido.',2,'']];
@@ -483,6 +886,8 @@ var LC_IT=[['Luz vermelha somada à luz verde.',0,''],['Luz verde somada à luz 
 var LC_Q=[{q:'As cores primárias da luz são:',ok:'Vermelho, verde e azul',w:['Vermelho, amarelo e azul','Preto, branco e cinza','Laranja, roxo e verde']},{q:'Um prisma separa a luz branca em várias cores porque:',ok:'A luz branca é formada por uma mistura de cores',w:['O prisma pinta a luz por dentro','A luz branca não tem cor nenhuma e o vidro do prisma acrescenta as cores','O vidro produz cores próprias']},{q:'A tela do celular forma todas as cores usando:',ok:'Pequenos pontos de luz vermelha, verde e azul',w:['Tintas de todas as cores','Apenas luz branca','Luz ultravioleta']}];
 REG(8,{skill:{lc9:'Compor cores de luz a partir das primárias'},erro:{lc9:'Composição de cores trocada'},errox:{lc9:'O aluno confunde as primárias da luz com as das tintas.'},
  gen:{
+ c9w08a:function(){return CZGEN.luz('lc9')()},
+ lc_cl_v:function(){return SORTV(GEN.lc_cl)()},
  lc_cl:CL('lc9',{cl:LC_CL,it:LC_IT,tx:1,q:'Que cor de luz resulta da combinação?',cod:'lc9',d:['Vermelho + verde = amarelo. Verde + azul = ciano.','Vermelho + azul = magenta. As três = branco.'],p:['Leia as luzes.','Escolha.']}),
  lc_q:MQ('lc9',LC_Q,'Pense nas primárias da luz.',['RGB: vermelho, verde, azul.','Luz branca é mistura.'])
  }});
@@ -492,6 +897,8 @@ var TI_IT=[['Antena de TV aberta recebendo o sinal da emissora.',0,''],['Pulsos 
 var TI_Q=[{q:'O sensor de uma câmera digital:',ok:'Transforma a luz que recebe em sinais elétricos',w:['Produz a luz que ilumina a cena, como um pequeno holofote dentro da câmera','Guarda a imagem como tinta','Transforma som em imagem']},{q:'A imagem digital é formada por:',ok:'Muitos pontos pequenos chamados pixels',w:['Uma única mancha de cor','Fios de cobre','Ondas sonoras']}];
 REG(11,{skill:{ti9:'Descrever a transmissão e a recepção de imagens'},erro:{ti9:'Etapa ou meio de transmissão trocados'},errox:{ti9:'O aluno não percebe a conversão de luz em sinal elétrico.'},
  gen:{
+ ti_cl_v:function(){return SORTV(GEN.ti_cl)()},
+ ti_o_v:function(){return SEQV(GEN.ti_o)()},
  ti_o:function(){var U=pick(TI_O);return BO('ti9',[{q:U.q,it:U.it,d:['Começa na câmera.','Termina na tela.'],p:['Primeira?','Ordene.','Ordem: '+U.it.join(', ')+'.'],cod:'ti9',msg:'Siga o caminho da imagem.'}])()},
  ti_cl:CL('ti9',{cl:TI_CL,it:TI_IT,tx:1,q:'Por qual meio o sinal é transmitido?',cod:'ti9',d:['Antena: ondas de rádio.','Fibra: luz no vidro. Cabo: eletricidade no metal.'],p:['Leia a situação.','Escolha.']}),
  ti_q:MQ('ti9',TI_Q,'Pense na conversão de sinais.',['Sensor: luz em eletricidade.','Pixels.'])
@@ -506,10 +913,10 @@ var WK={disc:'Ciências',foot:'As situações, pessoas e lugares das questões f
   {t:'O receptor decodifica o sinal.'},
   {t:'A tela emite luz em pixels vermelhos, verdes e azuis e forma a imagem.'}],
   check:{q:'Fibra óptica transmite:',opts:[{t:'pulsos de luz',ok:1,fb:'Em fios de vidro.'},{t:'som',fb:'Não é som.'},{t:'água',fb:'Não é isso.'}]}}],
- etapas:{apoio:{n:8,gens:['ti_o','ti_cl','ti_q','ti_cl','lc_cl','ti_o','ti_q','ti_cl']},
-  sozinho:{n:9,gens:['ti_o','ti_cl','ti_q','ti_cl','ti_o','lc_q','ti_cl','ti_q','ti_o']},
-  problemas:{n:5,gens:['ti_q','ti_o','ti_cl','ti_o','ti_q']},
-  dominio:{n:10,gens:['ti_o','ti_o','ti_o','ti_cl','ti_cl','ti_cl','ti_q','ti_q','ti_q','lc_cl']}},
+ etapas:{apoio:{n:8,gens:['ti_o_v','ti_cl','ti_q','ti_cl_v','lc_cl','ti_o_v','ti_q','ti_cl']},
+  sozinho:{n:9,gens:['ti_o_v','ti_cl','ti_q','ti_cl_v','ti_o','lc_q','ti_cl_v','ti_q','ti_o']},
+  problemas:{n:5,gens:['ti_q','ti_o_v','ti_cl','ti_o_v','ti_q']},
+  dominio:{n:10,gens:['ti_o_v','ti_o','ti_o_v','ti_cl','ti_cl_v','ti_cl','ti_q','ti_q','ti_q','lc_cl_v']}},
  aula:{tjogo:25,tsala:25,nome:'Pixels no papel',jogo:'Os alunos jogam as etapas 1 a 3, e podem usar o laboratório interativo.',
   desc:'Um grupo codifica uma imagem simples em quadriculado com números de cores e transmite os números a outro grupo, que reconstrói a imagem.',
   mat:'Papel quadriculado, lápis de cor.',
@@ -593,6 +1000,7 @@ var W={
   get:function(){return W.reta.v},ok:function(it,v){return near(v,it.resp,it.tol)},trava:function(it){W.reta.on=false;$('#rm').disabled=$('#rp').disabled=true},
   gab:function(it){var c={};for(var k in it.cfg)c[k]=it.cfg[k];c.mark=W.reta.v;c.gab=it.resp;return 'o ponto correto está indicado pelo triângulo verde.'+retaSVG(c)}}
 };
+if(typeof CZW!=='undefined')W.cz=CZW;
 // ---------- etapas de pratica ----------
 function pratica(nome){var cfg=WK.etapas[nome],idx={apoio:2,sozinho:3,problemas:4,dominio:5}[nome],dom=nome==='dominio';
  var fila=[],i,extra=0,pos=0,ac1=0,tot=0;for(i=0;i<cfg.n;i++)fila.push(cfg.gens[i%cfg.gens.length]);if(dom)fila=shuf(fila);
