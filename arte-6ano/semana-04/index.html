@@ -452,6 +452,130 @@ function BO(tag,bank){return function(){var B=pick(bank),idx=B.it.map(function(_
 function BN(tag,bank){return function(){var B=pick(bank);var r={tipo:'num',tag:tag,enun:B.q,resp:B.r,dicas:B.d,passos:B.p,porque:'',diag:function(v){for(var i=0;i<(B.e||[]).length;i++){if(near(v,B.e[i][0]))return {cod:B.e[i][1],msg:B.e[i][2]}}return {cod:B.cod,msg:B.msg}}};if(B.tx){r.vis=txt(B.tx,B.ti);r.visSempre=1}if(B.u)r.unid=B.u;return r}}
 function PK(tag,o){return function(){var k=pick(o.ok),w=shuf(o.w.slice()).slice(0,3);return BK(tag,[{tx:o.tx,ti:o.ti,q:o.q,ok:k,w:w.map(function(x){return typeof x==='string'?[x,o.cod,o.msg]:[x[0],o.cod,x[1]]}),d:o.d,p:[o.p[0],o.p[1],o.p[2]+' '+k]}])()}}
 function CL(tag,o){return function(){var it=pick(o.it),cl=o.cl.slice();var w=[];for(var i=0;i<cl.length;i++)if(i!==it[1])w.push([cl[i],o.cod,it[2]]);var q=o.q.replace('{f}','<br><i>'+it[0]+'</i>');return BK(tag,[{tx:o.tx?it[0]:0,q:o.tx?o.q:q,ok:cl[it[1]],w:w,d:o.d,p:[o.p[0],o.p[1],'Resposta: '+cl[it[1]]+'. '+it[2]]}])()}}
+/* CENAS animadas reutilizaveis. Cada funcao devolve HTML (SVG + botoes).
+   Os botoes chamam CENA.x(id) pelo atributo onclick, entao funcionam mesmo
+   quando o HTML e inserido com innerHTML. */
+var CENA=(function(){
+var ST={},CSS_OK=false;
+function css(){if(CSS_OK)return '';CSS_OK=true;return '<style>'+
+'.cena{background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:14px;margin:12px 0;max-width:620px}'+
+'.cena svg{width:100%;height:auto;display:block}'+
+'.cena .cb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}'+
+'.cena button{font:inherit;font-weight:700;border:2px solid #0f766e;background:#0f766e;color:#fff;border-radius:10px;padding:8px 14px;cursor:pointer}'+
+'.cena button.s{background:#fff;color:#0f766e}'+
+'.cena .leg{font-size:.95rem;color:#334155;margin-top:8px;min-height:1.4em}'+
+'.cena input[type=range]{width:200px;accent-color:#0f766e}'+
+'@keyframes cz-trem{0%{transform:translate(0,0)}25%{transform:translate(2px,-2px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}100%{transform:translate(0,0)}}'+
+'@keyframes cz-fluxo{to{stroke-dashoffset:-40}}'+
+'@keyframes cz-asa{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.25)}}'+
+'@keyframes cz-pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}'+
+'@keyframes cz-onda{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}'+
+'.cz-p{transform-box:fill-box;transform-origin:center}'+
+'.cz-pop{animation:cz-pop .5s ease-out both;transform-box:fill-box;transform-origin:center}'+
+'</style>'}
+function el(id){return document.getElementById(id)}
+function lerp(a,b,t){return a+(b-a)*t}
+
+/* 1. CALOR: dois copos, o calor passa do quente para o frio */
+function calor(id,o){o=o||{};var q=o.quente||80,f=o.frio||20;ST[id]={q:q,f:f,q0:q,f0:f,run:0};
+ var h=css()+'<div class="cena" id="'+id+'"><svg viewBox="0 0 520 260" role="img" aria-label="Dois copos de agua, um quente e um frio">'+
+ copo(id,'q',70,'#fecaca','#dc2626')+copo(id,'f',300,'#bfdbfe','#2563eb')+
+ '<g id="'+id+'_seta" opacity="0"><path d="M215 150 H295" stroke="#ea580c" stroke-width="8" stroke-dasharray="14 6" style="animation:cz-fluxo .8s linear infinite"/><path d="M290 138 L310 150 L290 162 Z" fill="#ea580c"/><text x="255" y="132" text-anchor="middle" font-size="15" font-weight="700" fill="#c2410c">calor</text></g>'+
+ '<text id="'+id+'_tq" x="135" y="248" text-anchor="middle" font-size="18" font-weight="700" fill="#dc2626">'+q+' graus</text>'+
+ '<text id="'+id+'_tf" x="365" y="248" text-anchor="middle" font-size="18" font-weight="700" fill="#2563eb">'+f+' graus</text>'+
+ '</svg><div class="cb"><button onclick="CENA.calorGo(\''+id+'\')">Encostar os copos</button><button class="s" onclick="CENA.calorReset(\''+id+'\')">Recomeçar</button></div>'+
+ '<div class="leg" id="'+id+'_leg">As bolinhas são as partículas da água. No copo quente elas se agitam mais.</div></div>';
+ return h}
+function copo(id,k,x,cor,borda){var s='<g><rect x="'+x+'" y="60" width="130" height="160" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="3"/>'+
+ '<rect id="'+id+'_a'+k+'" x="'+(x+4)+'" y="90" width="122" height="126" rx="6" fill="'+cor+'"/>';
+ for(var i=0;i<9;i++){var cx=x+22+(i%3)*42,cy=115+Math.floor(i/3)*36;
+  s+='<circle class="cz-p" data-g="'+id+k+'" cx="'+cx+'" cy="'+cy+'" r="8" fill="'+borda+'" style="animation:cz-trem '+(k==='q'?'.18s':'.9s')+' linear infinite"/>'}
+ return s+'</g>'}
+function vel(t){return (1.1-0.9*(t-10)/80).toFixed(2)+'s'}
+function calorGo(id){var s=ST[id];if(!s||s.run)return;s.run=1;el(id+'_seta').setAttribute('opacity','1');
+ el(id+'_leg').textContent='O calor é a energia que passa do copo quente para o frio. As temperaturas vão se aproximando.';
+ var m=(s.q0+s.f0)/2,t=0;var iv=setInterval(function(){if(!el(id)){clearInterval(iv);return}t+=0.02;var k=Math.min(1,t);
+  s.q=Math.round(lerp(s.q0,m,k));s.f=Math.round(lerp(s.f0,m,k));
+  el(id+'_tq').textContent=s.q+' graus';el(id+'_tf').textContent=s.f+' graus';
+  [].forEach.call(document.querySelectorAll('[data-g='+id+'q]'),function(c){c.style.animationDuration=vel(s.q)});
+  [].forEach.call(document.querySelectorAll('[data-g='+id+'f]'),function(c){c.style.animationDuration=vel(s.f)});
+  if(k>=1){clearInterval(iv);el(id+'_seta').setAttribute('opacity','0');
+   el(id+'_leg').textContent='Equilíbrio térmico: os dois copos chegaram a '+s.q+' graus. Sem diferença de temperatura, o calor para de passar.'}},60)}
+function calorReset(id){var s=ST[id];s.run=0;s.q=s.q0;s.f=s.f0;el(id+'_tq').textContent=s.q+' graus';el(id+'_tf').textContent=s.f+' graus';el(id+'_seta').setAttribute('opacity','0');
+ [].forEach.call(document.querySelectorAll('[data-g='+id+'q]'),function(c){c.style.animationDuration='.18s'});
+ [].forEach.call(document.querySelectorAll('[data-g='+id+'f]'),function(c){c.style.animationDuration='.9s'});
+ el(id+'_leg').textContent='As bolinhas são as partículas da água. No copo quente elas se agitam mais.'}
+
+/* 2. RECIPIENTE: o balde enche ou esvazia conforme entrada e saida */
+function balde(id,o){o=o||{};ST[id]={nivel:o.nivel||40,ent:o.ent||3,sai:o.sai||2,iv:null,
+ rotE:o.rotEntrada||'Entrada',rotS:o.rotSaida||'Saída',rotN:o.rotNivel||'Nível'};var s=ST[id];
+ return css()+'<div class="cena" id="'+id+'"><svg viewBox="0 0 520 280" role="img" aria-label="Balde que enche e esvazia">'+
+ '<rect x="150" y="10" width="40" height="18" rx="4" fill="#64748b"/><rect x="186" y="14" width="40" height="10" fill="#64748b"/>'+
+ '<rect id="'+id+'_jato" x="208" y="24" width="10" height="150" fill="#60a5fa" opacity=".85"/>'+
+ '<path d="M150 70 L370 70 L345 250 L175 250 Z" fill="#f8fafc" stroke="#475569" stroke-width="4"/>'+
+ '<clipPath id="'+id+'_cl"><path d="M152 72 L368 72 L343 248 L177 248 Z"/></clipPath>'+
+ '<g clip-path="url(#'+id+'_cl)"><rect id="'+id+'_agua" x="140" y="160" width="240" height="100" fill="#3b82f6" opacity=".75" style="animation:cz-onda 1.6s ease-in-out infinite"/></g>'+
+ '<rect x="343" y="232" width="60" height="10" fill="#64748b"/><rect id="'+id+'_saida" x="396" y="242" width="8" height="30" fill="#60a5fa"/>'+
+ '<text id="'+id+'_txt" x="260" y="140" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">'+s.nivel+'%</text>'+
+ '</svg><div class="cb"><label>'+s.rotE+' <input type="range" min="0" max="10" value="'+s.ent+'" oninput="CENA.baldeSet(\''+id+'\',\'ent\',this.value)"></label>'+
+ '<label>'+s.rotS+' <input type="range" min="0" max="10" value="'+s.sai+'" oninput="CENA.baldeSet(\''+id+'\',\'sai\',this.value)"></label>'+
+ '<button onclick="CENA.baldeGo(\''+id+'\')">Ligar</button></div><div class="leg" id="'+id+'_leg">'+s.rotN+': '+s.nivel+'%. Ajuste a entrada e a saída e ligue.</div></div>'}
+function baldeDraw(id){var s=ST[id],y=248-1.76*s.nivel;el(id+'_agua').setAttribute('y',y);el(id+'_txt').textContent=Math.round(s.nivel)+'%';
+ el(id+'_jato').setAttribute('width',s.ent*1.6);el(id+'_saida').setAttribute('width',s.sai*1.4)}
+function baldeSet(id,k,v){ST[id][k]=+v;if(el(id))baldeDraw(id)}
+function baldeGo(id){var s=ST[id];if(s.iv)return;baldeDraw(id);var n=0;s.iv=setInterval(function(){if(!el(id)){clearInterval(s.iv);s.iv=null;return}
+ s.nivel=Math.max(0,Math.min(100,s.nivel+(s.ent-s.sai)*0.25));baldeDraw(id);n++;
+ var d=s.ent-s.sai,msg=d>0?'Entra mais do que sai: o nível sobe.':d<0?'Sai mais do que entra: o nível desce.':'Entrada igual à saída: o nível fica parado.';
+ if(s.nivel>=100)msg='Transbordou! Entrou muito mais do que saiu.';if(s.nivel<=0)msg='Esvaziou! Saiu mais do que entrou.';
+ el(id+'_leg').textContent=s.rotN+': '+Math.round(s.nivel)+'%. '+msg;
+ if(n>160||s.nivel>=100||s.nivel<=0){clearInterval(s.iv);s.iv=null}},80)}
+
+/* 3. CICLO DE VIDA: ovo, lagarta, casulo, borboleta */
+var FASES=[
+ {n:'Ovo',t:'A borboleta põe o ovo numa folha.',g:'<ellipse cx="0" cy="0" rx="18" ry="24" fill="#fde68a" stroke="#b45309" stroke-width="3"/>'},
+ {n:'Lagarta',t:'Do ovo nasce a lagarta, que come muitas folhas e cresce.',g:'<g>'+[0,1,2,3,4,5].map(function(i){return '<circle cx="'+(i*22-55)+'" cy="'+(i%2?-4:4)+'" r="14" fill="'+(i===5?'#15803d':'#22c55e')+'" style="animation:cz-onda .6s '+(i*0.1)+'s ease-in-out infinite"/>'}).join('')+'<circle cx="57" cy="-2" r="3" fill="#0f172a"/></g>'},
+ {n:'Casulo',t:'A lagarta forma o casulo (crisálida). Por fora parece parada, por dentro o corpo se transforma.',g:'<line x1="0" y1="-70" x2="0" y2="-42" stroke="#78350f" stroke-width="4"/><ellipse cx="0" cy="0" rx="22" ry="44" fill="#a3e635" stroke="#4d7c0f" stroke-width="3" style="animation:cz-trem 2s linear infinite" class="cz-p"/>'},
+ {n:'Borboleta',t:'Sai a borboleta adulta, que voa e põe novos ovos. O ciclo recomeça.',g:'<g class="cz-p" style="animation:cz-asa .5s ease-in-out infinite"><path d="M0 0 C-60 -70 -90 -10 -8 6 Z" fill="#f97316" stroke="#7c2d12" stroke-width="3"/><path d="M0 0 C60 -70 90 -10 8 6 Z" fill="#f97316" stroke="#7c2d12" stroke-width="3"/><path d="M0 4 C-50 50 -30 60 -4 14 Z" fill="#fb923c" stroke="#7c2d12" stroke-width="3"/><path d="M0 4 C50 50 30 60 4 14 Z" fill="#fb923c" stroke="#7c2d12" stroke-width="3"/></g><rect x="-4" y="-22" width="8" height="50" rx="4" fill="#1e293b"/>'}];
+function ciclo(id){ST[id]={k:0};return css()+'<div class="cena" id="'+id+'"><svg viewBox="0 0 520 250" role="img" aria-label="Ciclo de vida da borboleta">'+
+ '<rect x="0" y="0" width="520" height="250" rx="12" fill="#f0fdf4"/><path d="M20 230 Q260 190 500 230" stroke="#86efac" stroke-width="10" fill="none"/>'+
+ FASES.map(function(f,i){return '<g opacity=".35" id="'+id+'_m'+i+'"><circle cx="'+(80+i*120)+'" cy="215" r="12" fill="#16a34a"/><text x="'+(80+i*120)+'" y="245" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">'+f.n+'</text></g>'}).join('')+
+ '<g id="'+id+'_fig" transform="translate(260 100)"></g></svg><div class="cb"><button onclick="CENA.cicloGo(\''+id+'\',1)">Próxima fase</button><button class="s" onclick="CENA.cicloGo(\''+id+'\',-1)">Voltar</button></div><div class="leg" id="'+id+'_leg"></div></div>'+
+ '<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none" onload="CENA.cicloGo(\''+id+'\',0)" onerror="CENA.cicloGo(\''+id+'\',0)">'}
+function cicloGo(id,d){var s=ST[id];if(!el(id))return;s.k=(s.k+d+FASES.length)%FASES.length;var f=FASES[s.k];
+ el(id+'_fig').innerHTML='<g class="cz-pop">'+f.g+'</g>';el(id+'_leg').innerHTML='<b>'+f.n+'.</b> '+f.t;
+ for(var i=0;i<FASES.length;i++)el(id+'_m'+i).setAttribute('opacity',i===s.k?'1':'.35')}
+
+/* 4. LINHA DO TEMPO: um marcador anda e os fatos aparecem em ordem */
+function linha(id,ev){ST[id]={k:-1,ev:ev};var n=ev.length,x0=50,x1=470;
+ var s=css()+'<div class="cena" id="'+id+'"><svg viewBox="0 0 520 230" role="img" aria-label="Linha do tempo">'+
+ '<line x1="'+x0+'" y1="120" x2="'+x1+'" y2="120" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>'+
+ '<line id="'+id+'_prog" x1="'+x0+'" y1="120" x2="'+x0+'" y2="120" stroke="#7c3aed" stroke-width="8" stroke-linecap="round" style="transition:all .7s"/>';
+ ev.forEach(function(e,i){var x=x0+(x1-x0)*i/(n-1),up=i%2===0;
+  s+='<g id="'+id+'_e'+i+'" opacity=".25" style="transition:opacity .5s"><circle cx="'+x+'" cy="120" r="11" fill="#7c3aed" stroke="#fff" stroke-width="3"/>'+
+  '<text x="'+x+'" y="'+(up?96:156)+'" text-anchor="middle" font-size="16" font-weight="800" fill="#4c1d95">'+e.ano+'</text>'+
+  wrap(e.txt,x,up?40:180,16)+'</g>'});
+ s+='<circle id="'+id+'_mk" cx="'+x0+'" cy="120" r="7" fill="#f59e0b" style="transition:all .7s"/></svg>'+
+ '<div class="cb"><button onclick="CENA.linhaGo(\''+id+'\',1)">Avançar no tempo</button><button class="s" onclick="CENA.linhaGo(\''+id+'\',-1)">Voltar</button></div><div class="leg" id="'+id+'_leg">Aperte para avançar e ver o que aconteceu em cada momento.</div></div>';
+ return s}
+function wrap(t,x,y,max){var w=t.split(' '),L=[''],s='';w.forEach(function(p){if((L[L.length-1]+' '+p).trim().length>max)L.push(p);else L[L.length-1]=(L[L.length-1]+' '+p).trim()});
+ return '<text text-anchor="middle" font-size="12" fill="#334155">'+L.map(function(l,i){return '<tspan x="'+x+'" y="'+(y+i*14)+'">'+l+'</tspan>'}).join('')+'</text>'}
+function linhaGo(id,d){var s=ST[id],n=s.ev.length;if(!el(id))return;s.k=Math.max(0,Math.min(n-1,s.k+d));var x=50+420*s.k/(n-1);
+ el(id+'_prog').setAttribute('x2',x);el(id+'_mk').setAttribute('cx',x);
+ for(var i=0;i<n;i++)el(id+'_e'+i).setAttribute('opacity',i<=s.k?'1':'.25');
+ el(id+'_leg').innerHTML='<b>'+s.ev[s.k].ano+'.</b> '+s.ev[s.k].txt+(s.ev[s.k].mais?' '+s.ev[s.k].mais:'')}
+
+/* 5. PONTO E LINHA: pontos que se aproximam ate virar linha */
+function pontos(id){ST[id]={e:60};var s=css()+'<div class="cena" id="'+id+'"><svg viewBox="0 0 520 200" role="img" aria-label="Pontos que viram linha"><rect width="520" height="200" rx="12" fill="#eff6ff"/><g id="'+id+'_g"></g></svg>'+
+ '<div class="cb"><label>Distância entre os pontos <input id="'+id+'_r" type="range" min="1" max="60" value="60" oninput="CENA.pontosSet(\''+id+'\',this.value)"></label><button onclick="CENA.pontosAnim(\''+id+'\')">Juntar sozinho</button></div>'+
+ '<div class="leg" id="'+id+'_leg"></div></div><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none" onload="CENA.pontosSet(\''+id+'\',60)" onerror="CENA.pontosSet(\''+id+'\',60)">';return s}
+function pontosSet(id,e){e=+e;ST[id].e=e;var g=el(id+'_g');if(!g)return;var h='',n=Math.floor(420/e)+1;
+ for(var i=0;i<n;i++){var x=50+i*e,y=100+Math.sin(i*e/60)*45;h+='<circle cx="'+x+'" cy="'+y+'" r="7" fill="#1d4ed8"/>'}
+ g.innerHTML=h;if(el(id+'_r'))el(id+'_r').value=e;el(id+'_leg').textContent=e>30?'Pontos separados: o olho vê marcas soltas.':e>12?'Pontos próximos: o olho já começa a ver um caminho.':'Pontos colados: agora vemos uma linha. A linha é um ponto em movimento.'}
+function pontosAnim(id){var e=ST[id].e;var iv=setInterval(function(){if(!el(id)){clearInterval(iv);return}e-=1.5;if(e<=2){e=2;clearInterval(iv)}pontosSet(id,e)},50)}
+
+return {calor:calor,calorGo:calorGo,calorReset:calorReset,balde:balde,baldeSet:baldeSet,baldeGo:baldeGo,
+ ciclo:ciclo,cicloGo:cicloGo,linha:linha,linhaGo:linhaGo,pontos:pontos,pontosSet:pontosSet,pontosAnim:pontosAnim}
+})();
 
 function BIN(tag,I,L,Q,d){return function(){var c=Math.random()<.5?0:1;var ok=I.filter(function(x){return x[1]===c}).map(function(x){return x[0]}),w=I.filter(function(x){return x[1]!==c}).map(function(x){return [x[0],'Você marcou um item do grupo "'+L[1-c]+'". A pergunta pede o grupo "'+L[c]+'".']});return PK(tag,{q:Q[c],ok:ok,w:w,cod:tag,msg:'',d:d,p:['Leia cada opção.','Compare com a pergunta.','Resposta:']})()}}
 function MQ(tag,B,msg,d){return function(){var X=pick(B);return BK(tag,[{q:X.q,ok:X.ok,w:X.w.map(function(x){return [x,tag,msg]}),d:d,p:['Leia com atenção.','Elimine o que não combina.',X.ok+'.']}])()}}
@@ -506,7 +630,7 @@ REG(4,{skill:{a6w04:"Ponto e linha (EF69AR04)"},erro:{a6w04:'Conceito trocado'},
  a6w04_5:MQ('a6w04',A6W04_Q5,"Releia a pergunta.",["Agora você avalia ideias sobre ponto e linha.", "Lembre que o ponto forma imagens, que a linha tem vários usos e que o efeito depende do contexto."]),
  a6w04_q:MQ('a6w04',A6W04_QK,"Pense no que estudou.",["Pingo, Pontilhado e Toque leve são pontos. Traço reto, Curva e Contorno são linhas. Os dois elementos constroem a imagem.", "O ponto forma imagens. A linha tem vários usos. O efeito depende do contexto. É melhor testar linhas. A semana 5 trata de cor e escala."])
  }});
-var WK={disc:'Arte',foot:'As situações, pessoas e lugares das questões foram criados para o exercício.',ano:6,n:4,rev:[3],titulo:'Ponto e linha',pergunta:'Como o ponto e a linha constroem uma imagem?',objetivo:'<a href="lab/" style="font-weight:700;color:#0f766e">Abrir o jogo interativo da semana</a><br>Nesta semana você treina a reconhecer pontos, linhas e os efeitos que eles criam numa imagem.',habs:['EF69AR04'],objeto:"Elementos da linguagem (Artes visuais).",exemplos:[{titulo:'Ponto e linha',enun:'Observe.',passos:[{t:'Pingo, Pontilhado e Toque leve são pontos. Traço reto, Curva e Contorno são linhas. Os dois elementos constroem a imagem.'},{t:'Traço é a marca. Contorno é a borda. Textura é a superfície. Direção é o rumo.'},{t:'Fazer só pontos, só linhas, misturar os dois, variar a espessura e variar a direção.'},{t:'A linha reta passa firmeza. A linha curva sugere suavidade. A linha em zigue-zague sugere agitação. A linha grossa chama atenção.'}],check:{q:'A curva é uma:',opts:[{t:'Linha',ok:1,fb:'Isso mesmo.'},{t:'Só um ponto',fb:'Não. Releia o primeiro passo.'},{t:'Só uma cor',fb:'Não. Releia o primeiro passo.'}]}}],etapas:{apoio:{n:8,gens:['a6w04_1','a6w04_2','a6w04_3','a6w04_q','a6w04_4','a6w04_5','a6w03_1','a6w04_q']},sozinho:{n:9,gens:['a6w04_1','a6w04_2','a6w04_3','a6w04_4','a6w04_5','a6w04_q','a6w03_q','a6w04_1','a6w04_2']},problemas:{n:5,gens:['a6w04_q','a6w04_2','a6w04_4','a6w04_5','a6w04_q']},dominio:{n:10,gens:['a6w04_1','a6w04_2','a6w04_3','a6w04_4','a6w04_5','a6w04_q','a6w04_1','a6w04_4','a6w03_1','a6w02_3']}},aula:{tjogo:25,tsala:25,nome:'Pontos e linhas',jogo:'Os alunos jogam as etapas 1 a 3, e podem usar o jogo interativo.',desc:'Compor uma imagem usando só pontos e linhas e observar os efeitos criados.',mat:'Papel e lápis macio. Caneta de ponta fina.',passos:['Faça só pontos.','Faça só linhas.','Misture os dois.','Varie a espessura.','Varie a direção.','Mostre ao colega.'],reg:'No caderno, o aluno registre qual efeito cada linha criou.'}};
+var WK={disc:'Arte',foot:'As situações, pessoas e lugares das questões foram criados para o exercício.',ano:6,n:4,rev:[3],titulo:'Ponto e linha',pergunta:'Como o ponto e a linha constroem uma imagem?',objetivo:'<a href="lab/" style="font-weight:700;color:#0f766e">Abrir o jogo interativo da semana</a><br>Nesta semana você treina a reconhecer pontos, linhas e os efeitos que eles criam numa imagem.',habs:['EF69AR04'],objeto:"Elementos da linguagem (Artes visuais).",exemplos:[{titulo:'Ponto e linha',enun:'Observe.',passos:[{t:'Pingo, Pontilhado e Toque leve são pontos. Traço reto, Curva e Contorno são linhas. Os dois elementos constroem a imagem.',vis:CENA.pontos('cz64')},{t:'Traço é a marca. Contorno é a borda. Textura é a superfície. Direção é o rumo.'},{t:'Fazer só pontos, só linhas, misturar os dois, variar a espessura e variar a direção.'},{t:'A linha reta passa firmeza. A linha curva sugere suavidade. A linha em zigue-zague sugere agitação. A linha grossa chama atenção.'}],check:{q:'A curva é uma:',opts:[{t:'Linha',ok:1,fb:'Isso mesmo.'},{t:'Só um ponto',fb:'Não. Releia o primeiro passo.'},{t:'Só uma cor',fb:'Não. Releia o primeiro passo.'}]}}],etapas:{apoio:{n:8,gens:['a6w04_1','a6w04_2','a6w04_3','a6w04_q','a6w04_4','a6w04_5','a6w03_1','a6w04_q']},sozinho:{n:9,gens:['a6w04_1','a6w04_2','a6w04_3','a6w04_4','a6w04_5','a6w04_q','a6w03_q','a6w04_1','a6w04_2']},problemas:{n:5,gens:['a6w04_q','a6w04_2','a6w04_4','a6w04_5','a6w04_q']},dominio:{n:10,gens:['a6w04_1','a6w04_2','a6w04_3','a6w04_4','a6w04_5','a6w04_q','a6w04_1','a6w04_4','a6w03_1','a6w02_3']}},aula:{tjogo:25,tsala:25,nome:'Pontos e linhas',jogo:'Os alunos jogam as etapas 1 a 3, e podem usar o jogo interativo.',desc:'Compor uma imagem usando só pontos e linhas e observar os efeitos criados.',mat:'Papel e lápis macio. Caneta de ponta fina.',passos:['Faça só pontos.','Faça só linhas.','Misture os dois.','Varie a espessura.','Varie a direção.','Mostre ao colega.'],reg:'No caderno, o aluno registre qual efeito cada linha criou.'}};
 var HAB={"EF69AR04": "Analisar os elementos constitutivos das artes visuais (ponto, linha, forma, direção, cor, tom, escala, dimensão, espaço, movimento etc.) na apreciação de diferentes produções artísticas."};
 
 // ---------- nucleo do jogo ----------
