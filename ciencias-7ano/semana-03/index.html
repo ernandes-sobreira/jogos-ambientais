@@ -457,7 +457,7 @@ function CL(tag,o){return function(){var it=pick(o.it),cl=o.cl.slice();var w=[];
    quando o HTML e inserido com innerHTML. */
 var CENA=(function(){
 var ST={},CSS_OK=false;
-function css(){if(CSS_OK)return '';CSS_OK=true;return '<style>'+
+function css(){return '<style>'+
 '.cena{background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:14px;margin:12px 0;max-width:620px}'+
 '.cena svg{width:100%;height:auto;display:block}'+
 '.cena .cb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}'+
@@ -573,9 +573,67 @@ function pontosSet(id,e){e=+e;ST[id].e=e;var g=el(id+'_g');if(!g)return;var h=''
  g.innerHTML=h;if(el(id+'_r'))el(id+'_r').value=e;el(id+'_leg').textContent=e>30?'Pontos separados: o olho vê marcas soltas.':e>12?'Pontos próximos: o olho já começa a ver um caminho.':'Pontos colados: agora vemos uma linha. A linha é um ponto em movimento.'}
 function pontosAnim(id){var e=ST[id].e;var iv=setInterval(function(){if(!el(id)){clearInterval(iv);return}e-=1.5;if(e<=2){e=2;clearInterval(iv)}pontosSet(id,e)},50)}
 
-return {calor:calor,calorGo:calorGo,calorReset:calorReset,balde:balde,baldeSet:baldeSet,baldeGo:baldeGo,
+return {css:css,calor:calor,calorGo:calorGo,calorReset:calorReset,balde:balde,baldeSet:baldeSet,baldeGo:baldeGo,
  ciclo:ciclo,cicloGo:cicloGo,linha:linha,linhaGo:linhaGo,pontos:pontos,pontosSet:pontosSet,pontosAnim:pontosAnim}
 })();
+
+/* QUESTOES-CENA: o aluno responde mexendo na cena. Item tipo 'cz'. */
+var CZ={v:null,lock:0,it:null};
+function CZr(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function CZvel(t){return Math.max(.12,1.3-1.1*t/90).toFixed(2)+'s'}
+function CZcopo(i,x,t,cor,borda,show,sel){var s='<g class="czc" data-i="'+i+'" style="cursor:pointer"><rect x="'+x+'" y="40" width="120" height="150" rx="10" fill="#f8fafc" stroke="'+(sel?'#7c3aed':'#475569')+'" stroke-width="'+(sel?6:3)+'"/>'+
+ '<rect x="'+(x+4)+'" y="66" width="112" height="120" rx="6" fill="'+cor+'"/>';
+ for(var k=0;k<9;k++){var cx=x+20+(k%3)*40,cy=92+Math.floor(k/3)*34;s+='<circle class="cz-p" cx="'+cx+'" cy="'+cy+'" r="8" fill="'+borda+'" style="animation:cz-trem '+CZvel(t)+' linear infinite"/>'}
+ return s+'<text x="'+(x+60)+'" y="216" text-anchor="middle" font-size="17" font-weight="700" fill="#334155">'+(show?t+' graus':'Copo '+'ABC'[i])+'</text></g>'}
+var CZK={
+ /* qual copo esta mais quente, so pela agitacao das particulas */
+ agit:{html:function(it){var d=it.d,s='<div class="cena"><svg id="czs" viewBox="0 0 520 230">';d.t.forEach(function(t,i){s+=CZcopo(i,20+i*170,t,'#e0f2fe','#0369a1',0,0)});return s+'</svg><div class="leg">Observe as partículas e toque no copo.</div></div>'},
+  ini:function(it){CZK.agit.bind(it)},bind:function(it){[].forEach.call(document.querySelectorAll('#czs .czc'),function(g){g.onclick=function(){if(CZ.lock)return;CZ.v=+g.dataset.i;CZK.agit.draw(it,0)}})},
+  draw:function(it,show){var d=it.d,s='';d.t.forEach(function(t,i){s+=CZcopo(i,20+i*170,t,'#e0f2fe','#0369a1',show,CZ.v===i)});document.getElementById('czs').innerHTML=s;if(!show)CZK.agit.bind(it)},
+  ok:function(it,v){return v===it.resp},after:function(it){CZK.agit.draw(it,1)}},
+ /* de onde o calor sai */
+ fonte:{html:function(it){var d=it.d;return '<div class="cena"><svg id="czs" viewBox="0 0 520 230">'+CZK.fonte.g(it,-1,0)+'</svg><div class="leg">Toque no copo de onde a energia sai.</div></div>'},
+  g:function(it,sel,flow){var d=it.d,s=CZcopo(0,40,d.t[0],d.t[0]>d.t[1]?'#fecaca':'#bfdbfe',d.t[0]>d.t[1]?'#dc2626':'#2563eb',1,sel===0)+CZcopo(1,360,d.t[1],d.t[1]>d.t[0]?'#fecaca':'#bfdbfe',d.t[1]>d.t[0]?'#dc2626':'#2563eb',1,sel===1);
+   if(flow){var q=it.resp,x1=q===0?170:350,x2=q===0?350:170,dir=q===0?1:-1;s+='<path d="M'+x1+' 110 H'+(x2-dir*14)+'" stroke="#ea580c" stroke-width="8" stroke-dasharray="14 6" style="animation:cz-fluxo .8s linear infinite"/><path d="M'+(x2-dir*16)+' 98 L'+x2+' 110 L'+(x2-dir*16)+' 122 Z" fill="#ea580c"/><text x="260" y="90" text-anchor="middle" font-size="15" font-weight="700" fill="#c2410c">calor</text>'}
+   return s},
+  ini:function(it){CZK.fonte.bind(it)},bind:function(it){[].forEach.call(document.querySelectorAll('#czs .czc'),function(g){g.onclick=function(){if(CZ.lock)return;CZ.v=+g.dataset.i;document.getElementById('czs').innerHTML=CZK.fonte.g(it,CZ.v,0);CZK.fonte.bind(it)}})},
+  ok:function(it,v){return v===it.resp},after:function(it){document.getElementById('czs').innerHTML=CZK.fonte.g(it,CZ.v,1)}},
+ /* temperatura de equilibrio com termometro de arrastar */
+ equil:{html:function(it){var d=it.d;return '<div class="cena"><svg id="czs" viewBox="0 0 520 240">'+CZK.equil.g(it,d.t[0],d.t[1],50)+'</svg><div class="cb"><label>Termômetro <input id="czr" type="range" min="0" max="100" value="50"></label><b id="czv">50 graus</b></div><div class="leg" id="czl">Os dois copos têm a mesma quantidade de água. Arraste o termômetro até a temperatura em que os dois vão parar.</div></div>'},
+  g:function(it,a,b,v){var s=CZcopo(0,20,a,'#fecaca','#dc2626',1,0)+CZcopo(1,380,b,'#bfdbfe','#2563eb',1,0);
+   var h=150*v/100;s+='<rect x="244" y="30" width="32" height="170" rx="16" fill="#fff" stroke="#475569" stroke-width="3"/><circle cx="260" cy="208" r="22" fill="#ef4444" stroke="#475569" stroke-width="3"/><rect x="252" y="'+(195-h)+'" width="16" height="'+(h+5)+'" fill="#ef4444"/>';
+   for(var k=0;k<=100;k+=20)s+='<line x1="276" y1="'+(195-1.5*k)+'" x2="286" y2="'+(195-1.5*k)+'" stroke="#475569" stroke-width="2"/><text x="290" y="'+(199-1.5*k)+'" font-size="11" fill="#475569">'+k+'</text>';return s},
+  ini:function(it){var r=document.getElementById('czr');CZ.v=null;r.oninput=function(){if(CZ.lock)return;CZ.v=+r.value;CZK.equil.set(it,CZ.v)}},
+  set:function(it,v){document.getElementById('czr').value=v;document.getElementById('czv').textContent=v+' graus';document.getElementById('czs').innerHTML=CZK.equil.g(it,it.d.t[0],it.d.t[1],v)},
+  ok:function(it,v){return Math.abs(v-it.resp)<=2},
+  after:function(it){var a=it.d.t[0],b=it.d.t[1],m=it.resp,k=0,v=CZ.v==null?50:CZ.v;var iv=setInterval(function(){if(!document.getElementById('czs')){clearInterval(iv);return}k+=.04;var f=Math.min(1,k);
+   document.getElementById('czs').innerHTML=CZK.equil.g(it,Math.round(a+(m-a)*f),Math.round(b+(m-b)*f),v);if(f>=1){clearInterval(iv);document.getElementById('czl').textContent='Os dois copos pararam em '+m+' graus: a média entre '+a+' e '+b+'. Seu termômetro marcou '+v+'.'}},70)}},
+ /* tocar nas marcas que sao pontos */
+ marca:{html:function(it){return '<div class="cena"><svg id="czs" viewBox="0 0 520 220"><rect width="520" height="220" rx="12" fill="#eff6ff"/>'+CZK.marca.g(it,0)+'</svg><div class="leg">Toque em todas as marcas que são pontos. Toque de novo para desmarcar.</div></div>'},
+  g:function(it,show){var s='',sel=CZ.v||[];it.d.forEach(function(m,i){var x=60+(i%4)*130,y=60+Math.floor(i/4)*100,on=sel.indexOf(i)>=0,c=show?(m.p?'#16a34a':'#94a3b8'):(on?'#7c3aed':'#1d4ed8');
+   s+='<g class="czm" data-i="'+i+'" style="cursor:pointer"><rect x="'+(x-50)+'" y="'+(y-40)+'" width="100" height="80" rx="10" fill="'+(on?'#ede9fe':'#fff')+'" stroke="'+(on?'#7c3aed':'#cbd5e1')+'" stroke-width="3"/>'+m.svg.replace(/COR/g,c).replace(/X/g,x).replace(/Y/g,y)+'</g>'});return s},
+  ini:function(it){CZ.v=[];CZK.marca.bind(it)},bind:function(it){[].forEach.call(document.querySelectorAll('#czs .czm'),function(g){g.onclick=function(){if(CZ.lock)return;var i=+g.dataset.i,k=CZ.v.indexOf(i);if(k>=0)CZ.v.splice(k,1);else CZ.v.push(i);CZK.marca.redraw(it,0)}})},
+  redraw:function(it,show){document.getElementById('czs').innerHTML='<rect width="520" height="220" rx="12" fill="#eff6ff"/>'+CZK.marca.g(it,show);if(!show)CZK.marca.bind(it)},
+  ok:function(it,v){return v&&v.slice().sort().join()===it.resp.slice().sort().join()},after:function(it){CZK.marca.redraw(it,1)}},
+ /* ordenar fatos tocando: cada toque leva o cartao para a linha do tempo */
+ seq:{html:function(it){return '<div class="cena"><svg id="czs" viewBox="0 0 520 300"></svg><div class="cb"><button class="s" id="czz">Recomeçar</button></div><div class="leg">Toque nos cartões na ordem em que os fatos aconteceram. Cada um vai para a linha do tempo.</div></div>'},
+  ini:function(it){CZ.v=[];CZK.seq.draw(it,0);document.getElementById('czz').onclick=function(){if(CZ.lock)return;CZ.v=[];CZK.seq.draw(it,0)}},
+  draw:function(it,show){var n=it.d.length,s='<line x1="40" y1="240" x2="480" y2="240" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>',cw=Math.min(150,440/Math.ceil(n/2)-10);
+   for(var k=0;k<n;k++){var x=40+440*k/(n-1);s+='<circle cx="'+x+'" cy="240" r="8" fill="#c4b5fd"/>'}
+   it.d.forEach(function(e,i){var p=(CZ.v||[]).indexOf(i),x,y,w=104;if(p>=0){x=Math.max(2,Math.min(518-w,40+440*p/(n-1)-w/2));y=170}else{var c=i%3,r=Math.floor(i/3);x=20+c*165;y=10+r*72;w=150}
+    var ok=show&&it.resp[p]===i,bad=show&&p>=0&&it.resp[p]!==i;
+    s+='<g class="czq" data-i="'+i+'" style="cursor:pointer;transition:all .4s"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+(p>=0?60:62)+'" rx="10" fill="'+(ok?'#dcfce7':bad?'#fee2e2':p>=0?'#ede9fe':'#fff')+'" stroke="'+(p>=0?'#7c3aed':'#94a3b8')+'" stroke-width="2.5"/>'+CENAwrap(e.txt,x+w/2,y+18,p>=0?15:20,p>=0?11:12)+(show&&e.ano?'<text x="'+(40+440*p/(n-1))+'" y="'+(272)+'" text-anchor="middle" font-size="13" font-weight="800" fill="#4c1d95">'+e.ano+'</text>':'')+'</g>'});
+   document.getElementById('czs').innerHTML=s;if(!show)[].forEach.call(document.querySelectorAll('#czs .czq'),function(g){g.onclick=function(){if(CZ.lock)return;var i=+g.dataset.i;if(CZ.v.indexOf(i)<0){CZ.v.push(i);CZK.seq.draw(it,0)}}})},
+  ok:function(it,v){return v&&v.length===it.resp.length&&v.join()===it.resp.join()},after:function(it){CZK.seq.draw(it,1)}}
+};
+function CENAwrap(t,x,y,max,fs){var w=t.split(' '),L=[''];w.forEach(function(p){if((L[L.length-1]+' '+p).trim().length>max)L.push(p);else L[L.length-1]=(L[L.length-1]+' '+p).trim()});
+ return '<text text-anchor="middle" font-size="'+fs+'" fill="#1e293b">'+L.map(function(l,i){return '<tspan x="'+x+'" y="'+(y+i*(fs+2))+'">'+l+'</tspan>'}).join('')+'</text>'}
+var CZW={html:function(it){CZ.lock=0;CZ.v=null;CZ.it=it;return CENA.css()+CZK[it.kind].html(it)},ini:function(it){CZK[it.kind].ini(it)},get:function(){var v=CZ.v;return (v===null||(Array.isArray(v)&&!v.length))?null:v},
+ ok:function(it,v){return CZK[it.kind].ok(it,v)},trava:function(it){CZ.lock=1;CZK[it.kind].after(it)},gab:function(it){return it.gab}};
+/* para o teste automatico */
+CZ.set=function(v){var it=CZ.it;CZ.v=Array.isArray(v)?v.slice():v;if(it.kind==='equil')CZK.equil.set(it,v);else if(it.kind==='marca')CZK.marca.redraw(it,0);else if(it.kind==='seq')CZK.seq.draw(it,0);else if(it.kind==='agit')CZK.agit.draw(it,0)};
+/* geradores */
+function CZI(tag,kind,o){return function(){var it={tipo:'cz',kind:kind,tag:tag,dicas:o.dicas,passos:o.passos,porque:o.porque||''};var r=o.mk(it);return it}}
 
 function BIN(tag,I,L,Q,d){return function(){var c=Math.random()<.5?0:1;var ok=I.filter(function(x){return x[1]===c}).map(function(x){return x[0]}),w=I.filter(function(x){return x[1]!==c}).map(function(x){return [x[0],'Você marcou um item do grupo "'+L[1-c]+'". A pergunta pede o grupo "'+L[c]+'".']});return PK(tag,{q:Q[c],ok:ok,w:w,cod:tag,msg:'',d:d,p:['Leia cada opção.','Compare com a pergunta.','Resposta:']})()}}
 function MQ(tag,B,msg,d){return function(){var X=pick(B);return BK(tag,[{q:X.q,ok:X.ok,w:X.w.map(function(x){return [x,tag,msg]}),d:d,p:['Leia com atenção.','Elimine o que não combina.',X.ok+'.']}])()}}
@@ -597,6 +655,9 @@ var CT_N=[{q:'Uma xícara de chá a 80 graus esfria até 30 graus. Quantos graus
 var CT_Q=[{q:'Coloca-se uma colher fria numa sopa quente. O calor passa:',ok:'Da sopa, mais quente, para a colher, mais fria',w:['Da colher para a sopa','De nenhum para o outro','Do ar para os dois ao mesmo tempo']},{q:'Dizer que um casaco está quente porque tem calor dentro é:',ok:'Incorreto, porque calor é energia em trânsito',w:['Correto, porque roupas guardam calor como caixas','Correto, porque o tecido produz calor sozinho','Incorreto, porque casacos são sempre frios']}];
 REG(3,{skill:{ct7:'Diferenciar calor e temperatura'},erro:{ct7:'Calor e temperatura confundidos'},errox:{ct7:'O aluno trata calor como algo que um corpo possui.'},
  gen:{
+ cz7_ag:function(){return CZI('ct7','agit',{dicas:['Partículas mais agitadas indicam temperatura mais alta.','Procure o copo em que as bolinhas tremem mais rápido.'],passos:['Observe a agitação das partículas.','Compare os três copos.','O mais agitado é o mais quente.'],mk:function(it){var t;do{t=[CZr(5,95),CZr(5,95),CZr(5,95)].sort(function(a,b){return a-b})}while(t[1]-t[0]<25||t[2]-t[1]<25);t=shuf(t);it.d={t:t};var m=Math.max.apply(0,t);it.resp=t.indexOf(m);it.wrong=(it.resp+1)%3;it.enun='Os três copos têm água em temperaturas diferentes. Sem termômetro, toque no copo em que a água está <b>mais quente</b>.';it.gab='Copo '+'ABC'[it.resp]+', com '+m+' graus';it.porque='Quanto maior a temperatura, mais agitadas ficam as partículas.';it.diag=function(){return {cod:'ct7',msg:'Nesse copo as partículas se agitam menos. Procure o mais agitado.'}}}})()},
+ cz7_fo:function(){return CZI('ct7','fonte',{dicas:['O calor sempre passa do corpo mais quente para o mais frio.','Compare as duas temperaturas.'],passos:['Leia as temperaturas.','Ache a maior.','O calor sai dela.'],mk:function(it){var a,b;do{a=CZr(5,95);b=CZr(5,95)}while(Math.abs(a-b)<20);it.d={t:[a,b]};it.resp=a>b?0:1;it.wrong=1-it.resp;it.enun='Os dois copos vão se encostar. Toque no copo <b>de onde o calor vai sair</b>.';it.gab='O copo de '+Math.max(a,b)+' graus';it.porque='O calor é energia que passa do mais quente para o mais frio.';it.diag=function(){return {cod:'ct7',msg:'Esse é o copo mais frio. Ele recebe calor, não perde.'}}}})()},
+ cz7_eq:function(){return CZI('ct7','equil',{dicas:['Com a mesma quantidade de água, o equilíbrio fica no meio das duas temperaturas.','Some as duas temperaturas e divida por 2.'],passos:['Some as temperaturas.','Divida por 2.','Arraste o termômetro até esse valor.'],mk:function(it){var a=2*CZr(30,45),b=2*CZr(5,20);it.d={t:[a,b]};it.resp=(a+b)/2;it.wrong=a;it.enun='Um copo com água a <b>'+a+' graus</b> encosta em outro igual, com água a <b>'+b+' graus</b>. Arraste o termômetro até a temperatura em que os dois vão parar.';it.gab=it.resp+' graus';it.porque='O quente perde calor e o frio ganha, até as temperaturas ficarem iguais.';it.diag=function(v){return {cod:'ct7',msg:v>=a||v<=b?'O equilíbrio fica entre as duas temperaturas, nunca fora delas.':'Quase. Com quantidades iguais, fica exatamente no meio.'}}}})()},
  ct_cl:BIN('ct7',CT_IT,CT_CL,['Qual frase fala de temperatura?','Qual frase fala de calor?'],['Temperatura: agitação, termômetro.','Calor: energia em trânsito.']),
  ct_n:function(){var C=pick(CT_N);return BN('ct7',[{q:C.q,r:C.r,e:C.e,cod:'ct7',msg:'Variação é a diferença entre as temperaturas.',d:['Subtraia as temperaturas.','A água ferve a 100 graus ao nível do mar.'],p:['Leia os valores.','Calcule.','Resposta: '+C.r+'.']}])()},
  ct_q:MQ('ct7',CT_Q,'Pense em energia em trânsito.',['Calor vai do quente ao frio.','Calor não fica guardado.'])
@@ -611,10 +672,10 @@ var WK={disc:'Ciências',foot:'As situações, pessoas e lugares das questões f
   {t:'Na escala Celsius, a água pura congela a 0 e ferve a 100 graus ao nível do mar.'},
   {t:'Um chá de 80 graus que esfria a 30 baixou 50 graus.'}],
   check:{q:'O termômetro mede:',opts:[{t:'temperatura',ok:1,fb:'Agitação das partículas.'},{t:'calor guardado',fb:'Calor é energia em trânsito.'},{t:'peso',fb:'Peso é com balança.'}]}}],
- etapas:{apoio:{n:8,gens:['ct_cl','ct_n','ct_q','ct_cl','ct_n','ct_cl','ct_q','ct_n']},
-  sozinho:{n:9,gens:['ct_cl','ct_n','ct_q','ct_cl','ct_n','ms_cl','ct_cl','ct_q','ct_n']},
-  problemas:{n:5,gens:['ct_n','ct_q','ct_cl','ct_n','ct_q']},
-  dominio:{n:10,gens:['ct_cl','ct_cl','ct_cl','ct_cl','ct_n','ct_n','ct_n','ct_q','ct_q','ct_q']}},
+ etapas:{apoio:{n:8,gens:['cz7_ag','ct_cl','cz7_fo','ct_n','cz7_eq','ct_q','cz7_ag','cz7_fo']},
+  sozinho:{n:9,gens:['cz7_fo','ct_cl','cz7_eq','ct_n','cz7_ag','ms_cl','cz7_eq','ct_q','cz7_fo']},
+  problemas:{n:5,gens:['cz7_eq','ct_q','cz7_eq','ct_n','cz7_ag']},
+  dominio:{n:10,gens:['cz7_ag','cz7_fo','cz7_eq','cz7_ag','cz7_fo','cz7_eq','ct_cl','ct_n','ct_q','ct_cl']}},
  aula:{tjogo:25,tsala:25,nome:'Mãos no balde',jogo:'Os alunos jogam as etapas 1 a 3.',
   desc:'A turma mede com termômetro a temperatura de água fria, morna e da torneira, e acompanha a temperatura de água morna esfriando ao longo da aula.',
   mat:'Termômetro, copos, água morna e fria.',
@@ -698,6 +759,7 @@ var W={
   get:function(){return W.reta.v},ok:function(it,v){return near(v,it.resp,it.tol)},trava:function(it){W.reta.on=false;$('#rm').disabled=$('#rp').disabled=true},
   gab:function(it){var c={};for(var k in it.cfg)c[k]=it.cfg[k];c.mark=W.reta.v;c.gab=it.resp;return 'o ponto correto está indicado pelo triângulo verde.'+retaSVG(c)}}
 };
+if(typeof CZW!=='undefined')W.cz=CZW;
 // ---------- etapas de pratica ----------
 function pratica(nome){var cfg=WK.etapas[nome],idx={apoio:2,sozinho:3,problemas:4,dominio:5}[nome],dom=nome==='dominio';
  var fila=[],i,extra=0,pos=0,ac1=0,tot=0;for(i=0;i<cfg.n;i++)fila.push(cfg.gens[i%cfg.gens.length]);if(dom)fila=shuf(fila);
