@@ -457,7 +457,7 @@ function CL(tag,o){return function(){var it=pick(o.it),cl=o.cl.slice();var w=[];
    quando o HTML e inserido com innerHTML. */
 var CENA=(function(){
 var ST={},CSS_OK=false;
-function css(){if(CSS_OK)return '';CSS_OK=true;return '<style>'+
+function css(){return '<style>'+
 '.cena{background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:14px;margin:12px 0;max-width:620px}'+
 '.cena svg{width:100%;height:auto;display:block}'+
 '.cena .cb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}'+
@@ -573,9 +573,67 @@ function pontosSet(id,e){e=+e;ST[id].e=e;var g=el(id+'_g');if(!g)return;var h=''
  g.innerHTML=h;if(el(id+'_r'))el(id+'_r').value=e;el(id+'_leg').textContent=e>30?'Pontos separados: o olho vê marcas soltas.':e>12?'Pontos próximos: o olho já começa a ver um caminho.':'Pontos colados: agora vemos uma linha. A linha é um ponto em movimento.'}
 function pontosAnim(id){var e=ST[id].e;var iv=setInterval(function(){if(!el(id)){clearInterval(iv);return}e-=1.5;if(e<=2){e=2;clearInterval(iv)}pontosSet(id,e)},50)}
 
-return {calor:calor,calorGo:calorGo,calorReset:calorReset,balde:balde,baldeSet:baldeSet,baldeGo:baldeGo,
+return {css:css,calor:calor,calorGo:calorGo,calorReset:calorReset,balde:balde,baldeSet:baldeSet,baldeGo:baldeGo,
  ciclo:ciclo,cicloGo:cicloGo,linha:linha,linhaGo:linhaGo,pontos:pontos,pontosSet:pontosSet,pontosAnim:pontosAnim}
 })();
+
+/* QUESTOES-CENA: o aluno responde mexendo na cena. Item tipo 'cz'. */
+var CZ={v:null,lock:0,it:null};
+function CZr(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function CZvel(t){return Math.max(.12,1.3-1.1*t/90).toFixed(2)+'s'}
+function CZcopo(i,x,t,cor,borda,show,sel){var s='<g class="czc" data-i="'+i+'" style="cursor:pointer"><rect x="'+x+'" y="40" width="120" height="150" rx="10" fill="#f8fafc" stroke="'+(sel?'#7c3aed':'#475569')+'" stroke-width="'+(sel?6:3)+'"/>'+
+ '<rect x="'+(x+4)+'" y="66" width="112" height="120" rx="6" fill="'+cor+'"/>';
+ for(var k=0;k<9;k++){var cx=x+20+(k%3)*40,cy=92+Math.floor(k/3)*34;s+='<circle class="cz-p" cx="'+cx+'" cy="'+cy+'" r="8" fill="'+borda+'" style="animation:cz-trem '+CZvel(t)+' linear infinite"/>'}
+ return s+'<text x="'+(x+60)+'" y="216" text-anchor="middle" font-size="17" font-weight="700" fill="#334155">'+(show?t+' graus':'Copo '+'ABC'[i])+'</text></g>'}
+var CZK={
+ /* qual copo esta mais quente, so pela agitacao das particulas */
+ agit:{html:function(it){var d=it.d,s='<div class="cena"><svg id="czs" viewBox="0 0 520 230">';d.t.forEach(function(t,i){s+=CZcopo(i,20+i*170,t,'#e0f2fe','#0369a1',0,0)});return s+'</svg><div class="leg">Observe as partículas e toque no copo.</div></div>'},
+  ini:function(it){CZK.agit.bind(it)},bind:function(it){[].forEach.call(document.querySelectorAll('#czs .czc'),function(g){g.onclick=function(){if(CZ.lock)return;CZ.v=+g.dataset.i;CZK.agit.draw(it,0)}})},
+  draw:function(it,show){var d=it.d,s='';d.t.forEach(function(t,i){s+=CZcopo(i,20+i*170,t,'#e0f2fe','#0369a1',show,CZ.v===i)});document.getElementById('czs').innerHTML=s;if(!show)CZK.agit.bind(it)},
+  ok:function(it,v){return v===it.resp},after:function(it){CZK.agit.draw(it,1)}},
+ /* de onde o calor sai */
+ fonte:{html:function(it){var d=it.d;return '<div class="cena"><svg id="czs" viewBox="0 0 520 230">'+CZK.fonte.g(it,-1,0)+'</svg><div class="leg">Toque no copo de onde a energia sai.</div></div>'},
+  g:function(it,sel,flow){var d=it.d,s=CZcopo(0,40,d.t[0],d.t[0]>d.t[1]?'#fecaca':'#bfdbfe',d.t[0]>d.t[1]?'#dc2626':'#2563eb',1,sel===0)+CZcopo(1,360,d.t[1],d.t[1]>d.t[0]?'#fecaca':'#bfdbfe',d.t[1]>d.t[0]?'#dc2626':'#2563eb',1,sel===1);
+   if(flow){var q=it.resp,x1=q===0?170:350,x2=q===0?350:170,dir=q===0?1:-1;s+='<path d="M'+x1+' 110 H'+(x2-dir*14)+'" stroke="#ea580c" stroke-width="8" stroke-dasharray="14 6" style="animation:cz-fluxo .8s linear infinite"/><path d="M'+(x2-dir*16)+' 98 L'+x2+' 110 L'+(x2-dir*16)+' 122 Z" fill="#ea580c"/><text x="260" y="90" text-anchor="middle" font-size="15" font-weight="700" fill="#c2410c">calor</text>'}
+   return s},
+  ini:function(it){CZK.fonte.bind(it)},bind:function(it){[].forEach.call(document.querySelectorAll('#czs .czc'),function(g){g.onclick=function(){if(CZ.lock)return;CZ.v=+g.dataset.i;document.getElementById('czs').innerHTML=CZK.fonte.g(it,CZ.v,0);CZK.fonte.bind(it)}})},
+  ok:function(it,v){return v===it.resp},after:function(it){document.getElementById('czs').innerHTML=CZK.fonte.g(it,CZ.v,1)}},
+ /* temperatura de equilibrio com termometro de arrastar */
+ equil:{html:function(it){var d=it.d;return '<div class="cena"><svg id="czs" viewBox="0 0 520 240">'+CZK.equil.g(it,d.t[0],d.t[1],50)+'</svg><div class="cb"><label>Termômetro <input id="czr" type="range" min="0" max="100" value="50"></label><b id="czv">50 graus</b></div><div class="leg" id="czl">Os dois copos têm a mesma quantidade de água. Arraste o termômetro até a temperatura em que os dois vão parar.</div></div>'},
+  g:function(it,a,b,v){var s=CZcopo(0,20,a,'#fecaca','#dc2626',1,0)+CZcopo(1,380,b,'#bfdbfe','#2563eb',1,0);
+   var h=150*v/100;s+='<rect x="244" y="30" width="32" height="170" rx="16" fill="#fff" stroke="#475569" stroke-width="3"/><circle cx="260" cy="208" r="22" fill="#ef4444" stroke="#475569" stroke-width="3"/><rect x="252" y="'+(195-h)+'" width="16" height="'+(h+5)+'" fill="#ef4444"/>';
+   for(var k=0;k<=100;k+=20)s+='<line x1="276" y1="'+(195-1.5*k)+'" x2="286" y2="'+(195-1.5*k)+'" stroke="#475569" stroke-width="2"/><text x="290" y="'+(199-1.5*k)+'" font-size="11" fill="#475569">'+k+'</text>';return s},
+  ini:function(it){var r=document.getElementById('czr');CZ.v=null;r.oninput=function(){if(CZ.lock)return;CZ.v=+r.value;CZK.equil.set(it,CZ.v)}},
+  set:function(it,v){document.getElementById('czr').value=v;document.getElementById('czv').textContent=v+' graus';document.getElementById('czs').innerHTML=CZK.equil.g(it,it.d.t[0],it.d.t[1],v)},
+  ok:function(it,v){return Math.abs(v-it.resp)<=2},
+  after:function(it){var a=it.d.t[0],b=it.d.t[1],m=it.resp,k=0,v=CZ.v==null?50:CZ.v;var iv=setInterval(function(){if(!document.getElementById('czs')){clearInterval(iv);return}k+=.04;var f=Math.min(1,k);
+   document.getElementById('czs').innerHTML=CZK.equil.g(it,Math.round(a+(m-a)*f),Math.round(b+(m-b)*f),v);if(f>=1){clearInterval(iv);document.getElementById('czl').textContent='Os dois copos pararam em '+m+' graus: a média entre '+a+' e '+b+'. Seu termômetro marcou '+v+'.'}},70)}},
+ /* tocar nas marcas que sao pontos */
+ marca:{html:function(it){return '<div class="cena"><svg id="czs" viewBox="0 0 520 220"><rect width="520" height="220" rx="12" fill="#eff6ff"/>'+CZK.marca.g(it,0)+'</svg><div class="leg">Toque em todas as marcas que são pontos. Toque de novo para desmarcar.</div></div>'},
+  g:function(it,show){var s='',sel=CZ.v||[];it.d.forEach(function(m,i){var x=60+(i%4)*130,y=60+Math.floor(i/4)*100,on=sel.indexOf(i)>=0,c=show?(m.p?'#16a34a':'#94a3b8'):(on?'#7c3aed':'#1d4ed8');
+   s+='<g class="czm" data-i="'+i+'" style="cursor:pointer"><rect x="'+(x-50)+'" y="'+(y-40)+'" width="100" height="80" rx="10" fill="'+(on?'#ede9fe':'#fff')+'" stroke="'+(on?'#7c3aed':'#cbd5e1')+'" stroke-width="3"/>'+m.svg.replace(/COR/g,c).replace(/X/g,x).replace(/Y/g,y)+'</g>'});return s},
+  ini:function(it){CZ.v=[];CZK.marca.bind(it)},bind:function(it){[].forEach.call(document.querySelectorAll('#czs .czm'),function(g){g.onclick=function(){if(CZ.lock)return;var i=+g.dataset.i,k=CZ.v.indexOf(i);if(k>=0)CZ.v.splice(k,1);else CZ.v.push(i);CZK.marca.redraw(it,0)}})},
+  redraw:function(it,show){document.getElementById('czs').innerHTML='<rect width="520" height="220" rx="12" fill="#eff6ff"/>'+CZK.marca.g(it,show);if(!show)CZK.marca.bind(it)},
+  ok:function(it,v){return v&&v.slice().sort().join()===it.resp.slice().sort().join()},after:function(it){CZK.marca.redraw(it,1)}},
+ /* ordenar fatos tocando: cada toque leva o cartao para a linha do tempo */
+ seq:{html:function(it){return '<div class="cena"><svg id="czs" viewBox="0 0 520 300"></svg><div class="cb"><button class="s" id="czz">Recomeçar</button></div><div class="leg">Toque nos cartões na ordem em que os fatos aconteceram. Cada um vai para a linha do tempo.</div></div>'},
+  ini:function(it){CZ.v=[];CZK.seq.draw(it,0);document.getElementById('czz').onclick=function(){if(CZ.lock)return;CZ.v=[];CZK.seq.draw(it,0)}},
+  draw:function(it,show){var n=it.d.length,s='<line x1="40" y1="240" x2="480" y2="240" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>',cw=Math.min(150,440/Math.ceil(n/2)-10);
+   for(var k=0;k<n;k++){var x=40+440*k/(n-1);s+='<circle cx="'+x+'" cy="240" r="8" fill="#c4b5fd"/>'}
+   it.d.forEach(function(e,i){var p=(CZ.v||[]).indexOf(i),x,y,w=104;if(p>=0){x=Math.max(2,Math.min(518-w,40+440*p/(n-1)-w/2));y=170}else{var c=i%3,r=Math.floor(i/3);x=20+c*165;y=10+r*72;w=150}
+    var ok=show&&it.resp[p]===i,bad=show&&p>=0&&it.resp[p]!==i;
+    s+='<g class="czq" data-i="'+i+'" style="cursor:pointer;transition:all .4s"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+(p>=0?60:62)+'" rx="10" fill="'+(ok?'#dcfce7':bad?'#fee2e2':p>=0?'#ede9fe':'#fff')+'" stroke="'+(p>=0?'#7c3aed':'#94a3b8')+'" stroke-width="2.5"/>'+CENAwrap(e.txt,x+w/2,y+18,p>=0?15:20,p>=0?11:12)+(show&&e.ano?'<text x="'+(40+440*p/(n-1))+'" y="'+(272)+'" text-anchor="middle" font-size="13" font-weight="800" fill="#4c1d95">'+e.ano+'</text>':'')+'</g>'});
+   document.getElementById('czs').innerHTML=s;if(!show)[].forEach.call(document.querySelectorAll('#czs .czq'),function(g){g.onclick=function(){if(CZ.lock)return;var i=+g.dataset.i;if(CZ.v.indexOf(i)<0){CZ.v.push(i);CZK.seq.draw(it,0)}}})},
+  ok:function(it,v){return v&&v.length===it.resp.length&&v.join()===it.resp.join()},after:function(it){CZK.seq.draw(it,1)}}
+};
+function CENAwrap(t,x,y,max,fs){var w=t.split(' '),L=[''];w.forEach(function(p){if((L[L.length-1]+' '+p).trim().length>max)L.push(p);else L[L.length-1]=(L[L.length-1]+' '+p).trim()});
+ return '<text text-anchor="middle" font-size="'+fs+'" fill="#1e293b">'+L.map(function(l,i){return '<tspan x="'+x+'" y="'+(y+i*(fs+2))+'">'+l+'</tspan>'}).join('')+'</text>'}
+var CZW={html:function(it){CZ.lock=0;CZ.v=null;CZ.it=it;return CENA.css()+CZK[it.kind].html(it)},ini:function(it){CZK[it.kind].ini(it)},get:function(){var v=CZ.v;return (v===null||(Array.isArray(v)&&!v.length))?null:v},
+ ok:function(it,v){return CZK[it.kind].ok(it,v)},trava:function(it){CZ.lock=1;CZK[it.kind].after(it)},gab:function(it){return it.gab}};
+/* para o teste automatico */
+CZ.set=function(v){var it=CZ.it;CZ.v=Array.isArray(v)?v.slice():v;if(it.kind==='equil')CZK.equil.set(it,v);else if(it.kind==='marca')CZK.marca.redraw(it,0);else if(it.kind==='seq')CZK.seq.draw(it,0);else if(it.kind==='agit')CZK.agit.draw(it,0)};
+/* geradores */
+function CZI(tag,kind,o){return function(){var it={tipo:'cz',kind:kind,tag:tag,dicas:o.dicas,passos:o.passos,porque:o.porque||''};var r=o.mk(it);return it}}
 
 function BIN(tag,I,L,Q,d){return function(){var c=Math.random()<.5?0:1;var ok=I.filter(function(x){return x[1]===c}).map(function(x){return x[0]}),w=I.filter(function(x){return x[1]!==c}).map(function(x){return [x[0],'Você marcou um item do grupo "'+L[1-c]+'". A pergunta pede o grupo "'+L[c]+'".']});return PK(tag,{q:Q[c],ok:ok,w:w,cod:tag,msg:'',d:d,p:['Leia cada opção.','Compare com a pergunta.','Resposta:']})()}}
 function MQ(tag,B,msg,d){return function(){var X=pick(B);return BK(tag,[{q:X.q,ok:X.ok,w:X.w.map(function(x){return [x,tag,msg]}),d:d,p:['Leia com atenção.','Elimine o que não combina.',X.ok+'.']}])()}}
@@ -591,15 +649,6 @@ var A6W02_O3=["Observe as imagens", "Anote os traços", "Pergunte quando e onde"
 var A6W02_Q4=[{"q": "Os materiais disponíveis:", "ok": "Moldam a obra. Influenciam a técnica", "w": ["Apagam a obra", "Escondem o autor"]}, {"q": "O clima do lugar pode:", "ok": "Inspirar temas", "w": ["Apagar a cultura", "Fechar o museu"]}, {"q": "As crenças de um grupo:", "ok": "Criam símbolos. Aparecem nas imagens", "w": ["Apagam os símbolos", "Impedem a arte"]}, {"q": "A tecnologia de uma época:", "ok": "Muda técnicas", "w": ["Fecha as escolas todas", "Esconde as obras todas"]}];
 var A6W02_Q5=[{"q": "Dizer que um estilo é igual em todo lugar é:", "ok": "Um erro. O lugar muda o estilo", "w": ["Uma conclusão correta", "Um dado comprovado"]}, {"q": "Dizer que um estilo antigo é pior é:", "ok": "Uma simplificação", "w": ["Uma conclusão correta", "Um fato confirmado"]}, {"q": "Dizer que todo estilo vem de um só lugar é:", "ok": "Um exagero. Há trocas entre povos", "w": ["Uma lei natural", "Um dado confirmado"]}, {"q": "Para estudar um estilo, convém:", "ok": "Ver o contexto", "w": ["Ignorar o lugar", "Ignorar o tempo"]}];
 var A6W02_QK=[{"q": "Onde surgiu é uma pergunta de:", "ok": "Lugar. É uma pergunta de lugar", "w": ["Só de tempo", "Só de preço"]}, {"q": "Época é um:", "ok": "Período", "w": ["Lugar fixo", "Tipo de tinta"]}, {"q": "O primeiro passo é:", "ok": "Observe as imagens", "w": ["Registrar sem ter observado", "Comparar sem ter traços"]}, {"q": "A tecnologia de uma época:", "ok": "Muda técnicas. Abre novas possibilidades", "w": ["Fecha as escolas todas", "Esconde as obras todas"]}, {"q": "Estudar um estilo é:", "ok": "Ver o contexto", "w": ["Ignorar o lugar", "Ignorar o tempo"]}];
-REG(2,{skill:{a6w02:"Estilos no tempo e no lugar (EF69AR02)"},erro:{a6w02:'Conceito trocado'},errox:{a6w02:"O aluno confunde ideias da semana: estilos no tempo e no lugar."},
- gen:{
- a6w02_1:BIN('a6w02',A6W02_I1,["Tempo", "Lugar"],["Qual exemplo corresponde a \"Tempo\"?", "Qual exemplo corresponde a \"Lugar\"?"],["Para entender um estilo, perguntamos quando e onde.", "Veja que pergunta é de tempo e qual é de lugar."]),
- a6w02_2:MQ('a6w02',A6W02_Q2,"Releia a pergunta.",["Estilo é um conjunto de traços e época é um período.", "Contexto é o que cerca a obra e influência é o que marca a obra."]),
- a6w02_3:function(){return BO('a6w02',[{q:"Ordene: Da imagem à diferença.",it:A6W02_O3,d:["Estudar um estilo tem ordem.", "Primeiro observar as imagens, depois anotar os traços, perguntar quando e onde, comparar os estilos e registrar a diferença."],p:['Primeiro?','Ordene.','Ordem: '+A6W02_O3.join(', ')+'.'],cod:'a6w02',msg:'Siga a ordem.'}])()},
- a6w02_4:MQ('a6w02',A6W02_Q4,"Releia a pergunta.",["Os materiais moldam a obra e o clima pode inspirar temas.", "As crenças criam símbolos e a tecnologia muda as técnicas."]),
- a6w02_5:MQ('a6w02',A6W02_Q5,"Releia a pergunta.",["Agora você avalia ideias sobre estilos.", "Lembre que o lugar muda o estilo, que cada estilo tem valor e que há várias origens."]),
- a6w02_q:MQ('a6w02',A6W02_QK,"Pense no que estudou.",["Quando surgiu, Que época era e Antes ou depois são perguntas de tempo. Onde surgiu, Em que região e Que cultura são perguntas de lugar. As duas ajudam a entender o estilo.", "O lugar muda o estilo. Cada estilo tem valor. Há várias origens. É melhor ver o contexto. A semana 3 trata do encontro das artes visuais com o audiovisual e o gráfico."])
- }});
 var A6W03_I1=[["Cartaz", 0, ""], ["Quadro", 0, ""], ["Capa", 0, ""], ["Vídeo", 1, ""], ["Animação", 1, ""], ["Filme", 1, ""]];
 var A6W03_Q2=[{"q": "Audiovisual junta:", "ok": "Imagem e som. Combina dois sentidos", "w": ["Só papel e tinta", "Só luz e sombra"]}, {"q": "Gráfica é a arte de:", "ok": "Imprimir", "w": ["Só cantar em coro", "Só dançar em roda"]}, {"q": "Layout é a:", "ok": "Organização. Define onde cada item fica", "w": ["Moldura de madeira", "Cópia do original"]}, {"q": "Legenda é um:", "ok": "Apoio", "w": ["Tipo de tinta rara", "Nome de um museu"]}];
 var A6W03_O3=["Escolha o evento", "Defina a mensagem", "Escolha a imagem", "Escolha o texto", "Organize na folha"];
@@ -623,6 +672,11 @@ var A6W04_Q5=[{"q": "Dizer que o ponto não conta na imagem é:", "ok": "Um erro
 var A6W04_QK=[{"q": "A curva é uma:", "ok": "Linha. Forma um caminho", "w": ["Só um ponto", "Só uma cor"]}, {"q": "Direção é o:", "ok": "Rumo", "w": ["Peso", "Preço"]}, {"q": "O primeiro passo é:", "ok": "Faça só pontos", "w": ["Variar sem ter feito nada", "Misturar sem ter traços"]}, {"q": "A linha grossa chama:", "ok": "Atenção. Tem mais peso visual", "w": ["Silêncio", "Esquecimento"]}, {"q": "Criar um efeito é:", "ok": "Testar", "w": ["Usar uma linha só", "Evitar os testes"]}];
 REG(4,{skill:{a6w04:"Ponto e linha (EF69AR04)"},erro:{a6w04:'Conceito trocado'},errox:{a6w04:"O aluno confunde ideias da semana: ponto e linha."},
  gen:{
+ a6cz_m:function(){return CZI('a6w04','marca',{dicas:['Ponto é uma marca pequena e concentrada.','Linha é uma marca que segue um caminho.'],passos:['Olhe cada marca.','Pergunte: ela é pequena e concentrada, ou segue um caminho?','Marque só as concentradas.'],mk:function(it){
+ var P=['<g transform="translate(X Y)"><circle r="7" fill="COR"/></g>','<g transform="translate(X Y)"><circle r="13" fill="COR"/></g>','<g transform="translate(X Y)"><rect x="-6" y="-6" width="12" height="12" fill="COR"/></g>','<g transform="translate(X Y)"><circle r="4" fill="COR"/></g>'];
+ var L=['<g transform="translate(X Y)"><line x1="-36" y1="0" x2="36" y2="0" stroke="COR" stroke-width="5" stroke-linecap="round"/></g>','<g transform="translate(X Y)"><path d="M-36 10 Q0 -30 36 10" stroke="COR" stroke-width="5" fill="none" stroke-linecap="round"/></g>','<g transform="translate(X Y)"><polyline points="-36,10 -18,-12 0,10 18,-12 36,10" stroke="COR" stroke-width="5" fill="none" stroke-linejoin="round"/></g>','<g transform="translate(X Y)"><circle r="24" stroke="COR" stroke-width="5" fill="none"/></g>','<g transform="translate(X Y)"><line x1="-30" y1="24" x2="30" y2="-24" stroke="COR" stroke-width="5" stroke-linecap="round"/></g>'];
+ var np=CZr(2,4),d=shuf(P).slice(0,np).map(function(s){return {p:1,svg:s}}).concat(shuf(L).slice(0,8-np).map(function(s){return {p:0,svg:s}}));d=shuf(d);it.d=d;it.resp=[];d.forEach(function(m,i){if(m.p)it.resp.push(i)});it.wrong=[it.resp[0]];
+ it.enun='Toque em <b>todas</b> as marcas que são <b>pontos</b>.';it.gab='As '+np+' marcas pequenas e concentradas (em verde)';it.porque='Ponto é marca concentrada. Linha é marca que percorre um caminho, reta, curva ou fechada.';it.diag=function(){return {cod:'a6w04',msg:'Confira: algum ponto ficou de fora, ou você marcou uma linha.'}}}})()},
  a6w04_1:BIN('a6w04',A6W04_I1,["Ponto", "Linha"],["Qual exemplo corresponde a \"Ponto\"?", "Qual exemplo corresponde a \"Linha\"?"],["Ponto e linha são elementos básicos da imagem.", "Veja que marca é ponto e qual é linha."]),
  a6w04_2:MQ('a6w04',A6W04_Q2,"Releia a pergunta.",["Traço é a marca e contorno é a borda da forma.", "Textura é a superfície e direção é o rumo da linha."]),
  a6w04_3:function(){return BO('a6w04',[{q:"Ordene: Do ponto à imagem.",it:A6W04_O3,d:["Compor com pontos e linhas tem ordem.", "Primeiro fazer só pontos, depois só linhas, misturar os dois, variar a espessura e variar a direção."],p:['Primeiro?','Ordene.','Ordem: '+A6W04_O3.join(', ')+'.'],cod:'a6w04',msg:'Siga a ordem.'}])()},
@@ -630,7 +684,7 @@ REG(4,{skill:{a6w04:"Ponto e linha (EF69AR04)"},erro:{a6w04:'Conceito trocado'},
  a6w04_5:MQ('a6w04',A6W04_Q5,"Releia a pergunta.",["Agora você avalia ideias sobre ponto e linha.", "Lembre que o ponto forma imagens, que a linha tem vários usos e que o efeito depende do contexto."]),
  a6w04_q:MQ('a6w04',A6W04_QK,"Pense no que estudou.",["Pingo, Pontilhado e Toque leve são pontos. Traço reto, Curva e Contorno são linhas. Os dois elementos constroem a imagem.", "O ponto forma imagens. A linha tem vários usos. O efeito depende do contexto. É melhor testar linhas. A semana 5 trata de cor e escala."])
  }});
-var WK={disc:'Arte',foot:'As situações, pessoas e lugares das questões foram criados para o exercício.',ano:6,n:4,rev:[3],titulo:'Ponto e linha',pergunta:'Como o ponto e a linha constroem uma imagem?',objetivo:'<a href="lab/" style="font-weight:700;color:#0f766e">Abrir o jogo interativo da semana</a><br>Nesta semana você treina a reconhecer pontos, linhas e os efeitos que eles criam numa imagem.',habs:['EF69AR04'],objeto:"Elementos da linguagem (Artes visuais).",exemplos:[{titulo:'Ponto e linha',enun:'Observe.',passos:[{t:'Pingo, Pontilhado e Toque leve são pontos. Traço reto, Curva e Contorno são linhas. Os dois elementos constroem a imagem.',vis:CENA.pontos('cz64')},{t:'Traço é a marca. Contorno é a borda. Textura é a superfície. Direção é o rumo.'},{t:'Fazer só pontos, só linhas, misturar os dois, variar a espessura e variar a direção.'},{t:'A linha reta passa firmeza. A linha curva sugere suavidade. A linha em zigue-zague sugere agitação. A linha grossa chama atenção.'}],check:{q:'A curva é uma:',opts:[{t:'Linha',ok:1,fb:'Isso mesmo.'},{t:'Só um ponto',fb:'Não. Releia o primeiro passo.'},{t:'Só uma cor',fb:'Não. Releia o primeiro passo.'}]}}],etapas:{apoio:{n:8,gens:['a6w04_1','a6w04_2','a6w04_3','a6w04_q','a6w04_4','a6w04_5','a6w03_1','a6w04_q']},sozinho:{n:9,gens:['a6w04_1','a6w04_2','a6w04_3','a6w04_4','a6w04_5','a6w04_q','a6w03_q','a6w04_1','a6w04_2']},problemas:{n:5,gens:['a6w04_q','a6w04_2','a6w04_4','a6w04_5','a6w04_q']},dominio:{n:10,gens:['a6w04_1','a6w04_2','a6w04_3','a6w04_4','a6w04_5','a6w04_q','a6w04_1','a6w04_4','a6w03_1','a6w02_3']}},aula:{tjogo:25,tsala:25,nome:'Pontos e linhas',jogo:'Os alunos jogam as etapas 1 a 3, e podem usar o jogo interativo.',desc:'Compor uma imagem usando só pontos e linhas e observar os efeitos criados.',mat:'Papel e lápis macio. Caneta de ponta fina.',passos:['Faça só pontos.','Faça só linhas.','Misture os dois.','Varie a espessura.','Varie a direção.','Mostre ao colega.'],reg:'No caderno, o aluno registre qual efeito cada linha criou.'}};
+var WK={disc:'Arte',foot:'As situações, pessoas e lugares das questões foram criados para o exercício.',ano:6,n:4,rev:[3],titulo:'Ponto e linha',pergunta:'Como o ponto e a linha constroem uma imagem?',objetivo:'<a href="lab/" style="font-weight:700;color:#0f766e">Abrir o jogo interativo da semana</a><br>Nesta semana você treina a reconhecer pontos, linhas e os efeitos que eles criam numa imagem.',habs:['EF69AR04'],objeto:"Elementos da linguagem (Artes visuais).",exemplos:[{titulo:'Ponto e linha',enun:'Observe.',passos:[{t:'Pingo, Pontilhado e Toque leve são pontos. Traço reto, Curva e Contorno são linhas. Os dois elementos constroem a imagem.',vis:CENA.pontos('cz64')},{t:'Traço é a marca. Contorno é a borda. Textura é a superfície. Direção é o rumo.'},{t:'Fazer só pontos, só linhas, misturar os dois, variar a espessura e variar a direção.'},{t:'A linha reta passa firmeza. A linha curva sugere suavidade. A linha em zigue-zague sugere agitação. A linha grossa chama atenção.'}],check:{q:'A curva é uma:',opts:[{t:'Linha',ok:1,fb:'Isso mesmo.'},{t:'Só um ponto',fb:'Não. Releia o primeiro passo.'},{t:'Só uma cor',fb:'Não. Releia o primeiro passo.'}]}}],etapas:{apoio:{n:8,gens:['a6cz_m','a6w04_2','a6cz_m','a6w04_q','a6cz_m','a6w04_5','a6cz_m','a6w04_q']},sozinho:{n:9,gens:['a6cz_m','a6w04_2','a6cz_m','a6w04_4','a6cz_m','a6w04_q','a6cz_m','a6w04_1','a6cz_m']},problemas:{n:5,gens:['a6cz_m','a6w04_2','a6cz_m','a6w04_5','a6cz_m']},dominio:{n:10,gens:['a6cz_m','a6w04_2','a6w04_3','a6cz_m','a6w04_5','a6w04_q','a6cz_m','a6w04_4','a6w03_1','a6cz_m']}},aula:{tjogo:25,tsala:25,nome:'Pontos e linhas',jogo:'Os alunos jogam as etapas 1 a 3, e podem usar o jogo interativo.',desc:'Compor uma imagem usando só pontos e linhas e observar os efeitos criados.',mat:'Papel e lápis macio. Caneta de ponta fina.',passos:['Faça só pontos.','Faça só linhas.','Misture os dois.','Varie a espessura.','Varie a direção.','Mostre ao colega.'],reg:'No caderno, o aluno registre qual efeito cada linha criou.'}};
 var HAB={"EF69AR04": "Analisar os elementos constitutivos das artes visuais (ponto, linha, forma, direção, cor, tom, escala, dimensão, espaço, movimento etc.) na apreciação de diferentes produções artísticas."};
 
 // ---------- nucleo do jogo ----------
@@ -709,6 +763,7 @@ var W={
   get:function(){return W.reta.v},ok:function(it,v){return near(v,it.resp,it.tol)},trava:function(it){W.reta.on=false;$('#rm').disabled=$('#rp').disabled=true},
   gab:function(it){var c={};for(var k in it.cfg)c[k]=it.cfg[k];c.mark=W.reta.v;c.gab=it.resp;return 'o ponto correto está indicado pelo triângulo verde.'+retaSVG(c)}}
 };
+if(typeof CZW!=='undefined')W.cz=CZW;
 // ---------- etapas de pratica ----------
 function pratica(nome){var cfg=WK.etapas[nome],idx={apoio:2,sozinho:3,problemas:4,dominio:5}[nome],dom=nome==='dominio';
  var fila=[],i,extra=0,pos=0,ac1=0,tot=0;for(i=0;i<cfg.n;i++)fila.push(cfg.gens[i%cfg.gens.length]);if(dom)fila=shuf(fila);
