@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fuso no Mapa</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+
+:root{--v1:#2a1650;--v2:#472785;--v3:#6a3fc0;--v4:#9a78dd;--v5:#cfc0f0;--v6:#f1ecfb;--luz:#ecc8ff;--pino:#c77dff;--texto:#2a1650;--suave:#5d4f7a;--linha:#cfc0f0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#fff;color:var(--texto);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer;border:0}
+.oculto{display:none!important}
+
+/* ---------- telas de início e fim ---------- */
+.tela{max-width:720px;margin:0 auto;padding:28px 18px 48px}
+.marca{background:var(--v2);color:#fff;border-radius:22px;padding:26px 22px;text-align:center}
+.marca h1{font-size:2.3rem;line-height:1.1;font-weight:900;letter-spacing:-.5px}
+.marca h1 span{color:var(--luz)}
+.marca p{margin-top:8px;font-size:1.05rem;font-weight:600}
+.bloco{margin-top:18px;border:3px solid var(--linha);border-radius:20px;padding:18px}
+.bloco h2{font-size:1.05rem;font-weight:900;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;color:var(--v1)}
+.passos{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.passo{border-radius:16px;padding:14px;color:#fff;font-weight:700;font-size:.98rem}
+.passo b{display:block;font-size:1.7rem;font-weight:900;line-height:1;color:var(--luz)}
+.p1{background:var(--v4)}.p2{background:var(--v3)}.p3{background:var(--v2)}
+.niveis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.nivel{border-radius:18px;padding:16px;color:#fff;text-align:left;border:5px solid transparent;opacity:.6;transition:opacity .15s,transform .15s}
+.nivel.ativo{opacity:1;border-color:var(--luz);box-shadow:0 0 0 3px var(--v1);transform:translateY(-2px)}
+.nivel strong{display:block;font-size:1.3rem;font-weight:900}
+.nivel em{display:block;font-style:normal;font-weight:700;font-size:.9rem;margin-top:2px}
+.nivel code{display:inline-block;margin-top:10px;background:var(--v6);color:var(--texto);font:800 .95rem ui-monospace,Menlo,Consolas,monospace;padding:4px 9px;border-radius:9px}
+.n0{background:var(--v4)}.n1{background:var(--v3)}.n2{background:var(--v1)}
+.campo{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.campo input{flex:1;min-width:180px;font:inherit;font-weight:700;padding:13px 14px;border:3px solid var(--v3);border-radius:14px;outline:0;color:var(--texto)}
+.btn{background:var(--v3);color:#fff;font-weight:900;font-size:1.1rem;padding:14px 22px;border-radius:14px}
+.btn.grande{width:100%;font-size:1.35rem;padding:18px;margin-top:18px;background:var(--v2)}
+.btn.claro{background:var(--v6);color:var(--v1);border:3px solid var(--v3)}
+.btn:disabled{opacity:.5;cursor:default}
+.nota{font-size:.88rem;color:var(--suave);margin-top:8px;font-weight:600}
+.album{margin-top:18px;background:var(--v6);border:3px solid var(--v4);border-radius:18px;padding:14px 16px;font-weight:800}
+.album b{color:var(--v3);font-size:1.3rem}
+.rank h2{background:var(--v5);margin:-18px -18px 12px;padding:12px 18px;border-radius:16px 16px 0 0}
+.rank ol{list-style:none}
+.rank li{display:flex;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:2px solid var(--linha);font-weight:700}
+.rank li:last-child{border-bottom:0}
+.rank .pos{display:inline-block;min-width:2.2em;color:var(--v3);font-weight:900}
+.rank .pts{color:var(--v2);font-weight:900;white-space:nowrap}
+.total{background:var(--v2);color:#fff;border-radius:22px;padding:24px;text-align:center}
+.total b{display:block;font-size:3.2rem;font-weight:900;line-height:1.05;color:var(--luz)}
+.total span{font-weight:800;font-size:1.05rem;display:block}
+.total .tacas{margin-top:10px;display:flex;justify-content:center;gap:6px}
+.total .tacas svg{width:34px;height:34px}
+.total .tacas svg.nao{opacity:.25}
+.resumo li{font-size:.94rem;padding:10px 2px;border-bottom:2px solid var(--linha);font-weight:700;list-style:none}
+.resumo li:last-child{border-bottom:0}
+.resumo li span{display:block;color:var(--suave);font-size:.86rem}
+
+/* ---------- tela do jogo ---------- */
+#jogo{position:fixed;inset:0;background:#fff}
+#mapa{position:absolute;inset:0;background:var(--v6)}
+.hud{position:absolute;left:0;right:0;z-index:900;pointer-events:none;display:flex;justify-content:center;padding:0 10px}
+.hud > *{pointer-events:auto}
+.topo{top:10px}
+.caixa{width:100%;max-width:560px}
+.alvo{background:color-mix(in srgb,var(--v1) 90%,transparent);color:#fff;border-radius:18px;padding:0 12px 10px;border:3px solid #fff;box-shadow:0 6px 18px rgba(31,42,20,.35);backdrop-filter:blur(4px)}
+.meta{display:flex;align-items:center;gap:10px;margin:0 -12px;padding:8px 12px;background:var(--luz);color:var(--v1);border-radius:14px 14px 0 0}
+.meta b{font-size:1.5rem;font-weight:900;letter-spacing:2px;line-height:1}
+.meta span{font-weight:800;font-size:.92rem;line-height:1.2}
+.coords{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.coord{background:rgba(255,255,255,.16);border:2px solid color-mix(in srgb,var(--luz) 55%,transparent);border-radius:12px;padding:6px 10px}
+.coord i{display:block;font-style:normal;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--luz)}
+.coord strong{display:block;font-size:1.45rem;font-weight:900;line-height:1.15;white-space:nowrap}
+.barra{height:12px;background:rgba(255,255,255,.28);border-radius:8px;margin-top:9px;overflow:hidden}
+.barra div{height:100%;width:100%;background:var(--luz);border-radius:8px}
+.barra.pouco div{animation:pisca .6s steps(2) infinite}
+@keyframes pisca{50%{opacity:.25}}
+.placar{display:flex;justify-content:space-between;font-weight:800;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;margin-top:7px}
+.placar b{color:var(--luz)}
+.tempo{font-variant-numeric:tabular-nums}
+.onde{margin-top:8px;display:inline-block;background:rgba(255,255,255,.84);border:3px solid var(--v3);color:var(--texto);border-radius:12px;padding:5px 11px;font-weight:800;font-size:.92rem;backdrop-filter:blur(4px)}
+.onde b{color:var(--v3)}
+.mira{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;z-index:800;pointer-events:none}
+.base{bottom:30px}
+.colocar{width:100%;background:var(--v2);color:#fff;font-weight:900;font-size:1.35rem;padding:17px;border-radius:18px;border:3px solid #fff;box-shadow:0 6px 18px rgba(31,42,20,.35)}
+.sair{position:absolute;z-index:950;right:10px;bottom:150px;background:rgba(255,255,255,.88);border:3px solid var(--v1);color:var(--v1);font-weight:900;border-radius:12px;padding:6px 12px;font-size:.85rem}
+.resultado{background:rgba(255,255,255,.9);border:4px solid var(--v3);border-radius:20px;padding:0;box-shadow:0 6px 18px rgba(31,42,20,.35);backdrop-filter:blur(5px);text-align:center;max-height:62vh;display:flex;flex-direction:column;overflow:hidden}
+.rolagem{overflow-y:auto;padding:12px 16px 6px}
+.botoes{padding:6px 16px 14px;display:grid;gap:8px;border-top:2px solid var(--linha)}
+.resultado.compacto .some{display:none}
+.trofeu{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--v2);color:var(--luz);border-radius:14px;padding:6px 12px;margin-bottom:10px;font-weight:900;font-size:1.08rem}
+.trofeu svg{width:40px;height:40px;flex:none;animation:sobe .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes sobe{from{transform:scale(.2) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
+.resultado .rot{font-weight:800;font-size:.82rem;text-transform:uppercase;letter-spacing:.5px;color:var(--suave)}
+.resultado .dist{font-size:2.1rem;font-weight:900;line-height:1.05;color:var(--v3)}
+.resultado p{font-weight:700;margin-top:6px;font-size:.95rem}
+.resultado.compacto .lugar{margin-top:0}
+.lugar{margin-top:10px;background:var(--v6);border:3px solid var(--v4);border-radius:14px;padding:10px 12px;text-align:left}
+.lugar small{display:block;font-weight:800;font-size:.74rem;text-transform:uppercase;letter-spacing:.6px;color:var(--v3)}
+.lugar h3{font-size:1.2rem;font-weight:900;line-height:1.2;color:var(--v1)}
+.lugar p{font-weight:600;margin-top:4px}
+.resultado .ganho{display:inline-block;margin-top:10px;background:var(--luz);color:var(--v1);border-radius:12px;padding:5px 14px;font-weight:900;font-size:1.02rem}
+.resultado .btn{width:100%}
+.resultado .btn.claro{font-size:.92rem;padding:9px 12px}
+.rotulo{position:absolute;z-index:700;pointer-events:none;background:rgba(255,255,255,.86);border:2px solid var(--v3);color:var(--v2);font-weight:900;font-size:.78rem;padding:1px 6px;border-radius:8px;white-space:nowrap;transform:translate(0,-50%)}
+.rotulo.lon{transform:translate(-50%,0)}
+.rotulo.zero{border-color:#e0908a;color:#b4554e}
+.rotulo.tropico{border-color:#b9a13a;color:#7d6a14;border-style:dashed;transform:translate(-100%,-50%)}
+.pino{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.pino.meu{background:var(--v1)}
+.pino.certo{background:var(--pino);border-color:var(--v1)}
+.bolinha{width:16px;height:16px;border-radius:50%;background:var(--v4);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.leaflet-tooltip.nomeGrupo{background:rgba(255,255,255,.9);border:2px solid var(--v4);color:var(--v1);font-weight:800;font-size:.76rem;padding:1px 6px;border-radius:8px;box-shadow:none}
+.leaflet-tooltip.nomeGrupo:before{display:none}
+.leaflet-control-attribution{font-size:10px}
+#mapa .leaflet-bottom.leaflet-left{bottom:140px}
+#jogo.conferindo .leaflet-bottom.leaflet-left,#jogo.conferindo .topo,#jogo.conferindo #rotulos{display:none}
+.erro{background:#fbeceb;border:3px solid #b4554e;border-radius:16px;padding:14px;font-weight:700;margin-top:18px}
+@media(max-width:420px){.coord strong{font-size:1.2rem}.marca h1{font-size:1.9rem}.meta b{font-size:1.3rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.mira{color:var(--v1)}
+#jogo.painelado #mapa .leaflet-bottom.leaflet-left{display:block;bottom:calc(var(--painel,260px) + 44px)}
+#jogo.painelado.conferindo #mapa .leaflet-bottom.leaflet-left{display:none}
+
+.coords.um{grid-template-columns:1fr}
+.coords.tres{grid-template-columns:1fr 1fr 1fr}
+.coord strong.menor{font-size:1.12rem;white-space:normal;line-height:1.2}
+.painel{background:rgba(255,255,255,.9);border:4px solid var(--v3);border-radius:20px;padding:12px 14px 14px;box-shadow:0 6px 18px rgba(0,0,0,.3);backdrop-filter:blur(5px);text-align:center}
+.painel h4{font-size:.8rem;font-weight:900;text-transform:uppercase;letter-spacing:.5px;color:var(--suave);margin-bottom:6px}
+.painel .btn{width:100%;margin-top:10px}
+.rosa{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:230px;margin:0 auto}
+.rosa button{background:var(--v6);border:3px solid var(--v4);color:var(--v1);font-weight:900;border-radius:12px;padding:8px 0;font-size:.95rem}
+.rosa button.sel{background:var(--v2);color:var(--luz);border-color:var(--v1)}
+.rosa span{display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:var(--v3);font-weight:900}
+.regua{margin-top:8px}
+.regua output{display:block;font-size:1.7rem;font-weight:900;color:var(--v3);line-height:1.1}
+.regua input{width:100%;accent-color:var(--v3);height:34px}
+.relogio{display:flex;align-items:center;justify-content:center;gap:10px}
+.relogio button{width:58px;height:58px;border-radius:16px;background:var(--v2);color:var(--luz);font-size:1.9rem;font-weight:900;line-height:1}
+.relogio output{min-width:150px;font-size:2.5rem;font-weight:900;color:var(--v1);font-variant-numeric:tabular-nums;line-height:1}
+.relogio small{display:block;font-size:.8rem;font-weight:800;color:var(--v3);text-transform:uppercase;letter-spacing:.5px;margin-top:4px}
+.duplo{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+.etiqueta{background:rgba(255,255,255,.92);border:2px solid var(--v2);color:var(--v1);font-weight:900;font-size:.8rem;padding:1px 7px;border-radius:9px;white-space:nowrap}
+.leaflet-tooltip.etiqueta:before{display:none}
+#jogo.painelado .sair{bottom:auto;top:205px}
+</style>
+</head>
+<body>
+
+<div class="tela" id="inicio">
+  <div class="marca"><h1 id="iTitulo"></h1><p id="iLema"></p></div>
+  <div class="bloco"><h2>Como jogar</h2><div class="passos" id="iPassos"></div></div>
+  <div class="bloco"><h2>Escolha o nível</h2><div class="niveis" id="niveis"></div></div>
+  <div class="bloco">
+    <h2>Seu apelido</h2>
+    <div class="campo"><input id="apelido" maxlength="16" placeholder="Apelido para o ranking" autocomplete="off"></div>
+    <p class="nota">Use só um apelido. Não escreva nome completo, escola ou telefone.</p>
+    <button class="btn grande" id="comecar">Começar</button>
+  </div>
+  <div class="bloco rank"><h2 id="rankTitulo">Ranking global</h2><ol id="rankLista"><li><span>Carregando o ranking...</span></li></ol></div>
+  <p class="nota" id="iCreditos"></p>
+  <div class="erro oculto" id="erroMapa">O mapa não carregou. Verifique a conexão com a internet e recarregue a página.</div>
+</div>
+
+<div id="jogo" class="oculto">
+  <div id="mapa"></div>
+  <div id="rotulos"></div>
+  <svg class="mira" viewBox="0 0 54 54" aria-hidden="true">
+    <circle cx="27" cy="27" r="17" fill="none" stroke="#fff" stroke-width="7"/>
+    <circle cx="27" cy="27" r="17" fill="none" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M27 2v16M27 36v16M2 27h16M36 27h16" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+    <path d="M27 2v16M27 36v16M2 27h16M36 27h16" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="27" cy="27" r="2.5" fill="currentColor"/>
+  </svg>
+  <div class="hud topo"><div class="caixa">
+    <div class="alvo">
+      <div class="meta"><b id="hRotulo">META</b><span id="hSub"></span></div>
+      <div class="coords" id="hCampos"></div>
+      <div class="barra" id="hBarra"><div></div></div>
+      <div class="placar"><span>Rodada <b id="hRodada">1</b> de 5</span><span><b id="hPontos">0</b> pontos</span><span class="tempo">Tempo <b id="hTempo">0 s</b></span></div>
+    </div>
+    <div class="onde oculto" id="hOnde"></div>
+  </div></div>
+  <button class="sair" id="sair">Sair</button>
+  <div class="hud base"><div class="caixa">
+    <button class="colocar" id="colocar"></button>
+    <div class="painel oculto" id="painel"><div id="pCorpo"></div><button class="btn" id="pOk">Responder</button></div>
+    <div class="resultado oculto" id="resultado">
+      <div class="rolagem" id="rRolagem">
+        <div class="trofeu oculto some" id="rTrofeu"></div>
+        <div class="rot some" id="rTitulo"></div>
+        <div class="dist some" id="rDist"></div>
+        <p class="some" id="rDica"></p>
+        <div class="lugar"><small class="some" id="rMeta"></small><h3 id="rNome"></h3><p class="some" id="rTexto"></p></div>
+        <div class="ganho some" id="rGanho"></div>
+      </div>
+      <div class="botoes">
+        <button class="btn claro oculto" id="verExtra"></button>
+        <button class="btn" id="proximo">Próxima</button>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<div class="tela oculto" id="fim">
+  <div class="total"><span id="fNivel"></span><b id="fTotal">0</b><span>pontos</span><div class="tacas" id="fTacas"></div><span id="fTrofeus"></span></div>
+  <div class="bloco"><h2>Suas rodadas</h2><ul class="resumo" id="fResumo"></ul></div>
+  <p class="nota" id="fEnvio"></p>
+  <div class="bloco rank"><h2 id="fRankTitulo">Ranking global</h2><ol id="fRankLista"></ol></div>
+  <button class="btn grande" id="denovo">Jogar de novo</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ================= MOTOR COMUM DOS JOGOS DE MAPA ================= */
+const $ = id => document.getElementById(id);
+const escolhe = v => v[Math.floor(Math.random()*v.length)];
+const embaralha = v => v.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const numBR = (n,c) => n.toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c});
+const intBR = n => Math.round(n).toLocaleString('pt-BR');
+const RAD = Math.PI/180;
+function distKm(a,b){
+  const dLat=(b.lat-a.lat)*RAD, dLon=(b.lng-a.lng)*RAD;
+  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*RAD)*Math.cos(b.lat*RAD)*Math.sin(dLon/2)**2;
+  return 2*6371.0088*Math.asin(Math.sqrt(h));
+}
+function textoDist(km){
+  if(km<1) return intBR(km*1000)+' m';
+  if(km<100) return numBR(km,1)+' km';
+  return intBR(km)+' km';
+}
+function textoCaminhada(km){
+  const h=km/5;
+  if(h<1) return Math.max(1,Math.round(h*60))+' minutos';
+  if(h<48) return intBR(h)+(Math.round(h)===1?' hora':' horas');
+  return intBR(h)+' horas ('+intBR(h/24)+' dias)';
+}
+function coordTexto(v,tipo,casas,sinal){
+  const f=10**casas, a=Math.round(v*f)/f;
+  if(sinal) return (a<0?'-':'')+numBR(Math.abs(a),casas);
+  if(a===0) return '0°';
+  return numBR(Math.abs(a),casas)+'° '+(tipo==='lat'?(a<0?'Sul':'Norte'):(a<0?'Oeste':'Leste'));
+}
+function ladoTexto(alvo,pin){
+  const kmNS=Math.abs(alvo.lat-pin.lat)*111.32, kmLO=Math.abs(alvo.lng-pin.lng)*111.32*Math.cos(alvo.lat*RAD), p=[];
+  if(kmNS>=0.05) p.push(textoDist(kmNS)+' ao '+(alvo.lat>pin.lat?'norte':'sul'));
+  if(kmLO>=0.05) p.push(textoDist(kmLO)+' a '+(alvo.lng>pin.lng?'leste':'oeste'));
+  return p.join(' e ')||'bem aqui';
+}
+const COR = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TACA = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h28v14c0 9-6 16-14 16s-14-7-14-16z" fill="#d9c65a" stroke="#1f1f1f" stroke-width="3" stroke-linejoin="round"/><path d="M18 12H8c0 9 4 14 11 15M46 12h10c0 9-4 14-11 15" fill="none" stroke="#1f1f1f" stroke-width="3" stroke-linecap="round"/><path d="M28 38h8v8h-8z" fill="#b9a13a" stroke="#1f1f1f" stroke-width="3"/><path d="M20 46h24v8H20z" fill="#d9c65a" stroke="#1f1f1f" stroke-width="3" stroke-linejoin="round"/><path d="M26 14v9" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>';
+const pino = c => L.divIcon({className:'',html:'<div class="pino '+c+'"></div>',iconSize:[26,26],iconAnchor:[13,30]});
+const bolinha = () => L.divIcon({className:'',html:'<div class="bolinha"></div>',iconSize:[16,16],iconAnchor:[8,8]});
+function marca(camada,p,tipo,texto){
+  const m=L.marker(p,{icon:tipo==='bolinha'?bolinha():pino(tipo),interactive:false}).addTo(camada);
+  if(texto) m.bindTooltip(texto,{permanent:true,direction:'top',className:'etiqueta',offset:[0,tipo==='bolinha'?-6:-28]});
+  return m;
+}
+function vistos(chave){ try{ return JSON.parse(localStorage.getItem(chave)||'[]'); }catch(e){ return []; } }
+function marcaVisto(chave,id){ try{ const v=vistos(chave); if(!v.includes(id)){ v.push(id); localStorage.setItem(chave,JSON.stringify(v)); } }catch(e){} }
+function filaNova(chave,lista,idDe,n){     // prioriza o que a pessoa ainda não viu
+  const v=vistos(chave); let f=lista.filter(x=>!v.includes(idDe(x)));
+  if(f.length<n) f=lista.slice();
+  return embaralha(f);
+}
+
+const CIDADES = [{"n":"Tóquio, Japão","lat":35.69,"lng":139.692,"tz":"Asia/Tokyo"},
+{"n":"Pequim, China","lat":39.907,"lng":116.397,"tz":"Asia/Shanghai"},
+{"n":"Sydney, Austrália","lat":-33.868,"lng":151.207,"tz":"Australia/Sydney"},
+{"n":"Auckland, Nova Zelândia","lat":-36.849,"lng":174.763,"tz":"Pacific/Auckland"},
+{"n":"Honolulu, Havaí","lat":21.307,"lng":-157.858,"tz":"Pacific/Honolulu"},
+{"n":"Los Angeles, Estados Unidos","lat":34.052,"lng":-118.244,"tz":"America/Los_Angeles"},
+{"n":"Denver, Estados Unidos","lat":39.739,"lng":-104.985,"tz":"America/Denver"},
+{"n":"Chicago, Estados Unidos","lat":41.85,"lng":-87.65,"tz":"America/Chicago"},
+{"n":"Nova York, Estados Unidos","lat":40.714,"lng":-74.006,"tz":"America/New_York"},
+{"n":"Cidade do México","lat":19.428,"lng":-99.128,"tz":"America/Mexico_City"},
+{"n":"Bogotá, Colômbia","lat":4.61,"lng":-74.082,"tz":"America/Bogota"},
+{"n":"Lima, Peru","lat":-12.043,"lng":-77.028,"tz":"America/Lima"},
+{"n":"Santiago, Chile","lat":-33.457,"lng":-70.648,"tz":"America/Santiago"},
+{"n":"Buenos Aires, Argentina","lat":-34.613,"lng":-58.377,"tz":"America/Argentina/Buenos_Aires"},
+{"n":"São Paulo, Brasil","lat":-23.547,"lng":-46.636,"tz":"America/Sao_Paulo"},
+{"n":"Manaus, Brasil","lat":-3.102,"lng":-60.025,"tz":"America/Manaus"},
+{"n":"Rio Branco, Acre","lat":-9.975,"lng":-67.81,"tz":"America/Rio_Branco"},
+{"n":"Lisboa, Portugal","lat":38.717,"lng":-9.133,"tz":"Europe/Lisbon"},
+{"n":"Londres, Inglaterra","lat":51.509,"lng":-0.126,"tz":"Europe/London"},
+{"n":"Paris, França","lat":48.853,"lng":2.349,"tz":"Europe/Paris"},
+{"n":"Berlim, Alemanha","lat":52.524,"lng":13.411,"tz":"Europe/Berlin"},
+{"n":"Madri, Espanha","lat":40.416,"lng":-3.703,"tz":"Europe/Madrid"},
+{"n":"Roma, Itália","lat":41.892,"lng":12.511,"tz":"Europe/Rome"},
+{"n":"Atenas, Grécia","lat":37.984,"lng":23.728,"tz":"Europe/Athens"},
+{"n":"Cairo, Egito","lat":30.063,"lng":31.25,"tz":"Africa/Cairo"},
+{"n":"Moscou, Rússia","lat":55.752,"lng":37.616,"tz":"Europe/Moscow"},
+{"n":"Istambul, Turquia","lat":41.014,"lng":28.95,"tz":"Europe/Istanbul"},
+{"n":"Dubai, Emirados Árabes","lat":25.077,"lng":55.309,"tz":"Asia/Dubai"},
+{"n":"Teerã, Irã","lat":35.694,"lng":51.422,"tz":"Asia/Tehran"},
+{"n":"Cabul, Afeganistão","lat":34.528,"lng":69.172,"tz":"Asia/Kabul"},
+{"n":"Karachi, Paquistão","lat":24.861,"lng":67.01,"tz":"Asia/Karachi"},
+{"n":"Délhi, Índia","lat":28.652,"lng":77.231,"tz":"Asia/Kolkata"},
+{"n":"Katmandu, Nepal","lat":27.702,"lng":85.321,"tz":"Asia/Kathmandu"},
+{"n":"Daca, Bangladesh","lat":23.71,"lng":90.407,"tz":"Asia/Dhaka"},
+{"n":"Yangon, Mianmar","lat":16.805,"lng":96.156,"tz":"Asia/Yangon"},
+{"n":"Bangcoc, Tailândia","lat":13.754,"lng":100.501,"tz":"Asia/Bangkok"},
+{"n":"Jacarta, Indonésia","lat":-6.215,"lng":106.845,"tz":"Asia/Jakarta"},
+{"n":"Singapura","lat":1.29,"lng":103.85,"tz":"Asia/Singapore"},
+{"n":"Hong Kong, China","lat":22.278,"lng":114.175,"tz":"Asia/Hong_Kong"},
+{"n":"Seul, Coreia do Sul","lat":37.566,"lng":126.978,"tz":"Asia/Seoul"},
+{"n":"Perth, Austrália","lat":-31.952,"lng":115.861,"tz":"Australia/Perth"},
+{"n":"Adelaide, Austrália","lat":-34.929,"lng":138.599,"tz":"Australia/Adelaide"},
+{"n":"Vladivostok, Rússia","lat":43.106,"lng":131.874,"tz":"Asia/Vladivostok"},
+{"n":"Anchorage, Alasca","lat":61.218,"lng":-149.9,"tz":"America/Anchorage"},
+{"n":"Reykjavik, Islândia","lat":64.135,"lng":-21.895,"tz":"Atlantic/Reykjavik"},
+{"n":"Nairóbi, Quênia","lat":-1.283,"lng":36.817,"tz":"Africa/Nairobi"},
+{"n":"Lagos, Nigéria","lat":6.454,"lng":3.395,"tz":"Africa/Lagos"},
+{"n":"Joanesburgo, África do Sul","lat":-26.202,"lng":28.044,"tz":"Africa/Johannesburg"},
+{"n":"Luanda, Angola","lat":-8.837,"lng":13.234,"tz":"Africa/Luanda"},
+{"n":"Dacar, Senegal","lat":14.694,"lng":-17.444,"tz":"Africa/Dakar"},
+{"n":"St. John's, Canadá","lat":47.565,"lng":-52.709,"tz":"America/St_Johns"},
+{"n":"Cuiabá, Brasil","lat":-15.596,"lng":-56.097,"tz":"America/Cuiaba"},
+{"n":"Vancouver, Canadá","lat":49.25,"lng":-123.119,"tz":"America/Vancouver"},
+{"n":"Caracas, Venezuela","lat":10.488,"lng":-66.879,"tz":"America/Caracas"},
+{"n":"Havana, Cuba","lat":23.133,"lng":-82.383,"tz":"America/Havana"},
+{"n":"Adis Abeba, Etiópia","lat":9.025,"lng":38.747,"tz":"Africa/Addis_Ababa"},
+{"n":"Maputo, Moçambique","lat":-25.966,"lng":32.583,"tz":"Africa/Maputo"},
+{"n":"Manila, Filipinas","lat":14.604,"lng":120.982,"tz":"Asia/Manila"},
+{"n":"Yakutsk, Rússia","lat":62.034,"lng":129.733,"tz":"Asia/Yakutsk"},
+{"n":"Novosibirsk, Rússia","lat":55.041,"lng":82.935,"tz":"Asia/Novosibirsk"}];
+
+/* ================= QUE HORAS SÃO LÁ ================= */
+function fusoMin(tz,d){          // minutos de diferença para Greenwich, pela base de fusos do próprio navegador
+  const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'});
+  const o={}; f.formatToParts(d).forEach(p=>o[p.type]=+p.value);
+  const base=new Date(d); base.setUTCSeconds(0,0);
+  return Math.round((Date.UTC(o.year,o.month-1,o.day,o.hour%24,o.minute)-base.getTime())/60000);
+}
+const meuFuso=d=>-d.getTimezoneOffset();
+function horaTexto(min){ const m=((min%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
+function diaTexto(min){ const d=Math.floor(min/1440); return d<0?'de ontem':d>0?'de amanhã':'de hoje'; }
+function duracao(min){ const a=Math.abs(min), h=Math.floor(a/60), m=a%60; return (h?h+(h===1?' hora':' horas'):'')+(h&&m?' e ':'')+(m?m+' minutos':''); }
+let qhDelta=0;
+const J={
+  slug:'fuso-no-mapa', nome:'Fuso no Mapa', titulo:['Fuso no','Mapa'],
+  lema:'Aqui é dia. E do outro lado do mapa, que horas são agora?',
+  passos:['Veja a hora de onde você está e o lugar marcado no mapa.','A Terra gira 15 graus por hora. Conte os fusos entre você e o lugar: para leste é mais tarde, para oeste é mais cedo.','Acerte o relógio com os botões de mais e de menos e responda.'],
+  creditos:'Posição e fuso das cidades: base GeoNames. Hora de cada fuso: base de fusos horários do seu navegador. Mapa: OpenStreetMap.',
+  modo:'painel',
+  niveis:[
+    {id:'explorador',nome:'Explorador',resumo:'Fusos de hora cheia, linhas com as horas',tempo:60,rotulos:true,quebrados:false,passo:60},
+    {id:'navegador', nome:'Navegador', resumo:'Fusos de hora cheia, linhas sem as horas',tempo:45,rotulos:false,quebrados:false,passo:60},
+    {id:'cartografo',nome:'Cartógrafo',resumo:'Inclui fusos de meia hora e de 45 minutos',tempo:45,rotulos:false,quebrados:true,passo:15}
+  ],
+  grade(n){ return {passos:[15],passoMin:15,soMeridianos:true,tropicos:false,rotulos:n.rotulos,larguraRotulo:46,
+    rotuloLon:lo=>lo===0?'0 h':(lo>0?'+':'-')+Math.abs(lo/15)+' h', yLon:t=>t.y-($('painel').offsetHeight||200)-64}; },
+  sortear(n){
+    const agora=new Date(), eu=meuFuso(agora);
+    const ok=CIDADES.filter(c=>{ const d=fusoMin(c.tz,agora)-eu; return d!==0 && (n.quebrados || d%60===0); });
+    let fila=filaNova('qh_vistos',ok,c=>c.n,RODADAS);
+    if(n.quebrados){ const q=fila.filter(c=>(fusoMin(c.tz,agora)-eu)%60!==0).slice(0,2); fila=embaralha(q.concat(fila.filter(c=>!q.includes(c)).slice(0,RODADAS-q.length))); }
+    return fila.slice(0,RODADAS);
+  },
+  abrir(r){
+    r.agora=new Date(); r.eu=meuFuso(r.agora); r.la=fusoMin(r.tz,r.agora);
+    r.minLocal=r.agora.getHours()*60+r.agora.getMinutes();
+    marca(camadaInfo,[r.lat,r.lng],'certo',r.n);
+    const meu=r.eu/60*15;
+    if(meu>=-180 && meu<=180) L.polyline([[-80,meu],[80,meu]],{color:COR('--v3'),weight:5,opacity:.55,interactive:false}).addTo(camadaInfo)
+      .bindTooltip('Centro do seu fuso',{permanent:true,direction:'right',className:'etiqueta'});
+    return {rotulo:'META',sub:'Descubra que horas são neste lugar agora',
+      campos:[{t:'Onde você está são',v:horaTexto(r.minLocal)},{t:'Lugar',v:r.n,menor:true}],
+      limites:L.latLngBounds([[Math.max(-60,r.lat-25),Math.max(-170,Math.min(meu,r.lng)-10)],[Math.min(70,r.lat+25),Math.min(170,Math.max(meu,r.lng)+10)]]),zoomMax:4};
+  },
+  painel(r,el,n){
+    qhDelta=0;
+    const bot=(d,t)=>'<button data-d="'+d+'">'+t+'</button>';
+    el.innerHTML='<h4>Acerte o relógio para a hora de lá</h4><div class="relogio">'+bot(-60,'&minus;')+'<div><output id="qhHora"></output><small id="qhDia"></small></div>'+bot(60,'+')+'</div>'+
+      (n.passo<60?'<div class="duplo" style="margin-top:8px"><button class="btn claro" data-d="-15">15 min a menos</button><button class="btn claro" data-d="15">15 min a mais</button></div>':'');
+    const at=()=>{ $('qhHora').textContent=horaTexto(r.minLocal+qhDelta); $('qhDia').textContent=diaTexto(r.minLocal+qhDelta); };
+    el.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{ qhDelta=Math.max(-1560,Math.min(1560,qhDelta+ +b.dataset.d)); at(); });
+    at();
+  },
+  ler(){ return qhDelta; },
+  avaliar(r,resp){
+    const dif=r.la-r.eu, erro=Math.abs(resp-dif), la=r.minLocal+dif;
+    const sol=Math.round(r.lng/15), oficial=r.la/60, lado=r.lng<0?'Oeste':'Leste';
+    const fmt=h=>(h===0?'na mesma hora de':duracao(Math.abs(h)*60)+(h>0?' à frente de':' atrás de'))+' Greenwich';
+    marcaVisto('qh_vistos',r.n);
+    return {base:erro===0?1000:900*Math.exp(-erro/75), acertou:erro===0,
+      titulo:'Agora em '+r.n.split(',')[0]+' são', grande:horaTexto(la)+' '+diaTexto(la),
+      dica:(erro===0?'Você acertou o relógio. ':'Você marcou '+horaTexto(r.minLocal+resp)+' '+diaTexto(r.minLocal+resp)+' e errou por '+duracao(erro)+'. ')+'Este lugar está '+duracao(dif)+(dif>0?' à frente':' atrás')+' de você.',
+      meta:'Longitude '+numBR(Math.abs(r.lng),0)+'° '+lado, nome:r.n,
+      texto:'A Terra gira 15 graus de longitude a cada hora. Pela posição do Sol, este lugar ficaria '+fmt(sol)+'. O fuso oficial daqui hoje fica '+fmt(oficial)+'.'+(sol!==oficial?' A diferença existe porque cada país escolhe o fuso que usa.':''),
+      resumo:r.n, limites:L.latLngBounds([[r.lat-8,r.lng-12],[r.lat+8,r.lng+12]]), zoomMax:5};
+  }
+};
+
+
+/* ---------- estado ---------- */
+const RODADAS = 5, TROPICO = 23.44;
+let nivel = J.niveis[0], mapa = null, camadaGrade = null, camadaResp = null, camadaInfo = null;
+let jogo = null, relogio = null;
+
+/* ---------- tela inicial ---------- */
+function montaInicio(){
+  document.title=J.nome;
+  $('iTitulo').innerHTML=J.titulo[0]+' <span>'+J.titulo[1]+'</span>';
+  $('iLema').textContent=J.lema;
+  $('iPassos').innerHTML=J.passos.map((t,i)=>'<div class="passo p'+(i+1)+'"><b>'+(i+1)+'</b>'+t+'</div>').join('');
+  $('iCreditos').textContent=J.creditos;
+  montaNiveis();
+}
+function montaNiveis(){
+  $('niveis').innerHTML='';
+  J.niveis.forEach((n,i)=>{
+    const b=document.createElement('button');
+    b.className='nivel n'+i+(n===nivel?' ativo':'');
+    b.innerHTML='<strong>'+n.nome+'</strong><em>'+n.resumo+'</em><em>'+n.tempo+' segundos por rodada</em>'+(n.exemplo?'<code>'+n.exemplo+'</code>':'');
+    b.onclick=()=>{nivel=n;montaNiveis();carregaRanking($('rankLista'),$('rankTitulo'));};
+    $('niveis').appendChild(b);
+  });
+}
+
+/* ---------- mapa ---------- */
+function criaMapa(){
+  if(mapa) return true;
+  if(typeof L==='undefined'){ $('erroMapa').classList.remove('oculto'); return false; }
+  mapa=L.map('mapa',{minZoom:1,maxZoom:17,zoomControl:false,worldCopyJump:false,
+    maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{noWrap:true,maxZoom:19,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(mapa);
+  L.control.zoom({position:'bottomleft'}).addTo(mapa);
+  L.control.scale({imperial:false,position:'bottomleft'}).addTo(mapa);
+  camadaGrade=L.layerGroup().addTo(mapa);
+  camadaInfo=L.layerGroup().addTo(mapa);
+  camadaResp=L.layerGroup().addTo(mapa);
+  mapa.on('moveend zoomend',desenhaGrade);
+  mapa.on('move zoom',()=>{desenhaRotulos();mostraOnde();});
+  return true;
+}
+let linhasLat=[], linhasLon=[], grade=null;
+function passoGrade(){
+  const b=mapa.getBounds();
+  const vao=Math.min(b.getNorth()-b.getSouth(), b.getEast()-b.getWest());
+  const ps=grade.passos||[30,10,5,2,1];
+  for(const p of ps) if(p>=grade.passoMin && p<=vao/2.5) return p;
+  return grade.passoMin;
+}
+function desenhaGrade(){
+  if(!mapa) return;
+  camadaGrade.clearLayers(); linhasLat=[]; linhasLon=[];
+  if(!grade){ $('rotulos').innerHTML=''; return; }
+  const EG={color:COR('--v2'),weight:1.3,opacity:.5,interactive:false};
+  const EZ={color:'#e0908a',weight:3,opacity:.95,dashArray:'1 8',lineCap:'round',interactive:false};
+  const ET={color:'#b9a13a',weight:2.5,opacity:.95,dashArray:'10 7',interactive:false};
+  const p=passoGrade(), b=mapa.getBounds().pad(0.6);
+  const s=Math.max(-80,b.getSouth()), n=Math.min(80,b.getNorth());
+  const o=Math.max(-180,b.getWest()), l=Math.min(180,b.getEast());
+  if(!grade.soMeridianos) for(let la=Math.ceil(s/p)*p; la<=n; la+=p){
+    L.polyline([[la,o],[la,l]],la===0?EZ:EG).addTo(camadaGrade); linhasLat.push(la);
+  }
+  for(let lo=Math.ceil(o/p)*p; lo<=l; lo+=p){
+    L.polyline([[s,lo],[n,lo]],lo===0?EZ:EG).addTo(camadaGrade); linhasLon.push(lo);
+  }
+  if(grade.tropicos) [TROPICO,-TROPICO].forEach(t=>{ if(t>=s && t<=n) L.polyline([[t,o],[t,l]],ET).addTo(camadaGrade); });
+  desenhaRotulos();
+}
+function rotuloTexto(v,tipo){
+  if(grade.rotuloLon && tipo==='lon') return grade.rotuloLon(v);
+  if(v===0) return tipo==='lat' ? '0° Equador' : '0° Greenwich';
+  if(grade.sinal) return String(v);
+  return Math.abs(v)+'° '+(tipo==='lat'?(v<0?'S':'N'):(v<0?'O':'L'));
+}
+function desenhaRotulos(){
+  const cx=$('rotulos'); if(!mapa || !grade || grade.rotulos===false){ cx.innerHTML=''; return; }
+  const tam=mapa.getSize(), c=mapa.getCenter(); let h='';
+  const yLon=grade.yLon?grade.yLon(tam):tam.y-130;
+  const pula=(v,px,f)=>{ if(v.length<2) return 1; const d=Math.abs(f(v[1])-f(v[0])); return Math.max(1,Math.ceil(px/Math.max(1,d))); };
+  const py=la=>mapa.latLngToContainerPoint([la,c.lng]).y, pxl=lo=>mapa.latLngToContainerPoint([c.lat,lo]).x;
+  const passo=linhasLon.length>1?Math.abs(linhasLon[1]-linhasLon[0]):(linhasLat.length>1?Math.abs(linhasLat[1]-linhasLat[0]):1);
+  const kLat=pula(linhasLat,26,py), kLon=pula(linhasLon,grade.larguraRotulo||58,pxl);
+  linhasLat.forEach(la=>{
+    if(Math.round(la/passo)%kLat) return;
+    const y=py(la);
+    if(y>10 && y<tam.y-10) h+='<div class="rotulo'+(la===0?' zero':'')+'" style="left:6px;top:'+y+'px">'+rotuloTexto(la,'lat')+'</div>';
+  });
+  linhasLon.forEach(lo=>{
+    if(Math.round(lo/passo)%kLon) return;
+    const x=pxl(lo);
+    if(x>40 && x<tam.x-30) h+='<div class="rotulo lon'+(lo===0?' zero':'')+'" style="left:'+x+'px;top:'+yLon+'px">'+rotuloTexto(lo,'lon')+'</div>';
+  });
+  if(grade.tropicos) [[TROPICO,'Trópico de Câncer'],[-TROPICO,'Trópico de Capricórnio']].forEach(t=>{
+    const y=py(t[0]);
+    if(y>10 && y<tam.y-150) h+='<div class="rotulo tropico" style="left:'+(tam.x-6)+'px;top:'+y+'px">'+t[1]+'</div>';
+  });
+  cx.innerHTML=h;
+}
+function mostraOnde(){
+  if(!nivel.onde || !jogo || jogo.respondido || J.modo!=='pin') return;
+  const c=mapa.getCenter();
+  $('hOnde').innerHTML='Sua mira está no <b>'+(c.lat<0?'Sul':'Norte')+'</b> e no <b>'+(c.lng<0?'Oeste':'Leste')+'</b>';
+}
+function enquadra(limites,zoomMax,caixa){
+  const alt=($(caixa||'resultado').offsetHeight||300);
+  mapa.fitBounds(limites.pad(0.25),{maxZoom:zoomMax||12,animate:false,paddingTopLeft:[30,(caixa&&caixa!=='resultado')?200:40],paddingBottomRight:[30,alt+50]});
+}
+
+/* ---------- partida ---------- */
+function comecar(){
+  if(!criaMapa()) return;
+  jogo={rodada:0,total:0,trofeus:0,rodadas:J.sortear(nivel),lista:[],respondido:false};
+  $('inicio').classList.add('oculto'); $('fim').classList.add('oculto');
+  $('jogo').classList.remove('oculto');
+  $('jogo').classList.toggle('painelado',J.modo==='painel');
+  $('hOnde').classList.toggle('oculto',!(nivel.onde && J.modo==='pin'));
+  $('colocar').textContent=J.botao||'Colocar o PIN aqui';
+  mapa.invalidateSize();
+  proximaRodada();
+}
+function proximaRodada(){
+  jogo.rodada++; jogo.respondido=false; jogo.extraAberto=false;
+  const r=jogo.atual=jogo.rodadas[jogo.rodada-1];
+  camadaResp.clearLayers(); camadaInfo.clearLayers();
+  grade=J.grade?J.grade(nivel):null;
+  $('hRodada').textContent=jogo.rodada; $('hPontos').textContent=intBR(jogo.total);
+  $('jogo').classList.remove('conferindo');
+  $('resultado').classList.add('oculto'); $('sair').classList.remove('oculto');
+  const pin=J.modo==='pin';
+  $('colocar').classList.toggle('oculto',!pin); $('painel').classList.toggle('oculto',pin);
+  document.querySelector('.mira').classList.toggle('oculto',!pin);
+  const h=J.abrir(r,nivel);                 // {rotulo, sub, campos:[{t,v,menor}]}
+  $('hRotulo').textContent=h.rotulo; $('hSub').textContent=h.sub;
+  const hc=$('hCampos'); hc.className='coords'+(h.campos.length===1?' um':h.campos.length===3?' tres':'');
+  hc.innerHTML=''; h.campos.forEach(c=>{
+    const d=document.createElement('div'); d.className='coord';
+    const i=document.createElement('i'); i.textContent=c.t; const s=document.createElement('strong'); s.textContent=c.v; if(c.menor) s.className='menor';
+    d.appendChild(i); d.appendChild(s); hc.appendChild(d);
+  });
+  if(!pin){ $('pCorpo').innerHTML=''; J.painel(r,$('pCorpo'),nivel); }
+  document.documentElement.style.setProperty('--painel',(pin?0:$('painel').offsetHeight)+'px');
+  if(h.limites) enquadra(h.limites,h.zoomMax||6,pin?'colocar':'painel');
+  else mapa.setView(h.centro||[10,0], h.zoom!=null?h.zoom:(window.innerWidth<600?1:2), {animate:false});
+  desenhaGrade(); mostraOnde();
+  jogo.fim=performance.now()+nivel.tempo*1000;
+  clearInterval(relogio); relogio=setInterval(tique,200); tique();
+}
+function tique(){
+  const resta=Math.max(0,(jogo.fim-performance.now())/1000);
+  $('hTempo').textContent=Math.ceil(resta)+' s';
+  $('hBarra').firstElementChild.style.width=(100*resta/nivel.tempo)+'%';
+  $('hBarra').classList.toggle('pouco',resta<=10);
+  if(resta<=0) responder(true);
+}
+function responder(acabouTempo){
+  if(!jogo || jogo.respondido) return;
+  jogo.respondido=true; clearInterval(relogio);
+  const r=jogo.atual, resta=Math.max(0,(jogo.fim-performance.now())/1000);
+  const resp=J.modo==='pin'?mapa.getCenter():J.ler(r);
+  const v=J.avaliar(r,resp,nivel,acabouTempo);   // {base,acertou,titulo,grande,dica,meta,nome,texto,limites,zoomMax,extra}
+  const base=Math.max(0,Math.min(1000,Math.round(v.base)));
+  const bonus=Math.round(200*(resta/nivel.tempo)*(base/1000));
+  const ganho=base+bonus;
+  jogo.total+=ganho; if(v.acertou) jogo.trofeus++;
+  jogo.lista.push({nome:v.resumo||v.nome,linha:v.grande,ganho,acertou:v.acertou});
+  document.querySelector('.mira').classList.add('oculto');
+  const t=$('rTrofeu'); t.classList.toggle('oculto',!v.acertou);
+  t.innerHTML=v.acertou?TACA+'<span>Acertou! Troféu conquistado</span>':'';
+  $('rTitulo').textContent=(acabouTempo?'O tempo acabou. ':'')+v.titulo;
+  $('rDist').textContent=v.grande; $('rDica').textContent=v.dica;
+  $('rMeta').textContent=v.meta; $('rNome').textContent=v.nome; $('rTexto').textContent=v.texto;
+  $('rGanho').textContent='+'+intBR(ganho)+' pontos'+(bonus?' · '+bonus+' de rapidez':'');
+  $('hPontos').textContent=intBR(jogo.total);
+  $('proximo').textContent=jogo.rodada<RODADAS?'Próxima rodada':'Ver resultado';
+  const be=$('verExtra'); be.classList.toggle('oculto',!v.extra);
+  if(v.extra){
+    be.textContent=v.extra.rotulo;
+    be.onclick=()=>{
+      const abrir=!$('resultado').classList.contains('compacto');
+      $('resultado').classList.toggle('compacto',abrir);
+      be.textContent=abrir?'Voltar para a explicação':v.extra.rotulo;
+      if(abrir){ if(!jogo.extraAberto){ v.extra.desenha(); jogo.extraAberto=true; } enquadra(v.extra.limites,v.extra.zoomMax||6); }
+      else enquadra(v.limites,v.zoomMax);
+    };
+  }
+  $('jogo').classList.add('conferindo');
+  $('colocar').classList.add('oculto'); $('painel').classList.add('oculto'); $('sair').classList.add('oculto');
+  $('resultado').classList.remove('oculto','compacto'); $('rRolagem').scrollTop=0;
+  if(v.limites) enquadra(v.limites,v.zoomMax);
+}
+function terminar(){
+  clearInterval(relogio);
+  $('jogo').classList.add('oculto'); $('fim').classList.remove('oculto');
+  $('fNivel').textContent='Nível '+nivel.nome;
+  $('fTotal').textContent=intBR(jogo.total);
+  $('fTacas').innerHTML=jogo.lista.map(r=>TACA.replace('<svg','<svg class="'+(r.acertou?'sim':'nao')+'"')).join('');
+  $('fTrofeus').textContent=jogo.trofeus+(jogo.trofeus===1?' troféu':' troféus')+' em '+RODADAS+' rodadas';
+  const ul=$('fResumo'); ul.innerHTML='';
+  jogo.lista.forEach(r=>{
+    const li=document.createElement('li'), s=document.createElement('span');
+    li.textContent=r.nome;
+    s.textContent=(r.acertou?'Troféu · ':'')+r.linha+' · '+intBR(r.ganho)+' pontos';
+    li.appendChild(s); ul.appendChild(li);
+  });
+  window.scrollTo(0,0);
+  enviaPontuacao();
+}
+
+/* ---------- ranking global (Firestore, mesmo projeto dos Jogos Ambientais) ---------- */
+const firebaseConfig={apiKey:"AIzaSyCbXi3UCVl8oLleBzGb6DqWSxbZmZU2yDQ",authDomain:"jogos-ranking.firebaseapp.com",projectId:"jogos-ranking",storageBucket:"jogos-ranking.firebasestorage.app",messagingSenderId:"958784915420",appId:"1:958784915420:web:4212d3ad278f02d600f119"};
+const idJogo = () => J.slug+'-'+nivel.id;
+let db=null, fs=null;
+const pronto=(async()=>{
+  try{
+    const a=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    fs=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    db=fs.getFirestore(a.initializeApp(firebaseConfig));
+  }catch(e){ console.error(e); db=null; }
+})();
+function linhaTexto(ol,t){ ol.innerHTML=''; const li=document.createElement('li'); li.textContent=t; ol.appendChild(li); }
+async function carregaRanking(ol,titulo){
+  titulo.textContent='Ranking global · '+nivel.nome;
+  linhaTexto(ol,'Carregando o ranking...');
+  const pedido=idJogo();
+  await pronto;
+  if(!db) return linhaTexto(ol,'Ranking indisponível. Verifique a internet.');
+  try{
+    const q=fs.query(fs.collection(db,'games',pedido,'scores'),fs.orderBy('score','desc'),fs.limit(10));
+    const sn=await fs.getDocs(q);
+    if(pedido!==idJogo()) return;
+    if(sn.empty) return linhaTexto(ol,'Ninguém jogou este nível ainda. Seja o primeiro!');
+    ol.innerHTML=''; let i=0;
+    sn.forEach(d=>{
+      const x=d.data(), li=document.createElement('li'), a=document.createElement('span'), b=document.createElement('span');
+      const pos=document.createElement('span'); pos.className='pos'; pos.textContent=(++i)+'º';
+      a.appendChild(pos); a.appendChild(document.createTextNode(String(x.name||'?').slice(0,16)));
+      b.className='pts'; b.textContent=intBR(Number(x.score)||0)+' pts';
+      li.appendChild(a); li.appendChild(b); ol.appendChild(li);
+    });
+  }catch(e){ console.error(e); linhaTexto(ol,'Não foi possível carregar o ranking.'); }
+}
+async function enviaPontuacao(){
+  const nome=$('apelido').value.trim().slice(0,16), aviso=$('fEnvio');
+  const ol=$('fRankLista'), tit=$('fRankTitulo');
+  if(!nome){ aviso.textContent='Você jogou sem apelido, então a pontuação não foi para o ranking.'; return carregaRanking(ol,tit); }
+  aviso.textContent='Enviando sua pontuação...';
+  await pronto;
+  if(!db){ aviso.textContent='Sem conexão com o ranking. A pontuação não foi enviada.'; return linhaTexto(ol,'Ranking indisponível.'); }
+  try{
+    await fs.addDoc(fs.collection(db,'games',idJogo(),'scores'),{name:nome,score:jogo.total,level:nivel.nome,ts:fs.serverTimestamp()});
+    aviso.textContent='Pontuação salva no ranking global como '+nome+'.';
+  }catch(e){ console.error(e); aviso.textContent='O ranking recusou o envio. A pontuação não foi salva.'; }
+  carregaRanking(ol,tit);
+}
+
+/* ---------- eventos ---------- */
+$('comecar').onclick=comecar;
+$('colocar').onclick=()=>responder(false);
+$('pOk').onclick=()=>responder(false);
+$('proximo').onclick=()=>{ jogo.rodada<RODADAS ? proximaRodada() : terminar(); };
+$('sair').onclick=()=>{ clearInterval(relogio); jogo=null; $('jogo').classList.add('oculto'); $('inicio').classList.remove('oculto'); };
+$('denovo').onclick=()=>{ $('fim').classList.add('oculto'); $('inicio').classList.remove('oculto'); carregaRanking($('rankLista'),$('rankTitulo')); window.scrollTo(0,0); };
+try{ $('apelido').value=localStorage.getItem('pnm_apelido')||''; }catch(e){}
+$('apelido').oninput=()=>{ try{ localStorage.setItem('pnm_apelido',$('apelido').value); }catch(e){} };
+window.__j={get jogo(){return jogo},get mapa(){return mapa},responder,J};
+montaInicio();
+carregaRanking($('rankLista'),$('rankTitulo'));
+</script>
+</body>
+</html>
