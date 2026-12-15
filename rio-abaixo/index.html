@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Rio Abaixo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+
+:root{--v1:#0b2545;--v2:#13427a;--v3:#1b65b3;--v4:#4f95d6;--v5:#a9cdf0;--v6:#e5f1fb;--luz:#a8ecff;--pino:#39c6f0;--texto:#0b2545;--suave:#4a607a;--linha:#a9cdf0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#fff;color:var(--texto);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer;border:0}
+.oculto{display:none!important}
+
+/* ---------- telas de início e fim ---------- */
+.tela{max-width:720px;margin:0 auto;padding:28px 18px 48px}
+.marca{background:var(--v2);color:#fff;border-radius:22px;padding:26px 22px;text-align:center}
+.marca h1{font-size:2.3rem;line-height:1.1;font-weight:900;letter-spacing:-.5px}
+.marca h1 span{color:var(--luz)}
+.marca p{margin-top:8px;font-size:1.05rem;font-weight:600}
+.bloco{margin-top:18px;border:3px solid var(--linha);border-radius:20px;padding:18px}
+.bloco h2{font-size:1.05rem;font-weight:900;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;color:var(--v1)}
+.passos{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.passo{border-radius:16px;padding:14px;color:#fff;font-weight:700;font-size:.98rem}
+.passo b{display:block;font-size:1.7rem;font-weight:900;line-height:1;color:var(--luz)}
+.p1{background:var(--v4)}.p2{background:var(--v3)}.p3{background:var(--v2)}
+.niveis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.nivel{border-radius:18px;padding:16px;color:#fff;text-align:left;border:5px solid transparent;opacity:.6;transition:opacity .15s,transform .15s}
+.nivel.ativo{opacity:1;border-color:var(--luz);box-shadow:0 0 0 3px var(--v1);transform:translateY(-2px)}
+.nivel strong{display:block;font-size:1.3rem;font-weight:900}
+.nivel em{display:block;font-style:normal;font-weight:700;font-size:.9rem;margin-top:2px}
+.nivel code{display:inline-block;margin-top:10px;background:var(--v6);color:var(--texto);font:800 .95rem ui-monospace,Menlo,Consolas,monospace;padding:4px 9px;border-radius:9px}
+.n0{background:var(--v4)}.n1{background:var(--v3)}.n2{background:var(--v1)}
+.campo{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.campo input{flex:1;min-width:180px;font:inherit;font-weight:700;padding:13px 14px;border:3px solid var(--v3);border-radius:14px;outline:0;color:var(--texto)}
+.btn{background:var(--v3);color:#fff;font-weight:900;font-size:1.1rem;padding:14px 22px;border-radius:14px}
+.btn.grande{width:100%;font-size:1.35rem;padding:18px;margin-top:18px;background:var(--v2)}
+.btn.claro{background:var(--v6);color:var(--v1);border:3px solid var(--v3)}
+.btn:disabled{opacity:.5;cursor:default}
+.nota{font-size:.88rem;color:var(--suave);margin-top:8px;font-weight:600}
+.album{margin-top:18px;background:var(--v6);border:3px solid var(--v4);border-radius:18px;padding:14px 16px;font-weight:800}
+.album b{color:var(--v3);font-size:1.3rem}
+.rank h2{background:var(--v5);margin:-18px -18px 12px;padding:12px 18px;border-radius:16px 16px 0 0}
+.rank ol{list-style:none}
+.rank li{display:flex;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:2px solid var(--linha);font-weight:700}
+.rank li:last-child{border-bottom:0}
+.rank .pos{display:inline-block;min-width:2.2em;color:var(--v3);font-weight:900}
+.rank .pts{color:var(--v2);font-weight:900;white-space:nowrap}
+.total{background:var(--v2);color:#fff;border-radius:22px;padding:24px;text-align:center}
+.total b{display:block;font-size:3.2rem;font-weight:900;line-height:1.05;color:var(--luz)}
+.total span{font-weight:800;font-size:1.05rem;display:block}
+.total .tacas{margin-top:10px;display:flex;justify-content:center;gap:6px}
+.total .tacas svg{width:34px;height:34px}
+.total .tacas svg.nao{opacity:.25}
+.resumo li{font-size:.94rem;padding:10px 2px;border-bottom:2px solid var(--linha);font-weight:700;list-style:none}
+.resumo li:last-child{border-bottom:0}
+.resumo li span{display:block;color:var(--suave);font-size:.86rem}
+
+/* ---------- tela do jogo ---------- */
+#jogo{position:fixed;inset:0;background:#fff}
+#mapa{position:absolute;inset:0;background:var(--v6)}
+.hud{position:absolute;left:0;right:0;z-index:900;pointer-events:none;display:flex;justify-content:center;padding:0 10px}
+.hud > *{pointer-events:auto}
+.topo{top:10px}
+.caixa{width:100%;max-width:560px}
+.alvo{background:color-mix(in srgb,var(--v1) 90%,transparent);color:#fff;border-radius:18px;padding:0 12px 10px;border:3px solid #fff;box-shadow:0 6px 18px rgba(31,42,20,.35);backdrop-filter:blur(4px)}
+.meta{display:flex;align-items:center;gap:10px;margin:0 -12px;padding:8px 12px;background:var(--luz);color:var(--v1);border-radius:14px 14px 0 0}
+.meta b{font-size:1.5rem;font-weight:900;letter-spacing:2px;line-height:1}
+.meta span{font-weight:800;font-size:.92rem;line-height:1.2}
+.coords{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.coord{background:rgba(255,255,255,.16);border:2px solid color-mix(in srgb,var(--luz) 55%,transparent);border-radius:12px;padding:6px 10px}
+.coord i{display:block;font-style:normal;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--luz)}
+.coord strong{display:block;font-size:1.45rem;font-weight:900;line-height:1.15;white-space:nowrap}
+.barra{height:12px;background:rgba(255,255,255,.28);border-radius:8px;margin-top:9px;overflow:hidden}
+.barra div{height:100%;width:100%;background:var(--luz);border-radius:8px}
+.barra.pouco div{animation:pisca .6s steps(2) infinite}
+@keyframes pisca{50%{opacity:.25}}
+.placar{display:flex;justify-content:space-between;font-weight:800;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;margin-top:7px}
+.placar b{color:var(--luz)}
+.tempo{font-variant-numeric:tabular-nums}
+.onde{margin-top:8px;display:inline-block;background:rgba(255,255,255,.84);border:3px solid var(--v3);color:var(--texto);border-radius:12px;padding:5px 11px;font-weight:800;font-size:.92rem;backdrop-filter:blur(4px)}
+.onde b{color:var(--v3)}
+.mira{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;z-index:800;pointer-events:none}
+.base{bottom:30px}
+.colocar{width:100%;background:var(--v2);color:#fff;font-weight:900;font-size:1.35rem;padding:17px;border-radius:18px;border:3px solid #fff;box-shadow:0 6px 18px rgba(31,42,20,.35)}
+.sair{position:absolute;z-index:950;right:10px;bottom:150px;background:rgba(255,255,255,.88);border:3px solid var(--v1);color:var(--v1);font-weight:900;border-radius:12px;padding:6px 12px;font-size:.85rem}
+.resultado{background:rgba(255,255,255,.9);border:4px solid var(--v3);border-radius:20px;padding:0;box-shadow:0 6px 18px rgba(31,42,20,.35);backdrop-filter:blur(5px);text-align:center;max-height:62vh;display:flex;flex-direction:column;overflow:hidden}
+.rolagem{overflow-y:auto;padding:12px 16px 6px}
+.botoes{padding:6px 16px 14px;display:grid;gap:8px;border-top:2px solid var(--linha)}
+.resultado.compacto .some{display:none}
+.trofeu{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--v2);color:var(--luz);border-radius:14px;padding:6px 12px;margin-bottom:10px;font-weight:900;font-size:1.08rem}
+.trofeu svg{width:40px;height:40px;flex:none;animation:sobe .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes sobe{from{transform:scale(.2) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
+.resultado .rot{font-weight:800;font-size:.82rem;text-transform:uppercase;letter-spacing:.5px;color:var(--suave)}
+.resultado .dist{font-size:2.1rem;font-weight:900;line-height:1.05;color:var(--v3)}
+.resultado p{font-weight:700;margin-top:6px;font-size:.95rem}
+.resultado.compacto .lugar{margin-top:0}
+.lugar{margin-top:10px;background:var(--v6);border:3px solid var(--v4);border-radius:14px;padding:10px 12px;text-align:left}
+.lugar small{display:block;font-weight:800;font-size:.74rem;text-transform:uppercase;letter-spacing:.6px;color:var(--v3)}
+.lugar h3{font-size:1.2rem;font-weight:900;line-height:1.2;color:var(--v1)}
+.lugar p{font-weight:600;margin-top:4px}
+.resultado .ganho{display:inline-block;margin-top:10px;background:var(--luz);color:var(--v1);border-radius:12px;padding:5px 14px;font-weight:900;font-size:1.02rem}
+.resultado .btn{width:100%}
+.resultado .btn.claro{font-size:.92rem;padding:9px 12px}
+.rotulo{position:absolute;z-index:700;pointer-events:none;background:rgba(255,255,255,.86);border:2px solid var(--v3);color:var(--v2);font-weight:900;font-size:.78rem;padding:1px 6px;border-radius:8px;white-space:nowrap;transform:translate(0,-50%)}
+.rotulo.lon{transform:translate(-50%,0)}
+.rotulo.zero{border-color:#e0908a;color:#b4554e}
+.rotulo.tropico{border-color:#b9a13a;color:#7d6a14;border-style:dashed;transform:translate(-100%,-50%)}
+.pino{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.pino.meu{background:var(--v1)}
+.pino.certo{background:var(--pino);border-color:var(--v1)}
+.bolinha{width:16px;height:16px;border-radius:50%;background:var(--v4);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.leaflet-tooltip.nomeGrupo{background:rgba(255,255,255,.9);border:2px solid var(--v4);color:var(--v1);font-weight:800;font-size:.76rem;padding:1px 6px;border-radius:8px;box-shadow:none}
+.leaflet-tooltip.nomeGrupo:before{display:none}
+.leaflet-control-attribution{font-size:10px}
+#mapa .leaflet-bottom.leaflet-left{bottom:140px}
+#jogo.conferindo .leaflet-bottom.leaflet-left,#jogo.conferindo .topo,#jogo.conferindo #rotulos{display:none}
+.erro{background:#fbeceb;border:3px solid #b4554e;border-radius:16px;padding:14px;font-weight:700;margin-top:18px}
+@media(max-width:420px){.coord strong{font-size:1.2rem}.marca h1{font-size:1.9rem}.meta b{font-size:1.3rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.mira{color:var(--v1)}
+#jogo.painelado #mapa .leaflet-bottom.leaflet-left{display:block;bottom:calc(var(--painel,260px) + 44px)}
+#jogo.painelado.conferindo #mapa .leaflet-bottom.leaflet-left{display:none}
+
+.coords.um{grid-template-columns:1fr}
+.coords.tres{grid-template-columns:1fr 1fr 1fr}
+.coord strong.menor{font-size:1.12rem;white-space:normal;line-height:1.2}
+.painel{background:rgba(255,255,255,.9);border:4px solid var(--v3);border-radius:20px;padding:12px 14px 14px;box-shadow:0 6px 18px rgba(0,0,0,.3);backdrop-filter:blur(5px);text-align:center}
+.painel h4{font-size:.8rem;font-weight:900;text-transform:uppercase;letter-spacing:.5px;color:var(--suave);margin-bottom:6px}
+.painel .btn{width:100%;margin-top:10px}
+.rosa{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:230px;margin:0 auto}
+.rosa button{background:var(--v6);border:3px solid var(--v4);color:var(--v1);font-weight:900;border-radius:12px;padding:8px 0;font-size:.95rem}
+.rosa button.sel{background:var(--v2);color:var(--luz);border-color:var(--v1)}
+.rosa span{display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:var(--v3);font-weight:900}
+.regua{margin-top:8px}
+.regua output{display:block;font-size:1.7rem;font-weight:900;color:var(--v3);line-height:1.1}
+.regua input{width:100%;accent-color:var(--v3);height:34px}
+.relogio{display:flex;align-items:center;justify-content:center;gap:10px}
+.relogio button{width:58px;height:58px;border-radius:16px;background:var(--v2);color:var(--luz);font-size:1.9rem;font-weight:900;line-height:1}
+.relogio output{min-width:150px;font-size:2.5rem;font-weight:900;color:var(--v1);font-variant-numeric:tabular-nums;line-height:1}
+.relogio small{display:block;font-size:.8rem;font-weight:800;color:var(--v3);text-transform:uppercase;letter-spacing:.5px;margin-top:4px}
+.duplo{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+.etiqueta{background:rgba(255,255,255,.92);border:2px solid var(--v2);color:var(--v1);font-weight:900;font-size:.8rem;padding:1px 7px;border-radius:9px;white-space:nowrap}
+.leaflet-tooltip.etiqueta:before{display:none}
+#jogo.painelado .sair{bottom:auto;top:205px}
+</style>
+</head>
+<body>
+
+<div class="tela" id="inicio">
+  <div class="marca"><h1 id="iTitulo"></h1><p id="iLema"></p></div>
+  <div class="bloco"><h2>Como jogar</h2><div class="passos" id="iPassos"></div></div>
+  <div class="bloco"><h2>Escolha o nível</h2><div class="niveis" id="niveis"></div></div>
+  <div class="bloco">
+    <h2>Seu apelido</h2>
+    <div class="campo"><input id="apelido" maxlength="16" placeholder="Apelido para o ranking" autocomplete="off"></div>
+    <p class="nota">Use só um apelido. Não escreva nome completo, escola ou telefone.</p>
+    <button class="btn grande" id="comecar">Começar</button>
+  </div>
+  <div class="bloco rank"><h2 id="rankTitulo">Ranking global</h2><ol id="rankLista"><li><span>Carregando o ranking...</span></li></ol></div>
+  <p class="nota" id="iCreditos"></p>
+  <div class="erro oculto" id="erroMapa">O mapa não carregou. Verifique a conexão com a internet e recarregue a página.</div>
+</div>
+
+<div id="jogo" class="oculto">
+  <div id="mapa"></div>
+  <div id="rotulos"></div>
+  <svg class="mira" viewBox="0 0 54 54" aria-hidden="true">
+    <circle cx="27" cy="27" r="17" fill="none" stroke="#fff" stroke-width="7"/>
+    <circle cx="27" cy="27" r="17" fill="none" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M27 2v16M27 36v16M2 27h16M36 27h16" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+    <path d="M27 2v16M27 36v16M2 27h16M36 27h16" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="27" cy="27" r="2.5" fill="currentColor"/>
+  </svg>
+  <div class="hud topo"><div class="caixa">
+    <div class="alvo">
+      <div class="meta"><b id="hRotulo">META</b><span id="hSub"></span></div>
+      <div class="coords" id="hCampos"></div>
+      <div class="barra" id="hBarra"><div></div></div>
+      <div class="placar"><span>Rodada <b id="hRodada">1</b> de 5</span><span><b id="hPontos">0</b> pontos</span><span class="tempo">Tempo <b id="hTempo">0 s</b></span></div>
+    </div>
+    <div class="onde oculto" id="hOnde"></div>
+  </div></div>
+  <button class="sair" id="sair">Sair</button>
+  <div class="hud base"><div class="caixa">
+    <button class="colocar" id="colocar"></button>
+    <div class="painel oculto" id="painel"><div id="pCorpo"></div><button class="btn" id="pOk">Responder</button></div>
+    <div class="resultado oculto" id="resultado">
+      <div class="rolagem" id="rRolagem">
+        <div class="trofeu oculto some" id="rTrofeu"></div>
+        <div class="rot some" id="rTitulo"></div>
+        <div class="dist some" id="rDist"></div>
+        <p class="some" id="rDica"></p>
+        <div class="lugar"><small class="some" id="rMeta"></small><h3 id="rNome"></h3><p class="some" id="rTexto"></p></div>
+        <div class="ganho some" id="rGanho"></div>
+      </div>
+      <div class="botoes">
+        <button class="btn claro oculto" id="verExtra"></button>
+        <button class="btn" id="proximo">Próxima</button>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<div class="tela oculto" id="fim">
+  <div class="total"><span id="fNivel"></span><b id="fTotal">0</b><span>pontos</span><div class="tacas" id="fTacas"></div><span id="fTrofeus"></span></div>
+  <div class="bloco"><h2>Suas rodadas</h2><ul class="resumo" id="fResumo"></ul></div>
+  <p class="nota" id="fEnvio"></p>
+  <div class="bloco rank"><h2 id="fRankTitulo">Ranking global</h2><ol id="fRankLista"></ol></div>
+  <button class="btn grande" id="denovo">Jogar de novo</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ================= MOTOR COMUM DOS JOGOS DE MAPA ================= */
+const $ = id => document.getElementById(id);
+const escolhe = v => v[Math.floor(Math.random()*v.length)];
+const embaralha = v => v.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const numBR = (n,c) => n.toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c});
+const intBR = n => Math.round(n).toLocaleString('pt-BR');
+const RAD = Math.PI/180;
+function distKm(a,b){
+  const dLat=(b.lat-a.lat)*RAD, dLon=(b.lng-a.lng)*RAD;
+  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*RAD)*Math.cos(b.lat*RAD)*Math.sin(dLon/2)**2;
+  return 2*6371.0088*Math.asin(Math.sqrt(h));
+}
+function textoDist(km){
+  if(km<1) return intBR(km*1000)+' m';
+  if(km<100) return numBR(km,1)+' km';
+  return intBR(km)+' km';
+}
+function textoCaminhada(km){
+  const h=km/5;
+  if(h<1) return Math.max(1,Math.round(h*60))+' minutos';
+  if(h<48) return intBR(h)+(Math.round(h)===1?' hora':' horas');
+  return intBR(h)+' horas ('+intBR(h/24)+' dias)';
+}
+function coordTexto(v,tipo,casas,sinal){
+  const f=10**casas, a=Math.round(v*f)/f;
+  if(sinal) return (a<0?'-':'')+numBR(Math.abs(a),casas);
+  if(a===0) return '0°';
+  return numBR(Math.abs(a),casas)+'° '+(tipo==='lat'?(a<0?'Sul':'Norte'):(a<0?'Oeste':'Leste'));
+}
+function ladoTexto(alvo,pin){
+  const kmNS=Math.abs(alvo.lat-pin.lat)*111.32, kmLO=Math.abs(alvo.lng-pin.lng)*111.32*Math.cos(alvo.lat*RAD), p=[];
+  if(kmNS>=0.05) p.push(textoDist(kmNS)+' ao '+(alvo.lat>pin.lat?'norte':'sul'));
+  if(kmLO>=0.05) p.push(textoDist(kmLO)+' a '+(alvo.lng>pin.lng?'leste':'oeste'));
+  return p.join(' e ')||'bem aqui';
+}
+const COR = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TACA = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h28v14c0 9-6 16-14 16s-14-7-14-16z" fill="#d9c65a" stroke="#1f1f1f" stroke-width="3" stroke-linejoin="round"/><path d="M18 12H8c0 9 4 14 11 15M46 12h10c0 9-4 14-11 15" fill="none" stroke="#1f1f1f" stroke-width="3" stroke-linecap="round"/><path d="M28 38h8v8h-8z" fill="#b9a13a" stroke="#1f1f1f" stroke-width="3"/><path d="M20 46h24v8H20z" fill="#d9c65a" stroke="#1f1f1f" stroke-width="3" stroke-linejoin="round"/><path d="M26 14v9" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>';
+const pino = c => L.divIcon({className:'',html:'<div class="pino '+c+'"></div>',iconSize:[26,26],iconAnchor:[13,30]});
+const bolinha = () => L.divIcon({className:'',html:'<div class="bolinha"></div>',iconSize:[16,16],iconAnchor:[8,8]});
+function marca(camada,p,tipo,texto){
+  const m=L.marker(p,{icon:tipo==='bolinha'?bolinha():pino(tipo),interactive:false}).addTo(camada);
+  if(texto) m.bindTooltip(texto,{permanent:true,direction:'top',className:'etiqueta',offset:[0,tipo==='bolinha'?-6:-28]});
+  return m;
+}
+function vistos(chave){ try{ return JSON.parse(localStorage.getItem(chave)||'[]'); }catch(e){ return []; } }
+function marcaVisto(chave,id){ try{ const v=vistos(chave); if(!v.includes(id)){ v.push(id); localStorage.setItem(chave,JSON.stringify(v)); } }catch(e){} }
+function filaNova(chave,lista,idDe,n){     // prioriza o que a pessoa ainda não viu
+  const v=vistos(chave); let f=lista.filter(x=>!v.includes(idDe(x)));
+  if(f.length<n) f=lista.slice();
+  return embaralha(f);
+}
+
+const RIOS = [{"id":"caceres","n":"Cáceres, Mato Grosso","rio":"rio Paraguai","mar":"oceano Atlântico","interior":false,"t":"A gota desce o rio Paraguai, atravessa o Pantanal, passa por Assunção, entra no rio Paraná e chega ao oceano Atlântico pelo Rio da Prata, entre a Argentina e o Uruguai.","lat":-16.0706,"lng":-57.6789,"foz":[-34.017,-58.5],"c":[[-16.44,-58.36],[-16.51,-58.36],[-16.68,-58.48],[-17.24,-58.4],[-17.5,-58.01],[-17.52,-57.81],[-17.71,-57.77],[-17.74,-57.64],[-17.82,-57.61],[-17.9,-57.47],[-18.08,-57.45],[-18.15,-57.4],[-18.46,-57.36],[-18.6,-57.53],[-18.71,-57.53],[-18.79,-57.6],[-18.82,-57.58],[-18.91,-57.7],[-19.01,-57.66],[-19.05,-57.38],[-19.17,-57.31],[-19.38,-57.31],[-19.46,-57.41],[-19.52,-57.44],[-19.54,-57.38],[-19.68,-57.48],[-19.74,-57.65],[-19.79,-57.64],[-19.92,-57.77],[-20.16,-58.16],[-20.21,-58.12],[-20.24,-58.16],[-20.27,-58.1],[-20.38,-58.08],[-20.43,-57.99],[-20.69,-57.98],[-20.67,-57.92],[-20.74,-57.86],[-20.79,-57.94],[-20.83,-57.86],[-20.91,-57.92],[-20.95,-57.82],[-21.17,-57.84],[-21.27,-57.91],[-21.33,-57.86],[-21.51,-57.95],[-21.69,-57.9],[-22.06,-57.99],[-22.26,-57.97],[-22.38,-57.83],[-22.56,-57.83],[-22.66,-57.77],[-22.66,-57.9],[-22.72,-57.94],[-22.86,-57.79],[-23.02,-57.79],[-23.1,-57.64],[-23.16,-57.62],[-23.28,-57.48],[-23.34,-57.5],[-23.41,-57.45],[-23.57,-57.45],[-23.73,-57.28],[-23.92,-57.34],[-24.03,-57.23],[-24.09,-57.23],[-24.12,-57.16],[-24.18,-57.2],[-24.36,-57.08],[-24.52,-57.07],[-24.64,-57.13],[-24.68,-57.09],[-24.89,-57.25],[-24.98,-57.2],[-24.98,-57.29],[-25.11,-57.42],[-25.11,-57.52],[-25.22,-57.57],[-25.29,-57.67],[-25.44,-57.56],[-25.56,-57.58],[-25.7,-57.77],[-25.72,-57.74],[-25.78,-57.82],[-25.83,-57.8],[-25.88,-57.88],[-25.91,-57.85],[-25.97,-57.91],[-26.01,-57.87],[-26.13,-58.09],[-26.2,-58.12],[-26.18,-58.15],[-26.24,-58.11],[-26.27,-58.17],[-26.42,-58.21],[-26.65,-58.18],[-26.65,-58.24],[-26.76,-58.25],[-26.81,-58.34],[-26.87,-58.32],[-26.94,-58.48],[-27.06,-58.51],[-27.04,-58.55],[-27.12,-58.57],[-27.16,-58.65],[-27.32,-58.6],[-27.48,-58.89],[-27.72,-58.82],[-27.92,-58.84],[-28.07,-58.9],[-28.18,-59.09],[-28.63,-59.09],[-29.02,-59.2],[-29.21,-59.51],[-29.38,-59.58],[-29.61,-59.59],[-29.85,-59.67],[-30.05,-59.59],[-30.29,-59.67],[-30.46,-59.62],[-30.74,-59.66],[-31.45,-60.17],[-31.67,-60.41],[-31.72,-60.65],[-31.92,-60.72],[-32.07,-60.66],[-32.56,-60.77],[-33.06,-60.55],[-33.39,-60.12],[-33.67,-59.64],[-33.66,-59.52],[-33.74,-59.39],[-33.72,-59.27],[-33.8,-59.23],[-33.83,-59.03],[-34.05,-58.64],[-34.02,-58.5]],"ini":true,"fimLiga":null},
+{"id":"cuiaba","n":"Cuiabá, Mato Grosso","rio":"rio Cuiabá","mar":"oceano Atlântico","interior":false,"t":"A gota desce o rio Cuiabá, encontra o rio Paraguai dentro do Pantanal, depois entra no rio Paraná e sai no Rio da Prata, bem longe de Mato Grosso.","lat":-15.5961,"lng":-56.0967,"foz":[-34.017,-58.5],"c":[[-15.62,-56.11],[-15.66,-56.07],[-15.78,-56.14],[-15.87,-56.12],[-15.95,-56.03],[-15.98,-55.93],[-16.08,-55.88],[-16.23,-55.99],[-16.34,-55.93],[-16.42,-56.03],[-16.45,-56.27],[-16.52,-56.37],[-16.77,-56.5],[-16.86,-56.62],[-17.14,-56.61],[-17.4,-56.84],[-17.49,-56.86],[-17.58,-56.97],[-17.66,-56.99],[-17.78,-57.11],[-17.91,-57.46],[-18.46,-57.36],[-18.6,-57.53],[-18.71,-57.53],[-18.79,-57.6],[-18.82,-57.58],[-18.91,-57.7],[-19.01,-57.66],[-19.05,-57.38],[-19.17,-57.31],[-19.38,-57.31],[-19.46,-57.41],[-19.52,-57.44],[-19.54,-57.38],[-19.68,-57.48],[-19.73,-57.65],[-19.79,-57.64],[-19.92,-57.77],[-20.16,-58.16],[-20.21,-58.12],[-20.26,-58.16],[-20.27,-58.1],[-20.38,-58.08],[-20.43,-57.99],[-20.69,-57.98],[-20.67,-57.92],[-20.73,-57.86],[-20.79,-57.94],[-20.83,-57.86],[-20.91,-57.92],[-20.95,-57.82],[-21.17,-57.84],[-21.27,-57.91],[-21.33,-57.86],[-21.51,-57.95],[-21.69,-57.9],[-22.06,-57.99],[-22.26,-57.97],[-22.38,-57.83],[-22.56,-57.83],[-22.66,-57.77],[-22.66,-57.9],[-22.72,-57.94],[-22.86,-57.79],[-23.02,-57.79],[-23.1,-57.64],[-23.16,-57.62],[-23.28,-57.48],[-23.34,-57.5],[-23.41,-57.45],[-23.57,-57.45],[-23.73,-57.28],[-23.92,-57.34],[-24.03,-57.23],[-24.09,-57.23],[-24.12,-57.16],[-24.18,-57.2],[-24.36,-57.08],[-24.52,-57.07],[-24.64,-57.13],[-24.68,-57.09],[-24.89,-57.25],[-24.98,-57.2],[-24.98,-57.29],[-25.11,-57.42],[-25.11,-57.52],[-25.22,-57.57],[-25.29,-57.67],[-25.44,-57.56],[-25.56,-57.58],[-25.7,-57.77],[-25.72,-57.74],[-25.78,-57.82],[-25.83,-57.8],[-25.88,-57.88],[-25.91,-57.85],[-25.97,-57.91],[-26.01,-57.87],[-26.13,-58.09],[-26.2,-58.12],[-26.18,-58.15],[-26.24,-58.11],[-26.27,-58.17],[-26.42,-58.21],[-26.65,-58.18],[-26.65,-58.24],[-26.76,-58.25],[-26.81,-58.34],[-26.87,-58.32],[-26.94,-58.48],[-27.06,-58.51],[-27.04,-58.55],[-27.12,-58.57],[-27.16,-58.65],[-27.32,-58.6],[-27.48,-58.89],[-27.72,-58.82],[-27.92,-58.84],[-28.07,-58.9],[-28.18,-59.09],[-28.63,-59.09],[-29.02,-59.2],[-29.21,-59.51],[-29.38,-59.58],[-29.61,-59.59],[-29.85,-59.67],[-30.05,-59.59],[-30.29,-59.67],[-30.46,-59.62],[-30.74,-59.66],[-31.44,-60.16],[-31.67,-60.41],[-31.72,-60.65],[-31.92,-60.72],[-32.07,-60.66],[-32.58,-60.77],[-32.85,-60.68],[-33.12,-60.5],[-33.67,-59.64],[-33.66,-59.52],[-33.74,-59.39],[-33.72,-59.27],[-33.8,-59.23],[-33.83,-59.03],[-34.05,-58.64],[-34.02,-58.5]],"ini":false,"fimLiga":null},
+{"id":"sinop","n":"Sinop, Mato Grosso","rio":"rio Teles Pires","mar":"oceano Atlântico","interior":false,"t":"A gota desce o Teles Pires, entra no rio Tapajós e depois no Amazonas. As águas de Mato Grosso correm para lados opostos: as de Sinop vão para o norte e as de Cáceres vão para o sul.","lat":-11.8642,"lng":-55.5025,"foz":[0.039,-51.066],"c":[[-11.96,-55.76],[-11.86,-55.82],[-11.61,-55.73],[-11.41,-55.62],[-11.35,-55.47],[-11.18,-55.34],[-11.13,-55.37],[-11.08,-55.58],[-11.11,-55.85],[-10.89,-55.97],[-10.71,-55.92],[-10.62,-55.84],[-10.48,-55.91],[-10.38,-55.9],[-10.25,-55.8],[-10.22,-55.61],[-10.03,-55.54],[-9.96,-55.57],[-9.65,-55.92],[-9.63,-56.18],[-9.41,-56.61],[-9.39,-56.78],[-9.24,-56.87],[-9.2,-57.06],[-9.07,-57.09],[-8.98,-57.18],[-8.94,-57.33],[-8.78,-57.48],[-8.75,-57.58],[-8.43,-57.67],[-8.21,-57.64],[-8.02,-57.79],[-7.72,-57.89],[-7.49,-58.0],[-7.34,-58.14],[-7.25,-58.14],[-6.9,-58.44],[-6.69,-58.47],[-6.43,-58.22],[-6.36,-57.93],[-6.19,-57.7],[-6.07,-57.63],[-5.93,-57.64],[-5.5,-57.06],[-5.37,-57.0],[-5.28,-57.01],[-5.16,-56.86],[-4.76,-56.71],[-4.69,-56.6],[-4.73,-56.43],[-4.59,-56.3],[-4.37,-56.24],[-4.28,-55.98],[-3.98,-55.62],[-3.72,-55.42],[-3.47,-55.34],[-3.16,-55.18],[-2.97,-55.18],[-2.42,-55.03],[-2.38,-54.82],[-2.45,-54.58],[-2.37,-54.16],[-2.33,-54.07],[-2.11,-54.06],[-1.99,-53.91],[-1.9,-53.71],[-1.81,-53.22],[-1.62,-52.93],[-1.58,-52.71]],"ini":true,"fimLiga":[0.04,-51.07]},
+{"id":"barra","n":"Barra do Garças, Mato Grosso","rio":"rio Araguaia","mar":"oceano Atlântico","interior":false,"t":"A gota desce o rio Araguaia, entra no rio Tocantins e chega ao mar no Pará, ao lado da foz do Amazonas.","lat":-15.89,"lng":-52.2567,"foz":[-2.676,-49.67],"c":[[-15.9,-52.24],[-15.8,-51.88],[-15.61,-51.77],[-15.53,-51.79],[-15.46,-51.7],[-15.18,-51.64],[-14.99,-51.41],[-14.96,-51.32],[-15.02,-51.26],[-14.89,-51.1],[-14.52,-50.97],[-14.37,-51.0],[-14.11,-50.93],[-14.09,-50.85],[-13.72,-50.87],[-13.67,-50.8],[-13.52,-50.75],[-13.31,-50.6],[-13.22,-50.57],[-13.07,-50.59],[-12.88,-50.48],[-12.84,-50.49],[-12.81,-50.59],[-12.65,-50.63],[-12.62,-50.68],[-12.38,-50.61],[-12.02,-50.69],[-11.89,-50.64],[-11.75,-50.72],[-11.62,-50.65],[-11.48,-50.74],[-11.07,-50.61],[-10.93,-50.64],[-10.66,-50.6],[-10.3,-50.41],[-10.11,-50.38],[-9.7,-50.15],[-9.32,-50.05],[-8.92,-49.76],[-8.83,-49.58],[-8.37,-49.3],[-7.8,-49.16],[-7.68,-49.35],[-7.55,-49.39],[-7.25,-49.19],[-6.92,-49.22],[-6.78,-49.01],[-6.66,-48.68],[-6.43,-48.61],[-6.35,-48.5],[-6.36,-48.38],[-6.16,-48.42],[-6.1,-48.28],[-5.98,-48.33],[-5.91,-48.22],[-5.75,-48.3],[-5.65,-48.14],[-5.39,-48.38],[-5.41,-48.56],[-5.3,-48.94],[-5.35,-49.17],[-5.17,-49.31],[-4.87,-49.46],[-4.66,-49.49],[-4.25,-49.64],[-4.01,-49.64],[-3.77,-49.7],[-3.56,-49.65],[-3.2,-49.64],[-2.76,-49.73],[-2.68,-49.67]],"ini":false,"fimLiga":null},
+{"id":"manaus","n":"Manaus, Amazonas","rio":"rio Negro","mar":"oceano Atlântico","interior":false,"t":"Logo abaixo de Manaus, o rio Negro encontra o Solimões e os dois formam o Amazonas, que segue até o oceano Atlântico. Nenhum rio do mundo leva tanta água ao mar.","lat":-3.1019,"lng":-60.025,"foz":[0.039,-51.066],"c":[[-3.16,-60.03],[-3.07,-59.69],[-3.22,-59.28],[-3.25,-59.03],[-3.35,-58.84],[-3.34,-58.66],[-3.16,-58.5],[-3.22,-58.27],[-3.2,-58.21],[-2.88,-58.11],[-2.75,-57.81],[-2.39,-57.54],[-2.41,-57.41],[-2.56,-57.2],[-2.51,-57.0],[-2.59,-56.8],[-2.57,-56.64],[-2.51,-56.52],[-2.28,-56.36],[-2.01,-56.05],[-1.98,-55.77],[-1.91,-55.64],[-2.0,-55.43],[-2.13,-55.31],[-2.2,-55.09],[-2.07,-54.91],[-2.15,-54.72],[-2.21,-54.67],[-2.36,-54.7],[-2.44,-54.64],[-2.38,-54.19],[-2.33,-54.07],[-2.11,-54.06],[-1.99,-53.91],[-1.9,-53.71],[-1.81,-53.22],[-1.62,-52.93],[-1.58,-52.71]],"ini":true,"fimLiga":[0.04,-51.07]},
+{"id":"portovelho","n":"Porto Velho, Rondônia","rio":"rio Madeira","mar":"oceano Atlântico","interior":false,"t":"A gota desce o rio Madeira, o maior afluente do Amazonas, entra no Amazonas e segue até o oceano Atlântico.","lat":-8.7619,"lng":-63.9039,"foz":[0.039,-51.066],"c":[[-8.76,-63.92],[-8.63,-63.9],[-8.55,-63.67],[-8.58,-63.54],[-8.48,-63.57],[-8.41,-63.47],[-8.17,-63.33],[-8.22,-63.21],[-8.03,-62.89],[-7.92,-62.86],[-7.86,-62.91],[-7.62,-62.93],[-7.46,-63.02],[-7.04,-62.87],[-6.96,-62.7],[-6.77,-62.58],[-6.72,-62.36],[-6.65,-62.33],[-6.58,-62.38],[-6.41,-62.26],[-6.23,-62.23],[-6.19,-62.15],[-6.24,-61.85],[-6.12,-61.82],[-6.0,-61.67],[-5.9,-61.67],[-5.89,-61.59],[-5.84,-61.63],[-5.87,-61.5],[-5.8,-61.39],[-5.84,-61.33],[-5.65,-61.22],[-5.57,-61.07],[-5.6,-60.98],[-5.49,-60.74],[-5.33,-60.72],[-5.18,-60.42],[-4.91,-60.2],[-4.92,-60.07],[-4.83,-59.93],[-4.68,-59.93],[-4.45,-59.82],[-4.33,-59.72],[-4.38,-59.6],[-4.24,-59.4],[-3.99,-59.31],[-3.84,-59.08],[-3.66,-59.07],[-3.32,-58.63],[-3.17,-58.53],[-3.2,-58.21],[-2.88,-58.11],[-2.75,-57.81],[-2.39,-57.54],[-2.41,-57.41],[-2.56,-57.2],[-2.51,-57.0],[-2.59,-56.8],[-2.57,-56.64],[-2.51,-56.52],[-2.28,-56.36],[-2.01,-56.05],[-1.98,-55.77],[-1.91,-55.6],[-2.0,-55.43],[-2.13,-55.31],[-2.2,-55.09],[-2.07,-54.91],[-2.15,-54.72],[-2.21,-54.67],[-2.3,-54.7],[-2.41,-54.68],[-2.45,-54.58],[-2.33,-54.07],[-2.08,-54.03],[-1.92,-53.78],[-1.81,-53.22],[-1.62,-52.93],[-1.58,-52.71]],"ini":false,"fimLiga":[0.04,-51.07]},
+{"id":"petrolina","n":"Petrolina, Pernambuco","rio":"rio São Francisco","mar":"oceano Atlântico","interior":false,"t":"O rio São Francisco, o Velho Chico, nasce em Minas Gerais, cruza o sertão e chega ao mar na divisa entre Alagoas e Sergipe.","lat":-9.3986,"lng":-40.5008,"foz":[-10.496,-36.408],"c":[[-9.41,-40.51],[-9.36,-40.34],[-9.07,-40.25],[-9.1,-40.11],[-9.04,-39.97],[-8.96,-39.89],[-8.82,-39.88],[-8.78,-39.69],[-8.65,-39.68],[-8.53,-39.36],[-8.56,-39.29],[-8.68,-39.21],[-8.84,-38.71],[-8.98,-38.65],[-8.83,-38.56],[-8.84,-38.48],[-9.0,-38.48],[-9.01,-38.29],[-9.13,-38.31],[-9.42,-38.19],[-9.47,-38.02],[-9.64,-37.79],[-9.77,-37.36],[-9.9,-37.22],[-9.97,-36.98],[-10.12,-36.93],[-10.26,-36.73],[-10.25,-36.62],[-10.41,-36.57],[-10.41,-36.45],[-10.5,-36.41]],"ini":false,"fimLiga":null},
+{"id":"saopaulo","n":"São Paulo, Brasil","rio":"rio Tietê","mar":"oceano Atlântico","interior":false,"t":"O Tietê nasce perto do mar, mas corre para o interior. A gota cruza o estado de São Paulo, entra no rio Paraná e só encontra o oceano no Rio da Prata.","lat":-23.5475,"lng":-46.6361,"foz":[-34.017,-58.5],"c":[[-23.52,-46.62],[-23.52,-46.81],[-23.39,-46.98],[-23.4,-47.13],[-23.19,-47.31],[-23.16,-47.41],[-23.21,-47.54],[-23.06,-47.7],[-23.09,-47.75],[-23.04,-47.79],[-22.99,-47.76],[-22.93,-47.95],[-22.89,-47.94],[-22.82,-48.08],[-22.71,-48.17],[-22.66,-48.35],[-22.6,-48.37],[-22.5,-48.61],[-22.23,-48.76],[-22.18,-48.72],[-22.1,-48.76],[-22.11,-48.87],[-21.96,-48.87],[-21.83,-48.98],[-21.75,-48.96],[-21.76,-49.07],[-21.66,-49.17],[-21.66,-49.27],[-21.37,-49.59],[-21.19,-50.07],[-21.06,-50.28],[-21.02,-50.51],[-20.66,-51.12],[-20.66,-51.48],[-20.62,-51.59],[-20.89,-51.64],[-21.14,-51.87],[-21.34,-51.87],[-21.48,-51.96],[-21.52,-52.08],[-21.66,-52.06],[-21.9,-52.31],[-22.1,-52.41],[-22.2,-52.53],[-22.34,-52.84],[-22.7,-53.17],[-22.87,-53.55],[-23.3,-53.73],[-23.44,-53.97],[-23.95,-54.08],[-24.15,-54.34],[-24.36,-54.26],[-25.04,-54.46],[-25.15,-54.43],[-25.43,-54.61],[-25.64,-54.58],[-25.69,-54.64],[-25.81,-54.59],[-25.95,-54.61],[-25.98,-54.66],[-26.2,-54.64],[-26.66,-54.81],[-26.67,-54.92],[-26.79,-54.98],[-26.86,-55.13],[-26.95,-55.14],[-26.93,-55.28],[-26.98,-55.41],[-27.1,-55.46],[-27.1,-55.53],[-27.17,-55.6],[-27.33,-55.59],[-27.44,-55.76],[-27.34,-55.89],[-27.3,-56.12],[-27.39,-56.28],[-27.48,-56.3],[-27.59,-56.4],[-27.45,-56.55],[-27.51,-56.77],[-27.42,-56.91],[-27.49,-57.18],[-27.4,-57.36],[-27.41,-57.51],[-27.26,-58.02],[-27.28,-58.51],[-27.48,-58.89],[-27.72,-58.82],[-27.92,-58.84],[-28.07,-58.9],[-28.18,-59.09],[-28.63,-59.09],[-29.02,-59.2],[-29.21,-59.51],[-29.38,-59.58],[-29.61,-59.59],[-29.85,-59.67],[-30.05,-59.59],[-30.29,-59.67],[-30.46,-59.62],[-30.74,-59.66],[-31.45,-60.17],[-31.67,-60.41],[-31.72,-60.65],[-31.92,-60.72],[-32.07,-60.66],[-32.56,-60.77],[-33.06,-60.55],[-33.39,-60.12],[-33.67,-59.64],[-33.66,-59.52],[-33.74,-59.39],[-33.72,-59.27],[-33.8,-59.23],[-33.83,-59.03],[-34.05,-58.64],[-34.02,-58.5]],"ini":false,"fimLiga":null},
+{"id":"foz","n":"Foz do Iguaçu, Paraná","rio":"rio Paraná","mar":"oceano Atlântico","interior":false,"t":"A gota desce o rio Paraná pela fronteira do Brasil com o Paraguai, cruza a Argentina e chega ao oceano pelo Rio da Prata.","lat":-25.5478,"lng":-54.5881,"foz":[-34.017,-58.5],"c":[[-25.55,-54.59],[-25.64,-54.58],[-25.66,-54.64],[-25.81,-54.59],[-25.95,-54.61],[-25.98,-54.66],[-26.2,-54.64],[-26.43,-54.7],[-26.53,-54.79],[-26.64,-54.79],[-26.67,-54.92],[-26.79,-54.98],[-26.86,-55.13],[-26.95,-55.14],[-26.93,-55.28],[-26.98,-55.41],[-27.1,-55.46],[-27.1,-55.53],[-27.17,-55.6],[-27.33,-55.59],[-27.44,-55.76],[-27.34,-55.89],[-27.3,-56.12],[-27.39,-56.28],[-27.48,-56.3],[-27.59,-56.4],[-27.45,-56.55],[-27.51,-56.77],[-27.42,-56.91],[-27.49,-57.18],[-27.4,-57.36],[-27.41,-57.51],[-27.27,-57.95],[-27.26,-58.24],[-27.28,-58.51],[-27.48,-58.89],[-27.72,-58.82],[-27.92,-58.84],[-28.07,-58.9],[-28.18,-59.09],[-28.63,-59.09],[-29.02,-59.2],[-29.21,-59.51],[-29.38,-59.58],[-29.61,-59.59],[-29.85,-59.67],[-30.05,-59.59],[-30.29,-59.67],[-30.46,-59.62],[-30.74,-59.66],[-31.45,-60.17],[-31.67,-60.41],[-31.72,-60.65],[-31.92,-60.72],[-32.07,-60.66],[-32.56,-60.77],[-33.06,-60.55],[-33.39,-60.12],[-33.67,-59.64],[-33.66,-59.52],[-33.74,-59.39],[-33.72,-59.27],[-33.8,-59.23],[-33.83,-59.03],[-34.05,-58.64],[-34.02,-58.5]],"ini":false,"fimLiga":null},
+{"id":"teresina","n":"Teresina, Piauí","rio":"rio Parnaíba","mar":"oceano Atlântico","interior":false,"t":"A gota desce o rio Parnaíba, na divisa do Piauí com o Maranhão, e chega ao mar em um grande delta cheio de ilhas.","lat":-5.0892,"lng":-42.8019,"foz":[-2.783,-41.848],"c":[[-5.1,-42.83],[-4.92,-42.86],[-4.78,-42.95],[-4.66,-42.95],[-4.5,-42.86],[-4.4,-42.9],[-4.37,-42.97],[-4.22,-42.98],[-3.91,-42.73],[-3.67,-42.66],[-3.45,-42.5],[-3.43,-42.22],[-3.3,-42.1],[-3.27,-42.12],[-3.18,-41.95],[-2.96,-41.81],[-2.85,-41.87],[-2.78,-41.85]],"ini":false,"fimLiga":null},
+{"id":"iquitos","n":"Iquitos, Peru","rio":"rio Amazonas","mar":"oceano Atlântico","interior":false,"t":"Saindo do Peru, a gota atravessa o Brasil inteiro de oeste a leste pelo rio Amazonas até chegar ao oceano Atlântico.","lat":-3.7491,"lng":-73.2538,"foz":[0.039,-51.066],"c":[[-3.75,-73.25],[-3.52,-73.05],[-3.45,-72.84],[-3.52,-72.26],[-3.34,-71.81],[-3.41,-71.73],[-3.61,-71.73],[-3.72,-71.68],[-3.86,-71.47],[-3.87,-71.22],[-3.97,-71.17],[-4.0,-71.08],[-3.87,-70.63],[-3.88,-70.47],[-3.82,-70.35],[-3.89,-70.24],[-4.03,-70.19],[-4.16,-70.01],[-4.33,-69.93],[-4.37,-69.73],[-4.33,-69.58],[-4.18,-69.41],[-4.09,-69.5],[-3.94,-69.4],[-3.71,-69.42],[-3.5,-69.33],[-3.41,-69.06],[-3.4,-68.83],[-3.33,-68.58],[-3.35,-68.49],[-3.29,-68.35],[-3.34,-67.97],[-3.26,-67.92],[-3.06,-67.93],[-2.9,-67.85],[-2.83,-67.76],[-2.75,-67.49],[-2.59,-67.37],[-2.58,-67.28],[-2.73,-66.99],[-2.69,-66.85],[-2.71,-66.74],[-2.64,-66.61],[-2.46,-66.6],[-2.42,-66.56],[-2.44,-66.44],[-2.57,-66.3],[-2.42,-66.18],[-2.5,-66.07],[-2.46,-65.95],[-2.62,-65.71],[-2.59,-65.49],[-2.69,-65.45],[-2.77,-65.23],[-3.04,-65.02],[-3.41,-64.51],[-3.55,-64.44],[-3.83,-63.91],[-3.88,-63.69],[-3.85,-63.53],[-3.95,-63.2],[-4.06,-63.17],[-4.08,-63.12],[-3.9,-62.81],[-3.84,-62.46],[-3.69,-62.39],[-3.96,-61.88],[-3.86,-61.66],[-3.62,-61.4],[-3.61,-60.91],[-3.33,-60.69],[-3.29,-60.32],[-3.34,-60.16],[-3.26,-59.98],[-3.19,-59.9],[-3.1,-59.9],[-3.08,-59.81],[-3.07,-59.67],[-3.22,-59.28],[-3.25,-59.03],[-3.35,-58.84],[-3.34,-58.66],[-3.16,-58.5],[-3.22,-58.24],[-2.88,-58.11],[-2.75,-57.81],[-2.38,-57.51],[-2.41,-57.41],[-2.56,-57.2],[-2.51,-57.0],[-2.59,-56.8],[-2.57,-56.64],[-2.51,-56.52],[-2.28,-56.36],[-2.01,-56.05],[-1.98,-55.77],[-1.91,-55.6],[-2.0,-55.43],[-2.13,-55.31],[-2.2,-55.09],[-2.07,-54.91],[-2.15,-54.72],[-2.21,-54.67],[-2.3,-54.7],[-2.41,-54.68],[-2.45,-54.58],[-2.33,-54.07],[-2.08,-54.03],[-1.92,-53.78],[-1.81,-53.22],[-1.62,-52.93],[-1.58,-52.71]],"ini":false,"fimLiga":[0.04,-51.07]},
+{"id":"assuncao","n":"Assunção, Paraguai","rio":"rio Paraguai","mar":"oceano Atlântico","interior":false,"t":"A gota desce o rio Paraguai, o mesmo que passa pelo Pantanal, entra no rio Paraná e chega ao oceano pelo Rio da Prata.","lat":-25.2865,"lng":-57.647,"foz":[-34.017,-58.5],"c":[[-25.27,-57.65],[-25.37,-57.64],[-25.44,-57.56],[-25.56,-57.58],[-25.7,-57.77],[-25.72,-57.74],[-25.78,-57.82],[-25.83,-57.8],[-25.88,-57.88],[-25.91,-57.85],[-25.97,-57.91],[-26.01,-57.87],[-26.13,-58.09],[-26.2,-58.12],[-26.18,-58.15],[-26.24,-58.11],[-26.27,-58.17],[-26.42,-58.21],[-26.65,-58.18],[-26.65,-58.24],[-26.76,-58.25],[-26.81,-58.34],[-26.87,-58.32],[-26.94,-58.48],[-27.06,-58.51],[-27.04,-58.55],[-27.12,-58.57],[-27.16,-58.65],[-27.32,-58.6],[-27.48,-58.89],[-27.72,-58.82],[-27.92,-58.84],[-28.07,-58.9],[-28.18,-59.09],[-28.63,-59.09],[-29.02,-59.2],[-29.26,-59.55],[-29.61,-59.59],[-29.85,-59.67],[-30.05,-59.59],[-30.29,-59.67],[-30.46,-59.62],[-30.74,-59.66],[-31.45,-60.17],[-31.67,-60.41],[-31.72,-60.65],[-31.95,-60.72],[-32.07,-60.66],[-32.58,-60.77],[-32.85,-60.68],[-33.12,-60.5],[-33.67,-59.64],[-33.66,-59.52],[-33.74,-59.39],[-33.72,-59.27],[-33.8,-59.23],[-33.83,-59.03],[-34.05,-58.64],[-34.02,-58.5]],"ini":false,"fimLiga":null},
+{"id":"bolivar","n":"Ciudad Bolívar, Venezuela","rio":"rio Orinoco","mar":"oceano Atlântico","interior":false,"t":"A gota desce o rio Orinoco e chega ao oceano Atlântico por um grande delta no leste da Venezuela.","lat":8.1292,"lng":-63.5409,"foz":[8.945,-61.106],"c":[[8.15,-63.55],[8.15,-63.47],[8.31,-63.17],[8.27,-62.88],[8.51,-62.53],[8.61,-62.21],[8.67,-62.14],[8.57,-61.96],[8.62,-61.84],[8.6,-61.65],[8.95,-61.11]],"ini":false,"fimLiga":null},
+{"id":"cartum","n":"Cartum, Sudão","rio":"rio Nilo","mar":"mar Mediterrâneo","interior":false,"t":"Em Cartum, o Nilo Branco e o Nilo Azul se juntam. Dali o rio Nilo cruza o deserto do Saara e chega ao mar Mediterrâneo, no Egito.","lat":15.5518,"lng":32.5324,"foz":[31.443,30.399],"c":[[15.57,32.48],[15.88,32.55],[16.14,32.54],[16.25,32.61],[16.5,32.86],[16.55,32.99],[16.54,33.13],[16.66,33.28],[16.79,33.62],[17.0,33.74],[17.1,33.7],[17.29,33.75],[17.64,33.98],[18.02,33.97],[18.32,33.9],[18.32,33.82],[18.44,33.7],[18.69,33.69],[18.75,33.56],[19.18,33.56],[19.27,33.42],[19.42,33.38],[19.53,33.09],[19.44,32.87],[19.16,32.66],[19.15,32.51],[18.89,32.34],[18.89,32.19],[18.79,32.04],[18.62,32.05],[18.57,31.88],[18.35,31.77],[18.11,31.56],[18.04,31.45],[17.98,31.21],[18.05,30.96],[18.17,30.77],[18.33,30.7],[18.47,30.7],[18.59,30.59],[18.86,30.48],[19.37,30.49],[19.77,30.37],[19.83,30.3],[19.88,30.34],[19.97,30.59],[20.27,30.59],[20.35,30.52],[20.35,30.4],[20.42,30.36],[20.58,30.3],[20.72,30.37],[20.79,30.34],[20.86,30.57],[21.03,30.6],[21.09,30.71],[21.2,30.69],[21.4,30.99],[21.45,30.96],[21.88,31.32],[22.15,31.42],[22.47,31.86],[22.63,31.93],[22.73,32.07],[22.75,32.19],[22.63,32.29],[22.63,32.39],[22.77,32.57],[22.91,32.59],[23.34,32.95],[23.54,32.86],[23.79,32.92],[23.89,32.86],[24.44,32.92],[24.49,32.88],[24.69,32.93],[24.91,32.87],[25.02,32.88],[25.11,32.84],[25.28,32.56],[25.42,32.55],[25.55,32.48],[25.77,32.68],[25.8,32.76],[25.88,32.73],[26.01,32.79],[26.11,32.76],[26.18,32.65],[26.03,32.27],[26.22,32.12],[26.18,32.02],[26.26,32.01],[26.41,31.82],[26.54,31.81],[26.54,31.7],[26.63,31.71],[26.65,31.64],[27.16,31.28],[27.2,31.11],[27.27,31.11],[27.28,31.04],[27.46,30.85],[27.8,30.89],[27.85,30.84],[28.04,30.84],[28.13,30.75],[28.32,30.74],[28.45,30.84],[28.63,30.84],[28.83,30.91],[29.23,31.22],[29.43,31.21],[29.56,31.28],[29.84,31.3],[29.99,31.23],[30.14,31.23],[30.21,30.99],[30.34,30.91],[30.33,30.83],[30.37,30.88],[30.76,30.79],[30.76,30.75],[30.83,30.82],[30.83,30.76],[30.87,30.79],[30.89,30.76],[30.98,30.76],[31.09,30.7],[31.2,30.52],[31.33,30.52],[31.44,30.4]],"ini":true,"fimLiga":null},
+{"id":"kinshasa","n":"Kinshasa, Congo","rio":"rio Congo","mar":"oceano Atlântico","interior":false,"t":"A gota desce o rio Congo, um dos rios com mais água do planeta, e chega ao oceano Atlântico.","lat":-4.3276,"lng":15.3136,"foz":[-5.856,13.184],"c":[[-4.3,15.28],[-4.65,14.93],[-4.83,14.81],[-4.9,14.67],[-4.84,14.5],[-4.91,14.37],[-4.92,14.17],[-5.03,14.05],[-5.01,14.01],[-5.17,13.98],[-5.3,13.85],[-5.27,13.76],[-5.32,13.73],[-5.29,13.59],[-5.38,13.53],[-5.51,13.62],[-5.54,13.55],[-5.69,13.57],[-5.89,13.34],[-5.86,13.18]],"ini":false,"fimLiga":null},
+{"id":"ulm","n":"Ulm, Alemanha","rio":"rio Danúbio","mar":"mar Negro","interior":false,"t":"O Danúbio passa por dez países e por quatro capitais (Viena, Bratislava, Budapeste e Belgrado) antes de chegar ao mar Negro, na Romênia.","lat":48.3984,"lng":9.9916,"foz":[45.216,29.659],"c":[[48.43,10.04],[48.5,10.37],[48.57,10.43],[48.72,10.81],[48.78,11.65],[48.9,11.79],[48.93,12.02],[49.03,12.03],[49.02,12.27],[48.95,12.53],[48.89,12.57],[48.88,12.75],[48.84,12.77],[48.84,12.96],[48.77,13.03],[48.73,13.01],[48.62,13.23],[48.57,13.62],[48.42,14.0],[48.33,14.05],[48.33,14.31],[48.18,14.68],[48.24,14.88],[48.18,15.09],[48.24,15.32],[48.42,15.49],[48.41,15.83],[48.36,15.95],[48.38,16.3],[48.23,16.42],[48.16,16.55],[48.15,17.13],[48.01,17.26],[47.77,17.74],[47.75,18.23],[47.83,19.06],[47.74,19.13],[47.47,19.06],[47.33,18.93],[47.17,18.88],[47.03,18.97],[46.84,18.93],[46.71,19.0],[46.62,18.86],[46.5,18.92],[46.38,18.89],[46.16,18.94],[46.1,18.89],[46.03,18.92],[45.9,18.87],[45.87,18.91],[45.82,18.84],[45.67,18.97],[45.57,18.9],[45.51,19.11],[45.5,19.01],[45.42,19.04],[45.38,18.99],[45.3,19.12],[45.25,19.36],[45.23,19.81],[45.28,19.88],[45.19,19.99],[45.17,20.22],[45.07,20.35],[44.98,20.29],[44.93,20.32],[44.84,20.45],[44.85,20.64],[44.77,20.63],[44.67,20.76],[44.83,21.36],[44.78,21.58],[44.69,21.66],[44.66,21.99],[44.5,22.15],[44.68,22.3],[44.73,22.47],[44.58,22.77],[44.54,22.7],[44.57,22.58],[44.5,22.48],[44.38,22.52],[44.31,22.68],[44.23,22.69],[44.09,23.03],[44.03,23.02],[43.97,22.87],[43.88,22.85],[43.83,22.92],[43.88,23.48],[43.75,24.16],[43.8,24.47],[43.71,25.21],[43.65,25.36],[43.67,25.56],[43.73,25.78],[44.01,26.15],[44.18,27.03],[44.12,27.23],[44.36,27.84],[44.45,27.94],[44.5,27.9],[44.65,27.94],[44.81,27.82],[44.88,27.88],[45.22,27.94],[45.42,28.07],[45.45,28.24],[45.32,28.33],[45.23,28.75],[45.18,28.8],[45.19,29.53],[45.15,29.68],[45.22,29.66]],"ini":false,"fimLiga":null},
+{"id":"basileia","n":"Basileia, Suíça","rio":"rio Reno","mar":"mar do Norte","interior":false,"t":"A gota desce o rio Reno pela fronteira da França com a Alemanha e chega ao mar do Norte nos Países Baixos, perto de Roterdã.","lat":47.5584,"lng":7.5733,"foz":[51.982,4.128],"c":[[47.57,7.59],[47.71,7.51],[47.97,7.62],[48.09,7.57],[48.34,7.75],[48.62,7.81],[48.81,8.09],[49.11,8.36],[49.23,8.39],[49.3,8.48],[49.43,8.5],[49.45,8.44],[49.66,8.36],[49.77,8.48],[49.77,8.42],[49.96,8.34],[50.05,8.2],[49.97,7.88],[50.06,7.76],[50.16,7.72],[50.25,7.58],[50.26,7.65],[50.31,7.59],[50.38,7.61],[50.49,7.33],[50.6,7.21],[50.7,7.17],[50.84,6.98],[50.89,7.05],[50.91,6.98],[51.02,6.97],[51.08,6.85],[51.16,6.85],[51.19,6.74],[51.23,6.72],[51.24,6.77],[51.27,6.7],[51.33,6.73],[51.36,6.65],[51.41,6.74],[51.56,6.69],[51.58,6.59],[51.66,6.59],[51.67,6.48],[51.82,6.28],[51.85,6.08],[51.99,5.89],[51.95,5.63],[52.0,5.11],[51.9,4.68],[51.9,4.34],[51.98,4.13]],"ini":false,"fimLiga":null},
+{"id":"paris","n":"Paris, França","rio":"rio Sena","mar":"canal da Mancha","interior":false,"t":"A gota desce o rio Sena, faz muitas curvas pela Normandia e chega ao canal da Mancha, entre a França e a Inglaterra.","lat":48.8534,"lng":2.3488,"foz":[49.494,0.493],"c":[[48.85,2.36],[48.85,2.23],[48.96,2.32],[48.89,2.12],[48.99,2.17],[48.99,2.07],[48.94,2.02],[49.01,1.96],[48.98,1.76],[49.02,1.62],[49.08,1.68],[49.05,1.55],[49.2,1.35],[49.25,1.38],[49.22,1.23],[49.31,1.25],[49.3,1.01],[49.35,1.12],[49.44,1.09],[49.36,0.93],[49.49,0.92],[49.48,0.86],[49.39,0.85],[49.52,0.76],[49.52,0.68],[49.44,0.62],[49.49,0.49]],"ini":false,"fimLiga":null},
+{"id":"varsovia","n":"Varsóvia, Polônia","rio":"rio Vístula","mar":"mar Báltico","interior":false,"t":"A gota desce o rio Vístula, o maior da Polônia, e chega ao mar Báltico perto da cidade de Gdansk.","lat":52.2298,"lng":21.0118,"foz":[54.359,18.954],"c":[[52.22,21.04],[52.37,20.9],[52.43,20.68],[52.38,20.07],[52.63,19.4],[52.67,19.06],[53.01,18.67],[53.02,18.45],[53.12,18.14],[53.35,18.37],[53.48,18.74],[53.65,18.75],[53.74,18.86],[53.83,18.84],[53.9,18.89],[54.09,18.82],[54.24,18.95],[54.36,18.95]],"ini":false,"fimLiga":null},
+{"id":"kiev","n":"Kiev, Ucrânia","rio":"rio Dnieper","mar":"mar Negro","interior":false,"t":"A gota desce o rio Dnieper, que corta a Ucrânia de norte a sul, e chega ao mar Negro.","lat":50.4547,"lng":30.5238,"foz":[46.65,32.646],"c":[[50.47,30.54],[50.2,30.73],[50.02,31.02],[49.97,31.21],[50.0,31.44],[49.91,31.49],[49.75,31.47],[49.56,31.82],[48.89,33.89],[48.56,34.58],[48.46,35.07],[48.37,35.14],[48.23,35.2],[48.13,35.18],[48.1,35.06],[48.02,35.14],[47.84,35.1],[47.6,35.16],[47.52,35.11],[47.5,35.0],[47.57,34.59],[47.48,34.06],[47.46,34.01],[47.26,33.97],[47.03,33.71],[46.85,33.6],[46.77,33.32],[46.76,33.0],[46.65,32.65]],"ini":false,"fimLiga":null},
+{"id":"zaragoza","n":"Saragoça, Espanha","rio":"rio Ebro","mar":"mar Mediterrâneo","interior":false,"t":"A gota desce o rio Ebro e chega ao mar Mediterrâneo por um delta na costa da Espanha.","lat":41.6561,"lng":-0.8773,"foz":[40.728,0.874],"c":[[41.66,-0.87],[41.48,-0.49],[41.32,-0.4],[41.27,0.01],[41.32,0.01],[41.35,0.13],[41.41,0.15],[41.41,0.23],[41.35,0.36],[41.26,0.35],[41.25,0.57],[41.08,0.66],[40.95,0.5],[40.8,0.54],[40.72,0.63],[40.73,0.87]],"ini":false,"fimLiga":null},
+{"id":"minneapolis","n":"Minneapolis, Estados Unidos","rio":"rio Mississippi","mar":"Golfo do México","interior":false,"t":"A gota desce o rio Mississippi, que corta os Estados Unidos de norte a sul, e chega ao Golfo do México depois de Nova Orleans.","lat":44.98,"lng":-93.2638,"foz":[29.202,-89.272],"c":[[44.98,-93.25],[44.9,-93.2],[44.94,-93.08],[44.79,-92.99],[44.76,-92.82],[44.61,-92.58],[44.58,-92.39],[44.47,-92.29],[44.44,-92.1],[44.34,-91.95],[44.16,-91.82],[44.07,-91.65],[44.02,-91.41],[43.92,-91.3],[43.74,-91.24],[43.46,-91.25],[43.37,-91.21],[43.32,-91.09],[43.16,-91.17],[42.79,-91.08],[42.72,-91.01],[42.66,-90.7],[42.54,-90.63],[42.48,-90.64],[42.35,-90.43],[42.24,-90.4],[42.12,-90.18],[42.03,-90.14],[41.84,-90.19],[41.75,-90.31],[41.59,-90.36],[41.46,-90.66],[41.43,-90.99],[41.38,-91.06],[41.21,-91.09],[41.12,-90.97],[40.98,-90.95],[40.82,-91.09],[40.67,-91.15],[40.56,-91.41],[40.4,-91.37],[40.31,-91.5],[40.01,-91.49],[39.71,-91.36],[39.28,-90.77],[38.99,-90.7],[38.89,-90.63],[38.97,-90.43],[38.86,-90.14],[38.64,-90.2],[38.34,-90.38],[38.24,-90.37],[38.02,-90.11],[37.95,-89.92],[37.68,-89.52],[37.54,-89.52],[37.4,-89.44],[37.27,-89.52],[37.05,-89.38],[37.0,-89.28],[37.07,-89.31],[37.08,-89.26],[36.98,-89.19],[36.98,-89.12],[36.76,-89.13],[36.58,-89.23],[36.63,-89.37],[36.46,-89.47],[36.46,-89.5],[36.55,-89.5],[36.56,-89.57],[36.38,-89.53],[36.34,-89.63],[36.26,-89.56],[36.25,-89.69],[36.14,-89.61],[35.99,-89.73],[35.91,-89.67],[35.91,-89.76],[35.88,-89.78],[35.83,-89.72],[35.72,-89.95],[35.55,-89.92],[35.51,-90.01],[35.37,-90.11],[35.15,-90.08],[35.13,-90.18],[35.05,-90.22],[35.01,-90.31],[34.92,-90.27],[34.83,-90.46],[34.74,-90.48],[34.74,-90.55],[34.42,-90.59],[34.38,-90.76],[34.28,-90.77],[34.16,-90.96],[34.06,-90.88],[33.99,-91.09],[33.93,-91.04],[33.81,-91.05],[33.69,-91.23],[33.63,-91.15],[33.59,-91.16],[33.57,-91.24],[33.48,-91.13],[33.32,-91.18],[33.28,-91.11],[33.17,-91.09],[33.12,-91.16],[32.98,-91.17],[32.92,-91.07],[32.77,-91.16],[32.71,-91.07],[32.64,-91.17],[32.57,-91.1],[32.47,-91.11],[32.32,-90.91],[32.15,-91.03],[32.14,-91.1],[32.01,-91.09],[31.84,-91.35],[31.57,-91.44],[31.5,-91.53],[31.41,-91.5],[31.29,-91.53],[31.27,-91.65],[31.06,-91.58],[31.0,-91.66],[30.95,-91.65],[30.88,-91.52],[30.76,-91.58],[30.75,-91.37],[30.57,-91.25],[30.51,-91.28],[30.52,-91.21],[30.45,-91.19],[30.36,-91.24],[30.34,-91.16],[30.29,-91.22],[30.27,-91.12],[30.2,-91.15],[30.21,-91.05],[30.13,-91.01],[30.13,-90.92],[30.01,-90.81],[30.06,-90.5],[29.95,-90.35],[29.93,-89.94],[29.88,-89.92],[29.88,-89.97],[29.79,-90.02],[29.66,-89.96],[29.46,-89.61],[29.41,-89.6],[29.35,-89.41],[29.2,-89.27]],"ini":false,"fimLiga":null},
+{"id":"pittsburgh","n":"Pittsburgh, Estados Unidos","rio":"rio Ohio","mar":"Golfo do México","interior":false,"t":"Em Pittsburgh nasce o rio Ohio. A gota desce por ele, entra no rio Mississippi e chega ao Golfo do México.","lat":40.4406,"lng":-79.9959,"foz":[29.202,-89.272],"c":[[40.44,-80.0],[40.55,-80.2],[40.71,-80.31],[40.61,-80.67],[40.49,-80.61],[40.32,-80.6],[40.1,-80.72],[39.93,-80.76],[39.92,-80.8],[39.77,-80.87],[39.72,-80.84],[39.63,-80.88],[39.4,-81.23],[39.35,-81.37],[39.41,-81.46],[39.27,-81.58],[39.27,-81.68],[39.1,-81.75],[39.08,-81.82],[38.94,-81.76],[38.95,-81.83],[38.87,-81.9],[38.99,-81.94],[39.0,-82.06],[38.79,-82.21],[38.61,-82.18],[38.59,-82.28],[38.44,-82.33],[38.42,-82.59],[38.53,-82.7],[38.59,-82.83],[38.75,-82.9],[38.62,-83.15],[38.6,-83.31],[38.71,-83.53],[38.64,-83.71],[38.76,-83.87],[38.82,-84.22],[39.02,-84.31],[39.1,-84.44],[39.08,-84.64],[39.14,-84.74],[39.06,-84.87],[38.97,-84.82],[38.92,-84.88],[38.89,-84.78],[38.8,-84.81],[38.79,-84.94],[38.69,-85.19],[38.74,-85.26],[38.73,-85.45],[38.55,-85.42],[38.43,-85.62],[38.31,-85.67],[38.28,-85.83],[38.01,-85.96],[37.97,-86.05],[38.02,-86.18],[38.2,-86.38],[38.15,-86.33],[38.14,-86.46],[38.07,-86.44],[38.04,-86.52],[37.94,-86.52],[37.85,-86.62],[37.86,-86.66],[37.9,-86.64],[37.92,-86.77],[37.99,-86.82],[37.92,-87.02],[37.79,-87.12],[37.85,-87.17],[37.95,-87.43],[37.91,-87.55],[37.98,-87.61],[37.88,-87.59],[37.83,-87.66],[37.91,-87.69],[37.88,-87.8],[37.93,-87.91],[37.83,-87.9],[37.78,-87.95],[37.81,-88.05],[37.66,-88.16],[37.49,-88.09],[37.38,-88.49],[37.27,-88.5],[37.17,-88.43],[37.07,-88.48],[37.23,-88.96],[37.21,-89.04],[37.09,-89.16],[37.04,-89.18],[36.96,-89.12],[36.73,-89.14],[36.58,-89.23],[36.63,-89.37],[36.45,-89.48],[36.55,-89.5],[36.56,-89.57],[36.38,-89.53],[36.34,-89.63],[36.26,-89.56],[36.25,-89.69],[36.14,-89.61],[35.99,-89.73],[35.91,-89.67],[35.91,-89.76],[35.88,-89.78],[35.83,-89.72],[35.72,-89.95],[35.55,-89.92],[35.51,-90.01],[35.37,-90.11],[35.15,-90.08],[35.13,-90.18],[35.05,-90.22],[35.01,-90.31],[34.92,-90.27],[34.83,-90.46],[34.74,-90.48],[34.74,-90.55],[34.42,-90.59],[34.38,-90.76],[34.28,-90.77],[34.16,-90.96],[34.06,-90.88],[33.99,-91.09],[33.93,-91.04],[33.81,-91.05],[33.69,-91.23],[33.63,-91.15],[33.59,-91.16],[33.57,-91.24],[33.48,-91.13],[33.32,-91.18],[33.28,-91.11],[33.17,-91.09],[33.12,-91.16],[32.98,-91.17],[32.92,-91.07],[32.77,-91.16],[32.71,-91.07],[32.64,-91.17],[32.57,-91.1],[32.47,-91.11],[32.32,-90.91],[32.15,-91.03],[32.14,-91.1],[32.01,-91.09],[31.84,-91.35],[31.57,-91.44],[31.5,-91.53],[31.41,-91.5],[31.29,-91.53],[31.27,-91.65],[31.06,-91.58],[31.0,-91.66],[30.95,-91.65],[30.88,-91.52],[30.76,-91.58],[30.75,-91.37],[30.57,-91.25],[30.51,-91.28],[30.52,-91.21],[30.45,-91.19],[30.36,-91.24],[30.34,-91.16],[30.29,-91.22],[30.27,-91.12],[30.2,-91.15],[30.21,-91.05],[30.13,-91.01],[30.13,-90.92],[30.01,-90.81],[30.06,-90.5],[29.95,-90.35],[29.93,-89.94],[29.88,-89.92],[29.88,-89.97],[29.79,-90.02],[29.66,-89.96],[29.46,-89.61],[29.41,-89.6],[29.35,-89.41],[29.2,-89.27]],"ini":false,"fimLiga":null},
+{"id":"kansas","n":"Kansas City, Estados Unidos","rio":"rio Missouri","mar":"Golfo do México","interior":false,"t":"A gota desce o rio Missouri, entra no rio Mississippi perto da cidade de St. Louis e chega ao Golfo do México.","lat":39.0997,"lng":-94.5786,"foz":[29.202,-89.272],"c":[[39.12,-94.58],[39.12,-94.47],[39.23,-94.29],[39.14,-94.08],[39.21,-93.86],[39.22,-93.52],[39.29,-93.5],[39.23,-93.39],[39.41,-93.19],[39.22,-92.85],[39.12,-92.94],[39.0,-92.9],[38.97,-92.57],[38.81,-92.4],[38.68,-92.35],[38.56,-92.11],[38.71,-91.71],[38.68,-91.58],[38.71,-91.34],[38.62,-91.21],[38.55,-90.93],[38.68,-90.69],[38.68,-90.57],[38.81,-90.48],[38.89,-90.35],[38.83,-90.14],[38.64,-90.2],[38.34,-90.38],[38.23,-90.36],[38.02,-90.11],[37.95,-89.92],[37.68,-89.52],[37.54,-89.52],[37.4,-89.44],[37.27,-89.52],[37.05,-89.38],[37.0,-89.28],[37.07,-89.31],[37.08,-89.26],[36.98,-89.19],[36.98,-89.12],[36.76,-89.13],[36.58,-89.23],[36.63,-89.37],[36.45,-89.48],[36.55,-89.5],[36.56,-89.57],[36.38,-89.53],[36.34,-89.63],[36.26,-89.56],[36.25,-89.69],[36.14,-89.61],[35.99,-89.73],[35.91,-89.67],[35.91,-89.76],[35.88,-89.78],[35.83,-89.72],[35.72,-89.95],[35.55,-89.92],[35.51,-90.01],[35.37,-90.11],[35.15,-90.08],[35.13,-90.18],[35.05,-90.22],[35.01,-90.31],[34.92,-90.27],[34.83,-90.46],[34.74,-90.48],[34.74,-90.55],[34.42,-90.59],[34.38,-90.76],[34.28,-90.77],[34.16,-90.96],[34.06,-90.88],[33.99,-91.09],[33.93,-91.04],[33.81,-91.05],[33.69,-91.23],[33.63,-91.15],[33.59,-91.16],[33.57,-91.24],[33.48,-91.13],[33.32,-91.18],[33.28,-91.11],[33.17,-91.09],[33.12,-91.16],[32.98,-91.17],[32.92,-91.07],[32.77,-91.16],[32.71,-91.07],[32.64,-91.17],[32.57,-91.1],[32.47,-91.11],[32.32,-90.91],[32.15,-91.03],[32.14,-91.1],[32.01,-91.09],[31.84,-91.35],[31.57,-91.44],[31.5,-91.53],[31.41,-91.5],[31.29,-91.53],[31.27,-91.65],[31.06,-91.58],[31.0,-91.66],[30.95,-91.65],[30.88,-91.52],[30.76,-91.58],[30.75,-91.37],[30.57,-91.25],[30.51,-91.28],[30.52,-91.21],[30.45,-91.19],[30.36,-91.24],[30.34,-91.16],[30.29,-91.22],[30.27,-91.12],[30.2,-91.15],[30.21,-91.05],[30.13,-91.01],[30.13,-90.92],[30.01,-90.81],[30.06,-90.5],[29.95,-90.35],[29.93,-89.94],[29.88,-89.92],[29.88,-89.97],[29.79,-90.02],[29.66,-89.96],[29.46,-89.61],[29.41,-89.6],[29.35,-89.41],[29.2,-89.27]],"ini":false,"fimLiga":null},
+{"id":"whitehorse","n":"Whitehorse, Canadá","rio":"rio Yukon","mar":"mar de Bering","interior":false,"t":"A gota desce o rio Yukon, sai do Canadá, atravessa o Alasca inteiro e chega ao mar de Bering.","lat":60.7161,"lng":-135.0538,"foz":[62.745,-164.482],"c":[[60.72,-135.04],[60.78,-135.07],[60.83,-135.16],[60.94,-135.07],[61.02,-135.08],[61.37,-135.24],[61.49,-135.14],[61.59,-135.12],[61.57,-134.92],[61.63,-134.87],[61.8,-134.98],[61.88,-134.93],[61.92,-134.97],[62.01,-135.5],[62.06,-135.57],[62.02,-135.81],[62.12,-136.15],[62.11,-136.28],[62.16,-136.39],[62.24,-136.34],[62.27,-136.39],[62.31,-136.34],[62.41,-136.62],[62.6,-136.88],[62.82,-137.49],[62.8,-138.38],[63.01,-139.5],[63.21,-139.58],[63.32,-139.44],[63.46,-139.72],[63.66,-139.78],[63.72,-139.71],[63.83,-139.75],[63.98,-139.7],[64.07,-139.45],[64.25,-139.61],[64.4,-140.52],[64.53,-140.45],[64.51,-140.58],[64.57,-140.62],[64.57,-140.73],[64.63,-140.72],[64.62,-140.82],[64.69,-140.91],[64.71,-141.07],[64.76,-141.06],[64.82,-141.2],[64.88,-141.1],[64.9,-141.2],[64.96,-141.18],[64.93,-141.36],[65.1,-141.42],[65.21,-141.88],[65.32,-142.01],[65.35,-142.47],[65.41,-142.61],[65.35,-142.83],[65.36,-143.38],[65.45,-143.66],[65.54,-143.71],[65.59,-143.81],[65.59,-143.99],[65.65,-144.09],[65.72,-144.12],[65.79,-144.02],[65.87,-144.0],[65.96,-144.16],[66.02,-144.18],[66.05,-144.34],[66.1,-144.38],[66.31,-144.81],[66.41,-144.9],[66.58,-145.36],[66.61,-145.95],[66.51,-146.74],[66.36,-147.23],[66.34,-147.6],[66.27,-147.58],[66.29,-147.71],[66.25,-147.74],[66.28,-147.83],[66.24,-147.94],[66.28,-148.06],[66.21,-148.49],[66.13,-148.59],[66.11,-148.73],[66.05,-148.78],[66.1,-148.82],[66.07,-149.02],[66.02,-148.99],[65.98,-149.24],[65.88,-149.3],[65.92,-149.83],[65.8,-150.13],[65.77,-150.02],[65.79,-149.81],[65.64,-149.87],[65.68,-150.1],[65.53,-150.21],[65.5,-150.66],[65.29,-151.19],[65.3,-151.32],[65.23,-151.51],[65.25,-151.71],[65.11,-152.45],[65.15,-152.69],[65.21,-152.76],[65.19,-153.08],[65.1,-153.26],[65.14,-153.55],[64.92,-154.31],[64.94,-154.67],[64.86,-155.19],[64.75,-155.49],[64.77,-155.72],[64.64,-156.69],[64.65,-156.78],[64.71,-156.75],[64.73,-156.97],[64.81,-157.06],[64.86,-157.91],[64.75,-158.05],[64.66,-158.28],[64.44,-158.5],[64.36,-158.71],[64.2,-158.63],[64.02,-158.76],[63.87,-159.19],[63.78,-159.22],[63.75,-159.33],[63.58,-159.47],[63.51,-159.5],[63.41,-159.43],[63.27,-159.71],[63.05,-159.77],[62.93,-160.03],[62.78,-160.06],[62.68,-160.18],[62.56,-160.17],[62.41,-160.0],[62.26,-159.97],[62.2,-159.72],[62.12,-159.76],[62.06,-160.0],[61.94,-160.12],[61.94,-160.95],[61.85,-161.29],[61.81,-161.36],[61.73,-161.33],[61.65,-161.43],[61.57,-161.95],[61.69,-161.97],[61.92,-162.19],[61.92,-162.43],[62.02,-162.48],[61.97,-162.66],[61.91,-162.7],[61.95,-162.85],[61.9,-163.0],[61.93,-163.18],[62.05,-163.29],[62.1,-163.85],[62.21,-163.98],[62.36,-163.86],[62.48,-163.86],[62.7,-164.13],[62.74,-164.48]],"ini":false,"fimLiga":null},
+{"id":"volgogrado","n":"Volgogrado, Rússia","rio":"rio Volga","mar":"mar Cáspio","interior":true,"t":"O Volga é o rio mais longo da Europa, mas não chega a nenhum oceano. Ele termina no mar Cáspio, que na verdade é o maior lago do mundo.","lat":48.7194,"lng":44.5018,"foz":[45.844,47.638],"c":[[48.69,44.52],[48.6,44.45],[48.52,44.54],[48.53,44.66],[48.43,45.0],[48.46,45.17],[48.41,45.37],[48.48,45.47],[48.31,45.98],[48.25,46.0],[48.17,46.16],[47.94,46.14],[47.86,46.35],[47.78,46.36],[47.76,46.52],[47.45,46.84],[47.42,46.98],[47.34,47.08],[47.2,47.09],[46.97,47.59],[46.85,47.57],[46.85,47.73],[46.53,48.01],[46.44,47.97],[46.38,48.02],[46.08,47.74],[46.02,47.74],[45.96,47.64],[45.84,47.64]],"ini":false,"fimLiga":null},
+{"id":"novosibirsk","n":"Novosibirsk, Rússia","rio":"rio Ob","mar":"oceano Ártico","interior":false,"t":"A gota desce o rio Ob pela Sibéria, sempre para o norte, e chega ao oceano Ártico.","lat":55.0415,"lng":82.9346,"foz":[66.631,68.478],"c":[[55.03,82.91],[55.11,82.82],[55.2,82.9],[55.42,82.88],[55.43,83.19],[55.54,83.54],[55.63,83.66],[55.7,83.65],[55.88,83.88],[56.09,83.89],[56.21,84.03],[56.28,84.01],[56.33,84.07],[56.41,84.03],[56.5,84.06],[56.83,84.44],[57.01,84.39],[57.14,84.47],[57.14,84.35],[57.21,84.39],[57.25,84.35],[57.29,84.02],[57.36,83.94],[57.47,83.94],[57.62,83.8],[57.74,83.87],[57.7,83.66],[57.75,83.44],[57.85,83.32],[58.13,83.19],[58.13,83.07],[58.22,82.93],[58.31,82.97],[58.3,82.66],[58.38,82.55],[58.35,82.44],[58.42,82.43],[58.45,82.31],[58.58,82.13],[58.59,81.91],[58.69,81.9],[58.68,81.82],[58.75,81.73],[58.69,81.69],[58.73,81.51],[58.8,81.64],[58.86,81.5],[58.95,81.53],[58.94,81.42],[59.02,81.41],[59.07,81.27],[59.15,81.21],[59.07,80.9],[59.22,80.52],[59.3,80.53],[59.33,80.47],[59.32,80.36],[59.25,80.27],[59.3,80.11],[59.34,80.11],[59.37,80.19],[59.44,80.07],[59.44,79.78],[59.39,79.67],[59.52,79.52],[59.53,79.32],[59.62,79.2],[59.7,79.14],[59.79,79.18],[59.86,78.99],[59.96,78.94],[60.05,79.02],[60.07,78.84],[60.15,78.91],[60.13,78.74],[60.22,78.51],[60.32,78.42],[60.27,78.31],[60.41,78.39],[60.39,78.02],[60.51,77.74],[60.61,77.71],[60.68,77.57],[60.64,77.34],[60.78,76.83],[60.84,76.81],[60.94,76.56],[60.9,76.39],[60.94,76.2],[61.03,76.05],[61.05,75.83],[60.99,75.67],[61.11,75.49],[61.15,75.21],[61.11,75.13],[61.22,74.71],[61.18,74.59],[61.21,74.45],[61.13,74.43],[61.22,74.28],[61.16,74.06],[61.23,73.81],[61.18,73.68],[61.24,73.52],[61.23,72.95],[61.27,72.83],[61.23,72.64],[61.31,72.41],[61.25,72.16],[61.25,71.4],[61.18,71.22],[61.27,71.15],[61.3,70.93],[61.27,70.79],[61.3,70.35],[61.23,69.91],[61.29,69.75],[61.25,69.58],[61.3,69.47],[61.19,69.23],[61.22,69.03],[61.09,68.82],[61.1,68.52],[61.21,68.29],[61.25,68.27],[61.4,68.37],[61.47,68.31],[61.66,67.62],[62.06,67.36],[62.17,67.21],[62.23,67.07],[62.29,66.54],[62.43,66.39],[62.49,65.89],[62.69,65.63],[62.77,65.42],[62.9,65.29],[62.96,65.11],[63.1,64.91],[63.13,64.9],[63.22,65.0],[63.31,64.96],[63.45,65.25],[63.51,65.18],[63.67,65.16],[63.71,65.31],[63.86,65.33],[63.93,65.51],[64.04,65.61],[64.18,65.54],[64.21,65.46],[64.29,65.5],[64.31,65.42],[64.38,65.41],[64.42,65.34],[64.53,65.4],[64.66,65.22],[64.76,65.23],[64.83,65.18],[64.88,65.23],[64.97,65.0],[65.05,65.0],[65.08,64.89],[65.23,64.82],[65.3,64.72],[65.43,64.73],[65.52,64.65],[65.57,64.78],[65.83,65.08],[65.91,65.43],[65.99,65.46],[66.15,65.71],[66.33,66.22],[66.42,66.27],[66.51,66.44],[66.65,66.53],[66.55,67.07],[66.67,67.3],[66.67,67.4],[66.51,68.1],[66.63,68.48]],"ini":false,"fimLiga":null},
+{"id":"krasnoyarsk","n":"Krasnoyarsk, Rússia","rio":"rio Ienissei","mar":"oceano Ártico","interior":false,"t":"A gota desce o rio Ienissei pela Sibéria, sempre para o norte, e chega ao oceano Ártico.","lat":56.0184,"lng":92.8672,"foz":[70.083,83.177],"c":[[56.01,92.93],[56.08,93.06],[56.08,93.16],[56.15,93.17],[56.21,93.4],[56.28,93.42],[56.32,93.58],[56.38,93.59],[56.42,93.7],[56.48,93.69],[56.55,93.79],[56.64,93.75],[56.76,93.59],[56.79,93.61],[56.83,93.47],[57.01,93.38],[57.08,93.46],[57.22,93.45],[57.37,93.24],[57.49,93.25],[57.56,93.33],[58.0,93.17],[58.03,92.99],[58.1,93.0],[58.13,92.94],[58.18,92.57],[58.27,92.44],[58.34,92.42],[58.39,92.28],[58.47,92.27],[58.51,92.09],[58.62,92.05],[58.7,92.08],[58.74,91.95],[58.78,92.09],[58.81,92.08],[58.9,91.94],[58.9,91.71],[58.97,91.74],[59.08,91.66],[59.19,91.36],[59.28,91.33],[59.58,90.86],[59.69,90.89],[59.75,90.78],[59.83,90.8],[60.01,90.64],[60.21,90.39],[60.33,90.06],[60.39,90.17],[60.47,90.03],[60.72,90.0],[60.85,89.8],[61.2,89.61],[61.38,89.71],[61.47,90.1],[61.57,90.19],[61.62,90.0],[61.58,89.79],[61.73,89.78],[61.92,89.28],[62.27,89.02],[62.43,89.01],[62.49,88.81],[62.68,88.53],[62.84,88.47],[62.95,88.18],[63.07,88.08],[63.16,87.92],[63.32,87.48],[63.34,87.28],[63.44,87.28],[63.57,87.39],[63.71,87.33],[63.94,87.62],[64.01,87.62],[64.07,87.53],[64.34,87.59],[64.48,87.53],[64.63,87.58],[64.82,87.8],[64.95,87.81],[65.12,87.9],[65.22,87.88],[65.36,87.97],[65.67,88.04],[65.76,87.99],[65.8,87.8],[65.87,87.76],[65.92,87.77],[65.98,87.94],[66.09,87.91],[66.18,87.27],[66.24,87.29],[66.3,87.51],[66.38,87.48],[66.62,86.87],[66.55,86.34],[66.6,86.27],[66.66,86.32],[66.8,86.75],[66.99,86.67],[67.13,86.71],[67.2,86.59],[67.41,86.63],[67.44,86.39],[67.62,86.25],[67.79,86.38],[67.87,86.58],[68.06,86.39],[68.15,86.42],[68.26,86.58],[68.42,86.34],[68.53,86.37],[68.67,86.29],[68.89,85.91],[69.03,86.08],[69.1,86.1],[69.17,86.07],[69.2,85.92],[69.27,85.88],[69.4,86.12],[69.46,86.11],[69.72,85.5],[69.8,85.19],[69.75,84.81],[69.61,84.38],[69.85,83.59],[70.02,83.42],[70.08,83.18]],"ini":false,"fimLiga":null},
+{"id":"yakutsk","n":"Yakutsk, Rússia","rio":"rio Lena","mar":"oceano Ártico","interior":false,"t":"A gota desce o rio Lena e chega ao oceano Ártico por um delta enorme. No inverno, o rio inteiro congela.","lat":62.0339,"lng":129.7331,"foz":[72.536,126.931],"c":[[62.05,129.88],[62.23,129.9],[62.28,130.03],[62.43,130.06],[62.54,130.0],[62.62,129.86],[62.94,129.73],[63.06,129.59],[63.24,129.66],[63.49,129.38],[63.53,129.12],[63.51,128.48],[63.58,128.23],[63.74,128.03],[63.88,127.44],[64.21,126.89],[64.43,126.39],[64.62,125.53],[64.79,125.43],[64.91,125.15],[64.95,124.86],[65.15,124.5],[65.28,124.38],[65.41,124.37],[65.54,124.23],[65.8,124.3],[66.1,123.94],[66.5,123.7],[66.61,123.55],[66.84,123.42],[66.98,123.42],[67.13,123.35],[67.51,123.0],[68.05,123.2],[68.21,123.65],[68.39,123.82],[68.71,123.96],[68.97,123.98],[69.11,124.1],[69.36,124.66],[69.68,125.02],[69.9,125.13],[69.94,125.4],[70.08,125.83],[70.28,126.07],[70.37,125.79],[70.4,125.75],[70.45,125.78],[70.52,126.02],[70.54,126.93],[70.81,127.58],[70.9,127.44],[71.03,127.53],[71.16,127.29],[71.23,127.25],[71.47,127.26],[71.75,127.13],[71.88,127.18],[71.97,126.97],[72.2,126.81],[72.29,126.69],[72.5,126.66],[72.54,126.76],[72.54,126.93]],"ini":true,"fimLiga":null},
+{"id":"varanasi","n":"Varanasi, Índia","rio":"rio Ganges","mar":"Golfo de Bengala","interior":false,"t":"A gota desce o rio Ganges, sagrado para os hindus, entra em Bangladesh e chega ao Golfo de Bengala pelo maior delta do mundo.","lat":25.3167,"lng":83.0104,"foz":[22.705,90.37],"c":[[25.29,83.01],[25.35,83.17],[25.41,83.18],[25.45,83.12],[25.53,83.19],[25.49,83.41],[25.4,83.53],[25.52,83.49],[25.6,83.62],[25.61,83.69],[25.52,83.77],[25.52,83.9],[25.74,84.14],[25.68,84.25],[25.77,84.37],[25.69,84.6],[25.75,84.75],[25.71,84.88],[25.73,85.06],[25.51,85.37],[25.59,85.52],[25.46,85.65],[25.5,85.83],[25.33,86.03],[25.29,86.31],[25.33,86.42],[25.48,86.53],[25.46,86.59],[25.3,86.61],[25.26,86.69],[25.35,86.89],[25.23,87.19],[25.38,87.3],[25.4,87.49],[25.27,87.6],[25.24,87.77],[25.09,87.78],[24.99,87.95],[24.84,87.91],[24.49,88.12],[24.49,88.31],[24.35,88.44],[24.33,88.68],[24.29,88.74],[24.18,88.74],[24.12,88.81],[24.16,88.97],[23.75,89.26],[23.67,89.35],[23.67,89.42],[23.54,89.53],[23.49,89.5],[23.47,89.6],[23.32,89.61],[23.29,89.67],[23.24,89.63],[23.17,89.76],[23.11,89.69],[22.75,90.01],[22.49,90.01]],"ini":false,"fimLiga":[22.7,90.37]},
+{"id":"delhi","n":"Délhi, Índia","rio":"rio Yamuna","mar":"Golfo de Bengala","interior":false,"t":"A gota desce o rio Yamuna, entra no rio Ganges e chega ao Golfo de Bengala, em Bangladesh.","lat":28.6519,"lng":77.2315,"foz":[22.705,90.37],"c":[[28.66,77.24],[28.45,77.38],[28.39,77.5],[28.32,77.47],[28.18,77.54],[28.05,77.47],[27.97,77.53],[27.9,77.52],[27.85,77.59],[27.8,77.58],[27.8,77.69],[27.63,77.7],[27.61,77.66],[27.59,77.71],[27.52,77.69],[27.38,77.75],[27.39,77.79],[27.34,77.78],[27.27,77.86],[27.3,77.88],[27.26,77.93],[27.3,77.95],[27.26,78.02],[27.18,78.03],[27.19,78.2],[27.09,78.21],[27.12,78.36],[27.06,78.3],[27.06,78.41],[26.93,78.51],[26.98,78.51],[26.93,78.58],[26.95,78.61],[26.89,78.64],[26.92,78.73],[26.76,78.93],[26.76,79.0],[26.73,78.98],[26.6,79.08],[26.52,79.29],[26.43,79.22],[26.4,79.33],[26.44,79.46],[26.36,79.5],[26.36,79.56],[26.29,79.53],[26.19,79.72],[26.11,79.77],[26.09,79.9],[26.16,79.95],[26.07,79.96],[26.07,80.08],[26.0,80.08],[25.93,80.19],[25.87,80.54],[25.84,80.46],[25.79,80.57],[25.73,80.57],[25.68,80.92],[25.61,80.95],[25.63,81.02],[25.54,81.02],[25.5,81.18],[25.38,81.17],[25.33,81.37],[25.27,81.41],[25.28,81.51],[25.36,81.66],[25.33,81.8],[25.39,81.8],[25.43,81.88],[25.33,81.95],[25.34,82.04],[25.28,82.09],[25.31,82.2],[25.18,82.22],[25.19,82.27],[25.22,82.22],[25.28,82.29],[25.21,82.33],[25.26,82.4],[25.16,82.55],[25.17,82.59],[25.22,82.57],[25.22,82.64],[25.12,82.84],[25.21,83.01],[25.32,83.04],[25.35,83.17],[25.41,83.18],[25.45,83.12],[25.53,83.19],[25.49,83.41],[25.4,83.53],[25.52,83.49],[25.6,83.62],[25.61,83.69],[25.52,83.77],[25.52,83.9],[25.74,84.14],[25.68,84.25],[25.77,84.37],[25.69,84.6],[25.75,84.75],[25.71,84.88],[25.73,85.06],[25.51,85.37],[25.59,85.52],[25.46,85.65],[25.5,85.83],[25.33,86.03],[25.29,86.31],[25.33,86.42],[25.48,86.53],[25.46,86.59],[25.3,86.61],[25.26,86.69],[25.35,86.89],[25.23,87.19],[25.38,87.3],[25.4,87.49],[25.27,87.6],[25.24,87.77],[25.09,87.78],[24.99,87.95],[24.84,87.91],[24.49,88.12],[24.49,88.31],[24.35,88.44],[24.33,88.68],[24.29,88.74],[24.18,88.74],[24.12,88.81],[24.16,88.97],[23.75,89.26],[23.67,89.35],[23.67,89.42],[23.54,89.53],[23.49,89.5],[23.47,89.6],[23.32,89.61],[23.29,89.67],[23.24,89.63],[23.17,89.76],[23.11,89.69],[22.75,90.01],[22.49,90.01]],"ini":false,"fimLiga":[22.7,90.37]},
+{"id":"lahore","n":"Lahore, Paquistão","rio":"rio Ravi","mar":"mar Arábico","interior":false,"t":"A gota desce o rio Ravi, entra no rio Chenab, depois no rio Indo, e chega ao mar Arábico perto de Karachi.","lat":31.558,"lng":74.3507,"foz":[24.06,67.532],"c":[[31.58,74.29],[31.39,74.09],[31.42,74.04],[31.3,73.98],[31.32,73.94],[31.23,73.87],[31.26,73.79],[31.12,73.57],[31.16,73.54],[31.12,73.41],[31.01,73.35],[30.91,73.14],[30.86,73.15],[30.76,72.89],[30.7,72.83],[30.72,72.76],[30.6,72.69],[30.63,72.5],[30.58,72.17],[30.66,71.92],[30.57,71.65],[30.32,71.36],[29.88,71.17],[29.79,71.21],[29.69,71.17],[29.53,71.01],[29.43,71.05],[29.22,70.94],[29.23,70.83],[29.04,70.7],[29.03,70.58],[28.92,70.47],[28.91,70.37],[28.79,70.28],[28.66,70.04],[28.6,70.03],[28.51,69.76],[28.25,69.57],[28.23,69.42],[28.15,69.38],[28.17,69.29],[28.06,69.13],[28.06,69.03],[27.97,69.0],[27.98,68.92],[27.87,68.95],[27.81,68.86],[27.75,68.96],[27.71,68.93],[27.67,68.79],[27.79,68.68],[27.71,68.65],[27.68,68.45],[27.56,68.29],[27.37,68.33],[27.36,68.21],[27.28,68.15],[27.21,68.2],[27.19,68.09],[27.09,68.11],[26.96,67.91],[26.64,67.88],[26.5,67.93],[26.4,67.89],[26.27,67.94],[26.17,68.11],[26.06,68.14],[25.81,68.4],[25.75,68.32],[25.66,68.43],[25.62,68.38],[25.55,68.39],[25.5,68.31],[25.28,68.35],[25.21,68.3],[25.14,68.37],[25.13,68.3],[24.97,68.26],[25.01,68.2],[24.94,68.14],[24.87,68.14],[24.87,68.04],[24.66,67.97],[24.59,68.01],[24.52,67.96],[24.44,67.97],[24.41,67.84],[24.35,67.87],[24.34,67.78],[24.25,67.83],[24.27,67.77],[24.17,67.74],[24.17,67.66],[24.08,67.66],[24.06,67.53]],"ini":true,"fimLiga":null},
+{"id":"wuhan","n":"Wuhan, China","rio":"rio Yangtzé","mar":"mar da China Oriental","interior":false,"t":"A gota desce o Yangtzé, o rio mais longo da Ásia, e chega ao mar em Xangai.","lat":30.5833,"lng":114.2667,"foz":[31.222,121.458],"c":[[30.58,114.29],[30.69,114.43],[30.57,114.6],[30.61,114.83],[30.44,114.83],[30.37,115.05],[30.24,115.07],[30.21,115.19],[29.88,115.45],[29.86,115.7],[29.73,115.89],[29.79,116.27],[29.88,116.39],[29.89,116.51],[30.04,116.64],[30.1,116.81],[30.27,116.91],[30.42,116.89],[30.51,117.21],[30.67,117.23],[30.8,117.7],[31.12,117.79],[31.09,117.95],[31.24,118.01],[31.31,118.31],[31.44,118.3],[31.72,118.43],[32.19,118.77],[32.24,119.5],[32.2,119.61]],"ini":false,"fimLiga":[31.22,121.46]},
+{"id":"chongqing","n":"Chongqing, China","rio":"rio Yangtzé","mar":"mar da China Oriental","interior":false,"t":"A gota desce o rio Yangtzé, passa pela barragem das Três Gargantas e chega ao mar em Xangai.","lat":29.5603,"lng":106.5577,"foz":[31.222,121.458],"c":[[29.56,106.56],[29.62,106.6],[29.57,106.69],[29.62,106.78],[29.59,106.84],[29.82,107.05],[29.69,107.22],[29.75,107.33],[29.73,107.4],[29.9,107.48],[29.85,107.64],[29.9,107.74],[30.3,108.02],[30.32,108.12],[30.36,108.09],[30.45,108.23],[30.71,108.41],[30.83,108.42],[30.91,108.52],[30.97,109.3],[31.04,109.57],[31.0,109.67],[31.07,109.95],[31.03,110.04],[31.03,110.53],[30.83,111.02],[30.84,111.15],[30.79,111.16],[30.76,111.26],[30.59,111.39],[30.42,111.44],[30.4,111.53],[30.33,111.5],[30.27,111.55],[30.39,111.68],[30.43,111.8],[30.42,111.88],[30.29,112.02],[30.3,112.24],[30.22,112.27],[30.09,112.2],[30.06,112.35],[29.99,112.42],[29.73,112.37],[29.77,112.53],[29.85,112.58],[29.71,112.61],[29.83,112.68],[29.79,112.76],[29.75,112.69],[29.79,112.89],[29.69,112.94],[29.77,113.02],[29.6,112.91],[29.48,112.94],[29.52,113.03],[29.44,113.06],[29.5,113.08],[29.47,113.14],[29.95,113.66],[29.93,113.79],[30.09,114.06],[30.18,113.98],[30.18,113.87],[30.23,113.86],[30.29,113.97],[30.24,114.05],[30.61,114.31],[30.69,114.43],[30.57,114.6],[30.61,114.84],[30.44,114.83],[30.37,115.05],[30.24,115.07],[30.21,115.19],[29.87,115.46],[29.86,115.7],[29.73,115.89],[29.78,116.24],[29.88,116.39],[29.89,116.51],[30.04,116.64],[30.1,116.81],[30.27,116.91],[30.42,116.89],[30.51,117.21],[30.67,117.23],[30.8,117.7],[31.12,117.79],[31.09,117.95],[31.24,118.01],[31.31,118.31],[31.44,118.3],[31.72,118.43],[32.19,118.77],[32.24,119.5],[32.2,119.61]],"ini":false,"fimLiga":[31.22,121.46]},
+{"id":"lanzhou","n":"Lanzhou, China","rio":"rio Amarelo","mar":"mar de Bohai","interior":false,"t":"A gota desce o rio Amarelo, que carrega tanta terra fina que a água fica amarelada, e chega ao mar de Bohai.","lat":36.057,"lng":103.8399,"foz":[37.803,119.033],"c":[[36.06,103.88],[36.08,104.03],[36.18,104.02],[36.37,104.23],[36.46,104.49],[36.61,104.71],[36.69,104.72],[36.83,104.59],[36.9,104.34],[37.08,104.3],[37.13,104.36],[37.17,104.31],[37.2,104.47],[37.34,104.6],[37.41,104.96],[37.48,105.01],[37.5,105.57],[37.6,105.89],[37.88,105.99],[38.01,106.17],[38.23,106.28],[38.43,106.52],[38.53,106.57],[38.57,106.52],[38.67,106.59],[38.71,106.57],[39.01,106.86],[39.1,106.88],[39.2,106.81],[39.42,106.75],[39.67,106.78],[40.04,106.71],[40.38,107.15],[40.45,107.14],[40.5,107.21],[40.56,107.2],[40.64,107.27],[40.77,107.71],[40.83,107.7],[40.86,107.76],[40.88,108.17],[40.82,108.22],[40.82,108.44],[40.66,108.59],[40.61,108.77],[40.56,108.78],[40.52,108.96],[40.56,109.05],[40.49,109.2],[40.52,109.29],[40.49,109.28],[40.47,109.4],[40.5,109.47],[40.52,109.43],[40.55,109.61],[40.48,109.71],[40.54,110.2],[40.47,110.25],[40.32,110.61],[40.26,110.88],[40.3,111.03],[40.16,111.3],[40.05,111.4],[39.92,111.44],[39.75,111.36],[39.62,111.46],[39.62,111.42],[39.52,111.42],[39.43,111.32],[39.38,111.11],[39.3,111.23],[39.07,111.12],[38.97,110.97],[38.9,111.0],[38.62,110.87],[38.53,110.9],[38.46,110.85],[38.29,110.58],[38.17,110.5],[37.95,110.52],[37.77,110.74],[37.71,110.7],[37.66,110.79],[37.48,110.75],[37.42,110.64],[37.36,110.69],[37.28,110.67],[37.02,110.44],[37.02,110.37],[36.97,110.42],[36.89,110.37],[36.82,110.42],[36.77,110.38],[36.73,110.44],[36.69,110.39],[36.52,110.5],[36.14,110.45],[35.6,110.62],[35.44,110.55],[35.2,110.33],[34.95,110.26],[34.66,110.25],[34.59,110.41],[34.67,110.88],[34.73,110.91],[34.72,110.99],[34.82,111.14],[34.86,111.56],[35.01,111.68],[35.1,111.9],[34.95,112.24],[34.8,112.78],[34.84,113.09],[34.97,113.35],[34.98,113.53],[34.9,113.71],[34.88,113.87],[34.95,114.0],[34.9,114.3],[34.91,114.71],[35.02,114.84],[35.18,114.85],[35.22,114.94],[35.38,115.07],[35.48,115.34],[35.55,115.34],[35.72,115.5],[35.73,115.62],[35.85,115.76],[35.87,115.87],[35.92,115.86],[35.98,115.94],[35.97,116.03],[36.11,116.08],[36.29,116.31],[36.41,116.58],[36.52,116.61],[36.7,116.78],[36.73,117.0],[36.8,117.11],[37.03,117.24],[37.15,117.55],[37.25,117.63],[37.26,117.89],[37.38,118.21],[37.6,118.33],[37.63,118.55],[37.75,118.71],[37.83,118.92],[37.8,119.03]],"ini":false,"fimLiga":null},
+{"id":"bagda","n":"Bagdá, Iraque","rio":"rio Tigre","mar":"Golfo Pérsico","interior":false,"t":"A gota desce o rio Tigre, que se junta ao rio Eufrates e chega ao Golfo Pérsico. A terra entre esses dois rios é a Mesopotâmia, berço das primeiras cidades.","lat":33.3406,"lng":44.4009,"foz":[29.98,48.478],"c":[[33.33,44.39],[33.07,44.58],[32.88,44.97],[32.9,45.06],[32.84,45.03],[32.79,45.1],[32.77,45.27],[32.69,45.26],[32.65,45.38],[32.57,45.44],[32.59,45.51],[32.53,45.53],[32.56,45.66],[32.51,45.82],[32.66,46.1],[32.56,46.23],[32.47,46.67],[32.36,46.75],[32.21,46.69],[32.13,46.72],[32.06,46.86],[31.87,46.97],[31.9,47.1],[31.86,47.13],[31.71,47.15],[31.38,47.43],[31.04,47.43],[30.95,47.48],[30.79,47.62],[30.74,47.73],[30.59,47.76],[30.49,47.87],[30.45,48.13],[30.32,48.2],[30.31,48.3],[30.21,48.4],[30.14,48.38],[29.98,48.48]],"ini":false,"fimLiga":null},
+{"id":"vientiane","n":"Vientiane, Laos","rio":"rio Mekong","mar":"mar da China Meridional","interior":false,"t":"A gota desce o rio Mekong, passa pelo Camboja e chega ao mar por um grande delta no sul do Vietnã.","lat":17.9667,"lng":102.6,"foz":[10.317,106.422],"c":[[17.95,102.6],[17.84,102.59],[17.81,102.68],[17.87,102.67],[17.97,102.85],[17.99,103.04],[18.13,103.07],[18.25,103.17],[18.29,103.3],[18.36,103.23],[18.43,103.31],[18.42,103.55],[18.28,103.87],[18.33,103.97],[17.67,104.45],[17.53,104.7],[17.42,104.79],[17.19,104.81],[17.0,104.74],[16.7,104.78],[16.53,104.75],[16.28,105.02],[16.12,105.06],[16.01,105.42],[15.92,105.36],[15.78,105.42],[15.75,105.57],[15.68,105.64],[15.44,105.6],[15.35,105.48],[15.32,105.63],[15.0,105.9],[14.76,105.94],[14.55,105.85],[14.32,105.88],[14.1,105.82],[13.97,105.97],[13.78,105.97],[13.69,106.04],[13.41,105.91],[13.15,106.05],[12.81,105.96],[12.71,106.01],[12.3,106.04],[12.25,105.83],[12.29,105.57],[12.14,105.56],[11.94,105.46],[11.94,105.18],[11.86,105.12],[11.84,104.99],[11.77,105.02],[11.7,104.95],[11.59,104.95],[11.4,105.26],[11.23,105.29],[11.05,105.2],[10.85,105.22],[10.77,105.35],[10.6,105.39],[10.3,105.85],[10.32,106.42]],"ini":false,"fimLiga":null},
+{"id":"bamako","n":"Bamako, Mali","rio":"rio Níger","mar":"Golfo da Guiné","interior":false,"t":"O rio Níger faz uma curva enorme: sobe em direção ao deserto do Saara, passa perto de Tombuctu e depois desce até o Golfo da Guiné, na Nigéria.","lat":12.65,"lng":-8.0,"foz":[4.42,6.055],"c":[[12.63,-7.99],[12.65,-7.76],[12.78,-7.68],[13.06,-7.35],[13.16,-7.15],[13.36,-6.91],[13.37,-6.43],[13.52,-6.17],[13.73,-6.05],[13.67,-5.88],[13.95,-5.51],[13.97,-5.24],[14.11,-5.14],[14.28,-4.57],[14.23,-4.49],[14.42,-4.37],[14.49,-4.22],[14.69,-4.16],[14.75,-4.09],[14.85,-4.09],[14.93,-3.93],[15.02,-3.9],[15.14,-3.98],[15.28,-3.98],[15.39,-4.23],[15.66,-4.35],[15.76,-4.22],[15.9,-4.17],[15.86,-4.03],[16.11,-3.76],[16.13,-3.49],[16.2,-3.4],[16.26,-3.4],[16.27,-3.31],[16.36,-3.31],[16.46,-3.12],[16.65,-3.07],[16.64,-2.91],[16.69,-2.85],[16.8,-2.3],[16.84,-2.25],[16.82,-2.05],[16.88,-2.01],[17.02,-1.55],[17.01,-1.39],[17.07,-1.1],[16.99,-1.03],[17.01,-0.8],[16.93,-0.67],[16.96,-0.39],[16.6,-0.23],[16.51,-0.12],[16.22,-0.04],[15.92,0.19],[15.76,0.36],[15.73,0.47],[15.64,0.51],[15.54,0.49],[15.43,0.73],[15.35,0.75],[15.07,0.65],[14.96,0.68],[14.91,0.84],[14.7,0.91],[14.43,1.13],[14.28,1.3],[14.23,1.44],[13.9,1.54],[13.7,1.72],[13.51,2.1],[13.37,2.2],[13.28,2.35],[12.88,2.38],[12.79,2.47],[12.5,2.56],[12.58,2.61],[12.52,2.63],[12.54,2.72],[12.44,2.74],[12.28,3.01],[12.02,3.25],[11.89,3.31],[11.84,3.5],[11.64,3.64],[11.46,4.08],[11.2,4.29],[11.14,4.51],[10.91,4.72],[10.65,4.69],[10.53,4.56],[10.36,4.5],[9.72,4.65],[9.55,4.57],[9.31,4.63],[9.28,4.74],[9.15,4.77],[9.2,5.01],[9.11,5.15],[9.01,5.21],[8.93,5.54],[8.74,5.8],[8.76,6.09],[8.69,6.36],[8.43,6.46],[8.1,6.76],[7.92,6.8],[7.59,6.71],[7.15,6.72],[6.84,6.65],[6.12,6.76],[6.08,6.7],[5.5,6.55],[5.44,6.47],[5.36,6.5],[5.27,6.36],[5.2,6.32],[5.17,6.37],[5.1,6.25],[4.96,6.27],[4.81,6.08],[4.42,6.05]],"ini":false,"fimLiga":null},
+{"id":"livingstone","n":"Livingstone, Zâmbia","rio":"rio Zambeze","mar":"oceano Índico","interior":false,"t":"Logo depois desta cidade, o rio Zambeze despenca nas Cataratas Vitória. Depois ele passa pela represa de Kariba e chega ao oceano Índico, em Moçambique.","lat":-17.8419,"lng":25.8543,"foz":[-18.76,36.192],"c":[[-17.87,25.79],[-18.0,25.92],[-17.88,26.21],[-18.07,26.7],[-17.94,27.05],[-17.84,27.15],[-17.77,27.16],[-17.36,27.58],[-16.96,27.82],[-16.71,28.28],[-16.56,28.73],[-16.39,28.86],[-16.06,28.86],[-15.99,28.9],[-15.95,29.04],[-15.81,29.19],[-15.66,29.56],[-15.62,29.84],[-15.66,30.58],[-15.62,30.67],[-15.72,31.15],[-15.64,31.39],[-15.68,31.64],[-15.63,31.88],[-15.68,32.1],[-15.56,32.43],[-15.56,32.85],[-15.59,33.0],[-15.77,33.12],[-15.82,33.24],[-16.03,33.46],[-16.13,33.51],[-16.16,33.59],[-16.63,34.02],[-16.73,34.41],[-16.98,34.86],[-17.57,35.1],[-17.74,35.34],[-17.98,35.53],[-18.11,35.83],[-18.24,35.89],[-18.35,36.07],[-18.59,36.16],[-18.71,36.11],[-18.76,36.19]],"ini":true,"fimLiga":null},
+{"id":"rundu","n":"Rundu, Namíbia","rio":"rio Okavango","mar":"delta do Okavango","interior":true,"t":"Esta água nunca chega ao mar. O rio Okavango se espalha em um delta no meio do deserto do Kalahari, em Botsuana, e ali evapora ou entra na terra.","lat":-17.918,"lng":19.7731,"foz":[-19.561,23.344],"c":[[-17.89,19.77],[-17.86,20.34],[-17.98,20.57],[-18.03,20.81],[-17.93,21.22],[-18.1,21.57],[-18.1,21.67],[-18.41,21.91],[-18.45,22.06],[-18.57,22.09],[-18.81,22.26],[-18.82,22.38],[-18.9,22.51],[-19.12,22.57],[-19.45,22.84],[-19.54,23.05],[-19.56,23.34]],"ini":false,"fimLiga":null},
+{"id":"ndjamena","n":"N'Djamena, Chade","rio":"rio Chari","mar":"lago Chade","interior":true,"t":"Esta água nunca chega ao mar. O rio Chari termina no lago Chade, na borda do deserto do Saara.","lat":12.1067,"lng":15.0444,"foz":[12.971,14.519],"c":[[12.1,15.03],[12.09,14.96],[12.15,14.9],[12.33,14.91],[12.64,14.82],[12.68,14.73],[12.65,14.71],[12.72,14.71],[12.77,14.55],[12.97,14.52]],"ini":false,"fimLiga":null}];
+
+/* ================= RIO ABAIXO ================= */
+const J={
+  slug:'rio-abaixo', nome:'Rio Abaixo', titulo:['Rio','Abaixo'],
+  lema:'Uma gota de chuva cai em um rio. Onde a viagem dela termina?',
+  passos:['Veja no mapa onde a gota cai e em que rio ela está.','Pense para que lado esse rio corre e em qual mar, oceano ou lago ele termina.','Leve a mira até o fim da viagem e coloque o PIN.'],
+  creditos:'Traçado dos rios: Natural Earth. Posição das cidades: base GeoNames. Mapa: OpenStreetMap.',
+  modo:'pin',
+  niveis:[
+    {id:'explorador',nome:'Explorador',resumo:'Com dica do destino. Troféu até 300 km',tempo:90,dica:true,acertoKm:300,escalaKm:500,linhas:true},
+    {id:'navegador', nome:'Navegador', resumo:'Sem dica. Troféu até 200 km',tempo:75,dica:false,acertoKm:200,escalaKm:350,linhas:true},
+    {id:'cartografo',nome:'Cartógrafo',resumo:'Sem dica e sem linhas. Troféu até 100 km',tempo:60,dica:false,acertoKm:100,escalaKm:200,linhas:false}
+  ],
+  grade(n){ return n.linhas?{passoMin:10,tropicos:true}:null; },
+  sortear(){ return filaNova('ra_vistos',RIOS,r=>r.id,RODADAS).slice(0,RODADAS); },
+  abrir(r,n){
+    marca(camadaInfo,[r.lat,r.lng],'meu','A gota cai aqui');
+    return {rotulo:'META',sub:n.dica?'Dica: esta água vai para o '+r.mar:'Leve a mira até onde esta água termina a viagem',
+      campos:[{t:'A gota cai em',v:r.n,menor:true},{t:'Rio',v:r.rio,menor:true}],centro:[r.lat,r.lng],zoom:3};
+  },
+  avaliar(r,pin,n){
+    const foz=L.latLng(r.foz[0],r.foz[1]), km=distKm(pin,foz), cor=COR('--v3');
+    if(r.ini) L.polyline([[r.lat,r.lng],r.c[0]],{color:cor,weight:4,dashArray:'2 9',lineCap:'round',interactive:false}).addTo(camadaResp);
+    L.polyline(r.c,{color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(camadaResp);
+    L.polyline(r.c,{color:cor,weight:4.5,interactive:false}).addTo(camadaResp);
+    if(r.fimLiga) L.polyline([r.c[r.c.length-1],r.fimLiga],{color:cor,weight:4,dashArray:'2 9',lineCap:'round',interactive:false}).addTo(camadaResp);
+    marca(camadaResp,pin,'meu'); marca(camadaResp,foz,'certo','Fim da viagem');
+    marcaVisto('ra_vistos',r.id);
+    const acertou=km<=n.acertoKm;
+    return {base:1000*Math.exp(-Math.max(0,km-n.acertoKm/3)/n.escalaKm), acertou,
+      titulo:'Seu PIN ficou a', grande:textoDist(km)+' do fim da viagem',
+      dica:acertou?'Neste nível, até '+n.acertoKm+' km do fim da viagem vale troféu.':'O fim da viagem fica '+ladoTexto(foz,pin)+' do seu PIN.',
+      meta:r.interior?'Esta água não chega ao mar':'Destino: '+r.mar, nome:'De '+r.n.split(',')[0]+' até o '+r.mar, texto:r.t,
+      resumo:r.n+', '+r.rio,
+      limites:L.latLngBounds(r.c.concat([[r.lat,r.lng],r.foz,[pin.lat,pin.lng]])), zoomMax:8};
+  }
+};
+
+
+/* ---------- estado ---------- */
+const RODADAS = 5, TROPICO = 23.44;
+let nivel = J.niveis[0], mapa = null, camadaGrade = null, camadaResp = null, camadaInfo = null;
+let jogo = null, relogio = null;
+
+/* ---------- tela inicial ---------- */
+function montaInicio(){
+  document.title=J.nome;
+  $('iTitulo').innerHTML=J.titulo[0]+' <span>'+J.titulo[1]+'</span>';
+  $('iLema').textContent=J.lema;
+  $('iPassos').innerHTML=J.passos.map((t,i)=>'<div class="passo p'+(i+1)+'"><b>'+(i+1)+'</b>'+t+'</div>').join('');
+  $('iCreditos').textContent=J.creditos;
+  montaNiveis();
+}
+function montaNiveis(){
+  $('niveis').innerHTML='';
+  J.niveis.forEach((n,i)=>{
+    const b=document.createElement('button');
+    b.className='nivel n'+i+(n===nivel?' ativo':'');
+    b.innerHTML='<strong>'+n.nome+'</strong><em>'+n.resumo+'</em><em>'+n.tempo+' segundos por rodada</em>'+(n.exemplo?'<code>'+n.exemplo+'</code>':'');
+    b.onclick=()=>{nivel=n;montaNiveis();carregaRanking($('rankLista'),$('rankTitulo'));};
+    $('niveis').appendChild(b);
+  });
+}
+
+/* ---------- mapa ---------- */
+function criaMapa(){
+  if(mapa) return true;
+  if(typeof L==='undefined'){ $('erroMapa').classList.remove('oculto'); return false; }
+  mapa=L.map('mapa',{minZoom:1,maxZoom:17,zoomControl:false,worldCopyJump:false,
+    maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{noWrap:true,maxZoom:19,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(mapa);
+  L.control.zoom({position:'bottomleft'}).addTo(mapa);
+  L.control.scale({imperial:false,position:'bottomleft'}).addTo(mapa);
+  camadaGrade=L.layerGroup().addTo(mapa);
+  camadaInfo=L.layerGroup().addTo(mapa);
+  camadaResp=L.layerGroup().addTo(mapa);
+  mapa.on('moveend zoomend',desenhaGrade);
+  mapa.on('move zoom',()=>{desenhaRotulos();mostraOnde();});
+  return true;
+}
+let linhasLat=[], linhasLon=[], grade=null;
+function passoGrade(){
+  const b=mapa.getBounds();
+  const vao=Math.min(b.getNorth()-b.getSouth(), b.getEast()-b.getWest());
+  const ps=grade.passos||[30,10,5,2,1];
+  for(const p of ps) if(p>=grade.passoMin && p<=vao/2.5) return p;
+  return grade.passoMin;
+}
+function desenhaGrade(){
+  if(!mapa) return;
+  camadaGrade.clearLayers(); linhasLat=[]; linhasLon=[];
+  if(!grade){ $('rotulos').innerHTML=''; return; }
+  const EG={color:COR('--v2'),weight:1.3,opacity:.5,interactive:false};
+  const EZ={color:'#e0908a',weight:3,opacity:.95,dashArray:'1 8',lineCap:'round',interactive:false};
+  const ET={color:'#b9a13a',weight:2.5,opacity:.95,dashArray:'10 7',interactive:false};
+  const p=passoGrade(), b=mapa.getBounds().pad(0.6);
+  const s=Math.max(-80,b.getSouth()), n=Math.min(80,b.getNorth());
+  const o=Math.max(-180,b.getWest()), l=Math.min(180,b.getEast());
+  if(!grade.soMeridianos) for(let la=Math.ceil(s/p)*p; la<=n; la+=p){
+    L.polyline([[la,o],[la,l]],la===0?EZ:EG).addTo(camadaGrade); linhasLat.push(la);
+  }
+  for(let lo=Math.ceil(o/p)*p; lo<=l; lo+=p){
+    L.polyline([[s,lo],[n,lo]],lo===0?EZ:EG).addTo(camadaGrade); linhasLon.push(lo);
+  }
+  if(grade.tropicos) [TROPICO,-TROPICO].forEach(t=>{ if(t>=s && t<=n) L.polyline([[t,o],[t,l]],ET).addTo(camadaGrade); });
+  desenhaRotulos();
+}
+function rotuloTexto(v,tipo){
+  if(grade.rotuloLon && tipo==='lon') return grade.rotuloLon(v);
+  if(v===0) return tipo==='lat' ? '0° Equador' : '0° Greenwich';
+  if(grade.sinal) return String(v);
+  return Math.abs(v)+'° '+(tipo==='lat'?(v<0?'S':'N'):(v<0?'O':'L'));
+}
+function desenhaRotulos(){
+  const cx=$('rotulos'); if(!mapa || !grade || grade.rotulos===false){ cx.innerHTML=''; return; }
+  const tam=mapa.getSize(), c=mapa.getCenter(); let h='';
+  const yLon=grade.yLon?grade.yLon(tam):tam.y-130;
+  const pula=(v,px,f)=>{ if(v.length<2) return 1; const d=Math.abs(f(v[1])-f(v[0])); return Math.max(1,Math.ceil(px/Math.max(1,d))); };
+  const py=la=>mapa.latLngToContainerPoint([la,c.lng]).y, pxl=lo=>mapa.latLngToContainerPoint([c.lat,lo]).x;
+  const passo=linhasLon.length>1?Math.abs(linhasLon[1]-linhasLon[0]):(linhasLat.length>1?Math.abs(linhasLat[1]-linhasLat[0]):1);
+  const kLat=pula(linhasLat,26,py), kLon=pula(linhasLon,grade.larguraRotulo||58,pxl);
+  linhasLat.forEach(la=>{
+    if(Math.round(la/passo)%kLat) return;
+    const y=py(la);
+    if(y>10 && y<tam.y-10) h+='<div class="rotulo'+(la===0?' zero':'')+'" style="left:6px;top:'+y+'px">'+rotuloTexto(la,'lat')+'</div>';
+  });
+  linhasLon.forEach(lo=>{
+    if(Math.round(lo/passo)%kLon) return;
+    const x=pxl(lo);
+    if(x>40 && x<tam.x-30) h+='<div class="rotulo lon'+(lo===0?' zero':'')+'" style="left:'+x+'px;top:'+yLon+'px">'+rotuloTexto(lo,'lon')+'</div>';
+  });
+  if(grade.tropicos) [[TROPICO,'Trópico de Câncer'],[-TROPICO,'Trópico de Capricórnio']].forEach(t=>{
+    const y=py(t[0]);
+    if(y>10 && y<tam.y-150) h+='<div class="rotulo tropico" style="left:'+(tam.x-6)+'px;top:'+y+'px">'+t[1]+'</div>';
+  });
+  cx.innerHTML=h;
+}
+function mostraOnde(){
+  if(!nivel.onde || !jogo || jogo.respondido || J.modo!=='pin') return;
+  const c=mapa.getCenter();
+  $('hOnde').innerHTML='Sua mira está no <b>'+(c.lat<0?'Sul':'Norte')+'</b> e no <b>'+(c.lng<0?'Oeste':'Leste')+'</b>';
+}
+function enquadra(limites,zoomMax,caixa){
+  const alt=($(caixa||'resultado').offsetHeight||300);
+  mapa.fitBounds(limites.pad(0.25),{maxZoom:zoomMax||12,animate:false,paddingTopLeft:[30,(caixa&&caixa!=='resultado')?200:40],paddingBottomRight:[30,alt+50]});
+}
+
+/* ---------- partida ---------- */
+function comecar(){
+  if(!criaMapa()) return;
+  jogo={rodada:0,total:0,trofeus:0,rodadas:J.sortear(nivel),lista:[],respondido:false};
+  $('inicio').classList.add('oculto'); $('fim').classList.add('oculto');
+  $('jogo').classList.remove('oculto');
+  $('jogo').classList.toggle('painelado',J.modo==='painel');
+  $('hOnde').classList.toggle('oculto',!(nivel.onde && J.modo==='pin'));
+  $('colocar').textContent=J.botao||'Colocar o PIN aqui';
+  mapa.invalidateSize();
+  proximaRodada();
+}
+function proximaRodada(){
+  jogo.rodada++; jogo.respondido=false; jogo.extraAberto=false;
+  const r=jogo.atual=jogo.rodadas[jogo.rodada-1];
+  camadaResp.clearLayers(); camadaInfo.clearLayers();
+  grade=J.grade?J.grade(nivel):null;
+  $('hRodada').textContent=jogo.rodada; $('hPontos').textContent=intBR(jogo.total);
+  $('jogo').classList.remove('conferindo');
+  $('resultado').classList.add('oculto'); $('sair').classList.remove('oculto');
+  const pin=J.modo==='pin';
+  $('colocar').classList.toggle('oculto',!pin); $('painel').classList.toggle('oculto',pin);
+  document.querySelector('.mira').classList.toggle('oculto',!pin);
+  const h=J.abrir(r,nivel);                 // {rotulo, sub, campos:[{t,v,menor}]}
+  $('hRotulo').textContent=h.rotulo; $('hSub').textContent=h.sub;
+  const hc=$('hCampos'); hc.className='coords'+(h.campos.length===1?' um':h.campos.length===3?' tres':'');
+  hc.innerHTML=''; h.campos.forEach(c=>{
+    const d=document.createElement('div'); d.className='coord';
+    const i=document.createElement('i'); i.textContent=c.t; const s=document.createElement('strong'); s.textContent=c.v; if(c.menor) s.className='menor';
+    d.appendChild(i); d.appendChild(s); hc.appendChild(d);
+  });
+  if(!pin){ $('pCorpo').innerHTML=''; J.painel(r,$('pCorpo'),nivel); }
+  document.documentElement.style.setProperty('--painel',(pin?0:$('painel').offsetHeight)+'px');
+  if(h.limites) enquadra(h.limites,h.zoomMax||6,pin?'colocar':'painel');
+  else mapa.setView(h.centro||[10,0], h.zoom!=null?h.zoom:(window.innerWidth<600?1:2), {animate:false});
+  desenhaGrade(); mostraOnde();
+  jogo.fim=performance.now()+nivel.tempo*1000;
+  clearInterval(relogio); relogio=setInterval(tique,200); tique();
+}
+function tique(){
+  const resta=Math.max(0,(jogo.fim-performance.now())/1000);
+  $('hTempo').textContent=Math.ceil(resta)+' s';
+  $('hBarra').firstElementChild.style.width=(100*resta/nivel.tempo)+'%';
+  $('hBarra').classList.toggle('pouco',resta<=10);
+  if(resta<=0) responder(true);
+}
+function responder(acabouTempo){
+  if(!jogo || jogo.respondido) return;
+  jogo.respondido=true; clearInterval(relogio);
+  const r=jogo.atual, resta=Math.max(0,(jogo.fim-performance.now())/1000);
+  const resp=J.modo==='pin'?mapa.getCenter():J.ler(r);
+  const v=J.avaliar(r,resp,nivel,acabouTempo);   // {base,acertou,titulo,grande,dica,meta,nome,texto,limites,zoomMax,extra}
+  const base=Math.max(0,Math.min(1000,Math.round(v.base)));
+  const bonus=Math.round(200*(resta/nivel.tempo)*(base/1000));
+  const ganho=base+bonus;
+  jogo.total+=ganho; if(v.acertou) jogo.trofeus++;
+  jogo.lista.push({nome:v.resumo||v.nome,linha:v.grande,ganho,acertou:v.acertou});
+  document.querySelector('.mira').classList.add('oculto');
+  const t=$('rTrofeu'); t.classList.toggle('oculto',!v.acertou);
+  t.innerHTML=v.acertou?TACA+'<span>Acertou! Troféu conquistado</span>':'';
+  $('rTitulo').textContent=(acabouTempo?'O tempo acabou. ':'')+v.titulo;
+  $('rDist').textContent=v.grande; $('rDica').textContent=v.dica;
+  $('rMeta').textContent=v.meta; $('rNome').textContent=v.nome; $('rTexto').textContent=v.texto;
+  $('rGanho').textContent='+'+intBR(ganho)+' pontos'+(bonus?' · '+bonus+' de rapidez':'');
+  $('hPontos').textContent=intBR(jogo.total);
+  $('proximo').textContent=jogo.rodada<RODADAS?'Próxima rodada':'Ver resultado';
+  const be=$('verExtra'); be.classList.toggle('oculto',!v.extra);
+  if(v.extra){
+    be.textContent=v.extra.rotulo;
+    be.onclick=()=>{
+      const abrir=!$('resultado').classList.contains('compacto');
+      $('resultado').classList.toggle('compacto',abrir);
+      be.textContent=abrir?'Voltar para a explicação':v.extra.rotulo;
+      if(abrir){ if(!jogo.extraAberto){ v.extra.desenha(); jogo.extraAberto=true; } enquadra(v.extra.limites,v.extra.zoomMax||6); }
+      else enquadra(v.limites,v.zoomMax);
+    };
+  }
+  $('jogo').classList.add('conferindo');
+  $('colocar').classList.add('oculto'); $('painel').classList.add('oculto'); $('sair').classList.add('oculto');
+  $('resultado').classList.remove('oculto','compacto'); $('rRolagem').scrollTop=0;
+  if(v.limites) enquadra(v.limites,v.zoomMax);
+}
+function terminar(){
+  clearInterval(relogio);
+  $('jogo').classList.add('oculto'); $('fim').classList.remove('oculto');
+  $('fNivel').textContent='Nível '+nivel.nome;
+  $('fTotal').textContent=intBR(jogo.total);
+  $('fTacas').innerHTML=jogo.lista.map(r=>TACA.replace('<svg','<svg class="'+(r.acertou?'sim':'nao')+'"')).join('');
+  $('fTrofeus').textContent=jogo.trofeus+(jogo.trofeus===1?' troféu':' troféus')+' em '+RODADAS+' rodadas';
+  const ul=$('fResumo'); ul.innerHTML='';
+  jogo.lista.forEach(r=>{
+    const li=document.createElement('li'), s=document.createElement('span');
+    li.textContent=r.nome;
+    s.textContent=(r.acertou?'Troféu · ':'')+r.linha+' · '+intBR(r.ganho)+' pontos';
+    li.appendChild(s); ul.appendChild(li);
+  });
+  window.scrollTo(0,0);
+  enviaPontuacao();
+}
+
+/* ---------- ranking global (Firestore, mesmo projeto dos Jogos Ambientais) ---------- */
+const firebaseConfig={apiKey:"AIzaSyCbXi3UCVl8oLleBzGb6DqWSxbZmZU2yDQ",authDomain:"jogos-ranking.firebaseapp.com",projectId:"jogos-ranking",storageBucket:"jogos-ranking.firebasestorage.app",messagingSenderId:"958784915420",appId:"1:958784915420:web:4212d3ad278f02d600f119"};
+const idJogo = () => J.slug+'-'+nivel.id;
+let db=null, fs=null;
+const pronto=(async()=>{
+  try{
+    const a=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    fs=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    db=fs.getFirestore(a.initializeApp(firebaseConfig));
+  }catch(e){ console.error(e); db=null; }
+})();
+function linhaTexto(ol,t){ ol.innerHTML=''; const li=document.createElement('li'); li.textContent=t; ol.appendChild(li); }
+async function carregaRanking(ol,titulo){
+  titulo.textContent='Ranking global · '+nivel.nome;
+  linhaTexto(ol,'Carregando o ranking...');
+  const pedido=idJogo();
+  await pronto;
+  if(!db) return linhaTexto(ol,'Ranking indisponível. Verifique a internet.');
+  try{
+    const q=fs.query(fs.collection(db,'games',pedido,'scores'),fs.orderBy('score','desc'),fs.limit(10));
+    const sn=await fs.getDocs(q);
+    if(pedido!==idJogo()) return;
+    if(sn.empty) return linhaTexto(ol,'Ninguém jogou este nível ainda. Seja o primeiro!');
+    ol.innerHTML=''; let i=0;
+    sn.forEach(d=>{
+      const x=d.data(), li=document.createElement('li'), a=document.createElement('span'), b=document.createElement('span');
+      const pos=document.createElement('span'); pos.className='pos'; pos.textContent=(++i)+'º';
+      a.appendChild(pos); a.appendChild(document.createTextNode(String(x.name||'?').slice(0,16)));
+      b.className='pts'; b.textContent=intBR(Number(x.score)||0)+' pts';
+      li.appendChild(a); li.appendChild(b); ol.appendChild(li);
+    });
+  }catch(e){ console.error(e); linhaTexto(ol,'Não foi possível carregar o ranking.'); }
+}
+async function enviaPontuacao(){
+  const nome=$('apelido').value.trim().slice(0,16), aviso=$('fEnvio');
+  const ol=$('fRankLista'), tit=$('fRankTitulo');
+  if(!nome){ aviso.textContent='Você jogou sem apelido, então a pontuação não foi para o ranking.'; return carregaRanking(ol,tit); }
+  aviso.textContent='Enviando sua pontuação...';
+  await pronto;
+  if(!db){ aviso.textContent='Sem conexão com o ranking. A pontuação não foi enviada.'; return linhaTexto(ol,'Ranking indisponível.'); }
+  try{
+    await fs.addDoc(fs.collection(db,'games',idJogo(),'scores'),{name:nome,score:jogo.total,level:nivel.nome,ts:fs.serverTimestamp()});
+    aviso.textContent='Pontuação salva no ranking global como '+nome+'.';
+  }catch(e){ console.error(e); aviso.textContent='O ranking recusou o envio. A pontuação não foi salva.'; }
+  carregaRanking(ol,tit);
+}
+
+/* ---------- eventos ---------- */
+$('comecar').onclick=comecar;
+$('colocar').onclick=()=>responder(false);
+$('pOk').onclick=()=>responder(false);
+$('proximo').onclick=()=>{ jogo.rodada<RODADAS ? proximaRodada() : terminar(); };
+$('sair').onclick=()=>{ clearInterval(relogio); jogo=null; $('jogo').classList.add('oculto'); $('inicio').classList.remove('oculto'); };
+$('denovo').onclick=()=>{ $('fim').classList.add('oculto'); $('inicio').classList.remove('oculto'); carregaRanking($('rankLista'),$('rankTitulo')); window.scrollTo(0,0); };
+try{ $('apelido').value=localStorage.getItem('pnm_apelido')||''; }catch(e){}
+$('apelido').oninput=()=>{ try{ localStorage.setItem('pnm_apelido',$('apelido').value); }catch(e){} };
+window.__j={get jogo(){return jogo},get mapa(){return mapa},responder,J};
+montaInicio();
+carregaRanking($('rankLista'),$('rankTitulo'));
+</script>
+</body>
+</html>

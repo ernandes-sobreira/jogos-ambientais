@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Quanto Falta</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+
+:root{--v1:#073b3a;--v2:#0c5a58;--v3:#128380;--v4:#4cb5b1;--v5:#a8dedb;--v6:#e4f6f5;--luz:#a9fff0;--pino:#2fe0c8;--texto:#073b3a;--suave:#3d6462;--linha:#a8dedb}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#fff;color:var(--texto);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer;border:0}
+.oculto{display:none!important}
+
+/* ---------- telas de início e fim ---------- */
+.tela{max-width:720px;margin:0 auto;padding:28px 18px 48px}
+.marca{background:var(--v2);color:#fff;border-radius:22px;padding:26px 22px;text-align:center}
+.marca h1{font-size:2.3rem;line-height:1.1;font-weight:900;letter-spacing:-.5px}
+.marca h1 span{color:var(--luz)}
+.marca p{margin-top:8px;font-size:1.05rem;font-weight:600}
+.bloco{margin-top:18px;border:3px solid var(--linha);border-radius:20px;padding:18px}
+.bloco h2{font-size:1.05rem;font-weight:900;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;color:var(--v1)}
+.passos{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.passo{border-radius:16px;padding:14px;color:#fff;font-weight:700;font-size:.98rem}
+.passo b{display:block;font-size:1.7rem;font-weight:900;line-height:1;color:var(--luz)}
+.p1{background:var(--v4)}.p2{background:var(--v3)}.p3{background:var(--v2)}
+.niveis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.nivel{border-radius:18px;padding:16px;color:#fff;text-align:left;border:5px solid transparent;opacity:.6;transition:opacity .15s,transform .15s}
+.nivel.ativo{opacity:1;border-color:var(--luz);box-shadow:0 0 0 3px var(--v1);transform:translateY(-2px)}
+.nivel strong{display:block;font-size:1.3rem;font-weight:900}
+.nivel em{display:block;font-style:normal;font-weight:700;font-size:.9rem;margin-top:2px}
+.nivel code{display:inline-block;margin-top:10px;background:var(--v6);color:var(--texto);font:800 .95rem ui-monospace,Menlo,Consolas,monospace;padding:4px 9px;border-radius:9px}
+.n0{background:var(--v4)}.n1{background:var(--v3)}.n2{background:var(--v1)}
+.campo{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.campo input{flex:1;min-width:180px;font:inherit;font-weight:700;padding:13px 14px;border:3px solid var(--v3);border-radius:14px;outline:0;color:var(--texto)}
+.btn{background:var(--v3);color:#fff;font-weight:900;font-size:1.1rem;padding:14px 22px;border-radius:14px}
+.btn.grande{width:100%;font-size:1.35rem;padding:18px;margin-top:18px;background:var(--v2)}
+.btn.claro{background:var(--v6);color:var(--v1);border:3px solid var(--v3)}
+.btn:disabled{opacity:.5;cursor:default}
+.nota{font-size:.88rem;color:var(--suave);margin-top:8px;font-weight:600}
+.album{margin-top:18px;background:var(--v6);border:3px solid var(--v4);border-radius:18px;padding:14px 16px;font-weight:800}
+.album b{color:var(--v3);font-size:1.3rem}
+.rank h2{background:var(--v5);margin:-18px -18px 12px;padding:12px 18px;border-radius:16px 16px 0 0}
+.rank ol{list-style:none}
+.rank li{display:flex;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:2px solid var(--linha);font-weight:700}
+.rank li:last-child{border-bottom:0}
+.rank .pos{display:inline-block;min-width:2.2em;color:var(--v3);font-weight:900}
+.rank .pts{color:var(--v2);font-weight:900;white-space:nowrap}
+.total{background:var(--v2);color:#fff;border-radius:22px;padding:24px;text-align:center}
+.total b{display:block;font-size:3.2rem;font-weight:900;line-height:1.05;color:var(--luz)}
+.total span{font-weight:800;font-size:1.05rem;display:block}
+.total .tacas{margin-top:10px;display:flex;justify-content:center;gap:6px}
+.total .tacas svg{width:34px;height:34px}
+.total .tacas svg.nao{opacity:.25}
+.resumo li{font-size:.94rem;padding:10px 2px;border-bottom:2px solid var(--linha);font-weight:700;list-style:none}
+.resumo li:last-child{border-bottom:0}
+.resumo li span{display:block;color:var(--suave);font-size:.86rem}
+
+/* ---------- tela do jogo ---------- */
+#jogo{position:fixed;inset:0;background:#fff}
+#mapa{position:absolute;inset:0;background:var(--v6)}
+.hud{position:absolute;left:0;right:0;z-index:900;pointer-events:none;display:flex;justify-content:center;padding:0 10px}
+.hud > *{pointer-events:auto}
+.topo{top:10px}
+.caixa{width:100%;max-width:560px}
+.alvo{background:color-mix(in srgb,var(--v1) 90%,transparent);color:#fff;border-radius:18px;padding:0 12px 10px;border:3px solid #fff;box-shadow:0 6px 18px rgba(31,42,20,.35);backdrop-filter:blur(4px)}
+.meta{display:flex;align-items:center;gap:10px;margin:0 -12px;padding:8px 12px;background:var(--luz);color:var(--v1);border-radius:14px 14px 0 0}
+.meta b{font-size:1.5rem;font-weight:900;letter-spacing:2px;line-height:1}
+.meta span{font-weight:800;font-size:.92rem;line-height:1.2}
+.coords{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.coord{background:rgba(255,255,255,.16);border:2px solid color-mix(in srgb,var(--luz) 55%,transparent);border-radius:12px;padding:6px 10px}
+.coord i{display:block;font-style:normal;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--luz)}
+.coord strong{display:block;font-size:1.45rem;font-weight:900;line-height:1.15;white-space:nowrap}
+.barra{height:12px;background:rgba(255,255,255,.28);border-radius:8px;margin-top:9px;overflow:hidden}
+.barra div{height:100%;width:100%;background:var(--luz);border-radius:8px}
+.barra.pouco div{animation:pisca .6s steps(2) infinite}
+@keyframes pisca{50%{opacity:.25}}
+.placar{display:flex;justify-content:space-between;font-weight:800;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;margin-top:7px}
+.placar b{color:var(--luz)}
+.tempo{font-variant-numeric:tabular-nums}
+.onde{margin-top:8px;display:inline-block;background:rgba(255,255,255,.84);border:3px solid var(--v3);color:var(--texto);border-radius:12px;padding:5px 11px;font-weight:800;font-size:.92rem;backdrop-filter:blur(4px)}
+.onde b{color:var(--v3)}
+.mira{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;z-index:800;pointer-events:none}
+.base{bottom:30px}
+.colocar{width:100%;background:var(--v2);color:#fff;font-weight:900;font-size:1.35rem;padding:17px;border-radius:18px;border:3px solid #fff;box-shadow:0 6px 18px rgba(31,42,20,.35)}
+.sair{position:absolute;z-index:950;right:10px;bottom:150px;background:rgba(255,255,255,.88);border:3px solid var(--v1);color:var(--v1);font-weight:900;border-radius:12px;padding:6px 12px;font-size:.85rem}
+.resultado{background:rgba(255,255,255,.9);border:4px solid var(--v3);border-radius:20px;padding:0;box-shadow:0 6px 18px rgba(31,42,20,.35);backdrop-filter:blur(5px);text-align:center;max-height:62vh;display:flex;flex-direction:column;overflow:hidden}
+.rolagem{overflow-y:auto;padding:12px 16px 6px}
+.botoes{padding:6px 16px 14px;display:grid;gap:8px;border-top:2px solid var(--linha)}
+.resultado.compacto .some{display:none}
+.trofeu{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--v2);color:var(--luz);border-radius:14px;padding:6px 12px;margin-bottom:10px;font-weight:900;font-size:1.08rem}
+.trofeu svg{width:40px;height:40px;flex:none;animation:sobe .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes sobe{from{transform:scale(.2) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
+.resultado .rot{font-weight:800;font-size:.82rem;text-transform:uppercase;letter-spacing:.5px;color:var(--suave)}
+.resultado .dist{font-size:2.1rem;font-weight:900;line-height:1.05;color:var(--v3)}
+.resultado p{font-weight:700;margin-top:6px;font-size:.95rem}
+.resultado.compacto .lugar{margin-top:0}
+.lugar{margin-top:10px;background:var(--v6);border:3px solid var(--v4);border-radius:14px;padding:10px 12px;text-align:left}
+.lugar small{display:block;font-weight:800;font-size:.74rem;text-transform:uppercase;letter-spacing:.6px;color:var(--v3)}
+.lugar h3{font-size:1.2rem;font-weight:900;line-height:1.2;color:var(--v1)}
+.lugar p{font-weight:600;margin-top:4px}
+.resultado .ganho{display:inline-block;margin-top:10px;background:var(--luz);color:var(--v1);border-radius:12px;padding:5px 14px;font-weight:900;font-size:1.02rem}
+.resultado .btn{width:100%}
+.resultado .btn.claro{font-size:.92rem;padding:9px 12px}
+.rotulo{position:absolute;z-index:700;pointer-events:none;background:rgba(255,255,255,.86);border:2px solid var(--v3);color:var(--v2);font-weight:900;font-size:.78rem;padding:1px 6px;border-radius:8px;white-space:nowrap;transform:translate(0,-50%)}
+.rotulo.lon{transform:translate(-50%,0)}
+.rotulo.zero{border-color:#e0908a;color:#b4554e}
+.rotulo.tropico{border-color:#b9a13a;color:#7d6a14;border-style:dashed;transform:translate(-100%,-50%)}
+.pino{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.pino.meu{background:var(--v1)}
+.pino.certo{background:var(--pino);border-color:var(--v1)}
+.bolinha{width:16px;height:16px;border-radius:50%;background:var(--v4);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.leaflet-tooltip.nomeGrupo{background:rgba(255,255,255,.9);border:2px solid var(--v4);color:var(--v1);font-weight:800;font-size:.76rem;padding:1px 6px;border-radius:8px;box-shadow:none}
+.leaflet-tooltip.nomeGrupo:before{display:none}
+.leaflet-control-attribution{font-size:10px}
+#mapa .leaflet-bottom.leaflet-left{bottom:140px}
+#jogo.conferindo .leaflet-bottom.leaflet-left,#jogo.conferindo .topo,#jogo.conferindo #rotulos{display:none}
+.erro{background:#fbeceb;border:3px solid #b4554e;border-radius:16px;padding:14px;font-weight:700;margin-top:18px}
+@media(max-width:420px){.coord strong{font-size:1.2rem}.marca h1{font-size:1.9rem}.meta b{font-size:1.3rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.mira{color:var(--v1)}
+#jogo.painelado #mapa .leaflet-bottom.leaflet-left{display:block;bottom:calc(var(--painel,260px) + 44px)}
+#jogo.painelado.conferindo #mapa .leaflet-bottom.leaflet-left{display:none}
+
+.coords.um{grid-template-columns:1fr}
+.coords.tres{grid-template-columns:1fr 1fr 1fr}
+.coord strong.menor{font-size:1.12rem;white-space:normal;line-height:1.2}
+.painel{background:rgba(255,255,255,.9);border:4px solid var(--v3);border-radius:20px;padding:12px 14px 14px;box-shadow:0 6px 18px rgba(0,0,0,.3);backdrop-filter:blur(5px);text-align:center}
+.painel h4{font-size:.8rem;font-weight:900;text-transform:uppercase;letter-spacing:.5px;color:var(--suave);margin-bottom:6px}
+.painel .btn{width:100%;margin-top:10px}
+.rosa{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:230px;margin:0 auto}
+.rosa button{background:var(--v6);border:3px solid var(--v4);color:var(--v1);font-weight:900;border-radius:12px;padding:8px 0;font-size:.95rem}
+.rosa button.sel{background:var(--v2);color:var(--luz);border-color:var(--v1)}
+.rosa span{display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:var(--v3);font-weight:900}
+.regua{margin-top:8px}
+.regua output{display:block;font-size:1.7rem;font-weight:900;color:var(--v3);line-height:1.1}
+.regua input{width:100%;accent-color:var(--v3);height:34px}
+.relogio{display:flex;align-items:center;justify-content:center;gap:10px}
+.relogio button{width:58px;height:58px;border-radius:16px;background:var(--v2);color:var(--luz);font-size:1.9rem;font-weight:900;line-height:1}
+.relogio output{min-width:150px;font-size:2.5rem;font-weight:900;color:var(--v1);font-variant-numeric:tabular-nums;line-height:1}
+.relogio small{display:block;font-size:.8rem;font-weight:800;color:var(--v3);text-transform:uppercase;letter-spacing:.5px;margin-top:4px}
+.duplo{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+.etiqueta{background:rgba(255,255,255,.92);border:2px solid var(--v2);color:var(--v1);font-weight:900;font-size:.8rem;padding:1px 7px;border-radius:9px;white-space:nowrap}
+.leaflet-tooltip.etiqueta:before{display:none}
+#jogo.painelado .sair{bottom:auto;top:205px}
+</style>
+</head>
+<body>
+
+<div class="tela" id="inicio">
+  <div class="marca"><h1 id="iTitulo"></h1><p id="iLema"></p></div>
+  <div class="bloco"><h2>Como jogar</h2><div class="passos" id="iPassos"></div></div>
+  <div class="bloco"><h2>Escolha o nível</h2><div class="niveis" id="niveis"></div></div>
+  <div class="bloco">
+    <h2>Seu apelido</h2>
+    <div class="campo"><input id="apelido" maxlength="16" placeholder="Apelido para o ranking" autocomplete="off"></div>
+    <p class="nota">Use só um apelido. Não escreva nome completo, escola ou telefone.</p>
+    <button class="btn grande" id="comecar">Começar</button>
+  </div>
+  <div class="bloco rank"><h2 id="rankTitulo">Ranking global</h2><ol id="rankLista"><li><span>Carregando o ranking...</span></li></ol></div>
+  <p class="nota" id="iCreditos"></p>
+  <div class="erro oculto" id="erroMapa">O mapa não carregou. Verifique a conexão com a internet e recarregue a página.</div>
+</div>
+
+<div id="jogo" class="oculto">
+  <div id="mapa"></div>
+  <div id="rotulos"></div>
+  <svg class="mira" viewBox="0 0 54 54" aria-hidden="true">
+    <circle cx="27" cy="27" r="17" fill="none" stroke="#fff" stroke-width="7"/>
+    <circle cx="27" cy="27" r="17" fill="none" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M27 2v16M27 36v16M2 27h16M36 27h16" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+    <path d="M27 2v16M27 36v16M2 27h16M36 27h16" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="27" cy="27" r="2.5" fill="currentColor"/>
+  </svg>
+  <div class="hud topo"><div class="caixa">
+    <div class="alvo">
+      <div class="meta"><b id="hRotulo">META</b><span id="hSub"></span></div>
+      <div class="coords" id="hCampos"></div>
+      <div class="barra" id="hBarra"><div></div></div>
+      <div class="placar"><span>Rodada <b id="hRodada">1</b> de 5</span><span><b id="hPontos">0</b> pontos</span><span class="tempo">Tempo <b id="hTempo">0 s</b></span></div>
+    </div>
+    <div class="onde oculto" id="hOnde"></div>
+  </div></div>
+  <button class="sair" id="sair">Sair</button>
+  <div class="hud base"><div class="caixa">
+    <button class="colocar" id="colocar"></button>
+    <div class="painel oculto" id="painel"><div id="pCorpo"></div><button class="btn" id="pOk">Responder</button></div>
+    <div class="resultado oculto" id="resultado">
+      <div class="rolagem" id="rRolagem">
+        <div class="trofeu oculto some" id="rTrofeu"></div>
+        <div class="rot some" id="rTitulo"></div>
+        <div class="dist some" id="rDist"></div>
+        <p class="some" id="rDica"></p>
+        <div class="lugar"><small class="some" id="rMeta"></small><h3 id="rNome"></h3><p class="some" id="rTexto"></p></div>
+        <div class="ganho some" id="rGanho"></div>
+      </div>
+      <div class="botoes">
+        <button class="btn claro oculto" id="verExtra"></button>
+        <button class="btn" id="proximo">Próxima</button>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<div class="tela oculto" id="fim">
+  <div class="total"><span id="fNivel"></span><b id="fTotal">0</b><span>pontos</span><div class="tacas" id="fTacas"></div><span id="fTrofeus"></span></div>
+  <div class="bloco"><h2>Suas rodadas</h2><ul class="resumo" id="fResumo"></ul></div>
+  <p class="nota" id="fEnvio"></p>
+  <div class="bloco rank"><h2 id="fRankTitulo">Ranking global</h2><ol id="fRankLista"></ol></div>
+  <button class="btn grande" id="denovo">Jogar de novo</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ================= MOTOR COMUM DOS JOGOS DE MAPA ================= */
+const $ = id => document.getElementById(id);
+const escolhe = v => v[Math.floor(Math.random()*v.length)];
+const embaralha = v => v.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const numBR = (n,c) => n.toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c});
+const intBR = n => Math.round(n).toLocaleString('pt-BR');
+const RAD = Math.PI/180;
+function distKm(a,b){
+  const dLat=(b.lat-a.lat)*RAD, dLon=(b.lng-a.lng)*RAD;
+  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*RAD)*Math.cos(b.lat*RAD)*Math.sin(dLon/2)**2;
+  return 2*6371.0088*Math.asin(Math.sqrt(h));
+}
+function textoDist(km){
+  if(km<1) return intBR(km*1000)+' m';
+  if(km<100) return numBR(km,1)+' km';
+  return intBR(km)+' km';
+}
+function textoCaminhada(km){
+  const h=km/5;
+  if(h<1) return Math.max(1,Math.round(h*60))+' minutos';
+  if(h<48) return intBR(h)+(Math.round(h)===1?' hora':' horas');
+  return intBR(h)+' horas ('+intBR(h/24)+' dias)';
+}
+function coordTexto(v,tipo,casas,sinal){
+  const f=10**casas, a=Math.round(v*f)/f;
+  if(sinal) return (a<0?'-':'')+numBR(Math.abs(a),casas);
+  if(a===0) return '0°';
+  return numBR(Math.abs(a),casas)+'° '+(tipo==='lat'?(a<0?'Sul':'Norte'):(a<0?'Oeste':'Leste'));
+}
+function ladoTexto(alvo,pin){
+  const kmNS=Math.abs(alvo.lat-pin.lat)*111.32, kmLO=Math.abs(alvo.lng-pin.lng)*111.32*Math.cos(alvo.lat*RAD), p=[];
+  if(kmNS>=0.05) p.push(textoDist(kmNS)+' ao '+(alvo.lat>pin.lat?'norte':'sul'));
+  if(kmLO>=0.05) p.push(textoDist(kmLO)+' a '+(alvo.lng>pin.lng?'leste':'oeste'));
+  return p.join(' e ')||'bem aqui';
+}
+const COR = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TACA = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h28v14c0 9-6 16-14 16s-14-7-14-16z" fill="#d9c65a" stroke="#1f1f1f" stroke-width="3" stroke-linejoin="round"/><path d="M18 12H8c0 9 4 14 11 15M46 12h10c0 9-4 14-11 15" fill="none" stroke="#1f1f1f" stroke-width="3" stroke-linecap="round"/><path d="M28 38h8v8h-8z" fill="#b9a13a" stroke="#1f1f1f" stroke-width="3"/><path d="M20 46h24v8H20z" fill="#d9c65a" stroke="#1f1f1f" stroke-width="3" stroke-linejoin="round"/><path d="M26 14v9" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>';
+const pino = c => L.divIcon({className:'',html:'<div class="pino '+c+'"></div>',iconSize:[26,26],iconAnchor:[13,30]});
+const bolinha = () => L.divIcon({className:'',html:'<div class="bolinha"></div>',iconSize:[16,16],iconAnchor:[8,8]});
+function marca(camada,p,tipo,texto){
+  const m=L.marker(p,{icon:tipo==='bolinha'?bolinha():pino(tipo),interactive:false}).addTo(camada);
+  if(texto) m.bindTooltip(texto,{permanent:true,direction:'top',className:'etiqueta',offset:[0,tipo==='bolinha'?-6:-28]});
+  return m;
+}
+function vistos(chave){ try{ return JSON.parse(localStorage.getItem(chave)||'[]'); }catch(e){ return []; } }
+function marcaVisto(chave,id){ try{ const v=vistos(chave); if(!v.includes(id)){ v.push(id); localStorage.setItem(chave,JSON.stringify(v)); } }catch(e){} }
+function filaNova(chave,lista,idDe,n){     // prioriza o que a pessoa ainda não viu
+  const v=vistos(chave); let f=lista.filter(x=>!v.includes(idDe(x)));
+  if(f.length<n) f=lista.slice();
+  return embaralha(f);
+}
+
+const LUGARES = [{"n":"Pirâmides de Gizé, Egito","t":"Aqui ficam as pirâmides mais famosas do mundo, erguidas há mais de 4.500 anos como túmulos de faraós. A Grande Pirâmide é a única das sete maravilhas do mundo antigo que ainda está de pé.","lat":29.976,"lng":31.1304},
+{"n":"Teotihuacán, México","t":"Cidade antiga com as pirâmides do Sol e da Lua. Já foi uma das maiores cidades das Américas, muitos séculos antes dos astecas.","lat":19.6917,"lng":-98.8417},
+{"n":"Chichén Itzá, México","t":"Cidade do povo maia. Nos equinócios, a luz do Sol desenha uma serpente descendo a escadaria da pirâmide principal.","lat":20.6667,"lng":-88.6},
+{"n":"Tikal, Guatemala","t":"Cidade maia escondida na floresta tropical, com templos em forma de pirâmide que passam de 40 metros de altura.","lat":17.2167,"lng":-89.6167},
+{"n":"Pirâmides de Meroé, Sudão","t":"O Sudão tem mais pirâmides do que o Egito. Aqui em Meroé, reis e rainhas do reino de Cuxe foram enterrados em pirâmides pequenas e pontudas.","lat":16.9333,"lng":33.7167},
+{"n":"Parque Canaima, Venezuela","t":"Neste parque fica o Salto Ángel, a cachoeira mais alta do planeta, com 979 metros de queda. A água despenca do alto de um tepui, uma montanha de topo plano.","lat":5.3333,"lng":-61.5},
+{"n":"Cataratas do Iguaçu, Brasil","t":"São cerca de 275 quedas d'água na fronteira entre o Brasil e a Argentina. A maior delas se chama Garganta do Diabo.","lat":-25.6833,"lng":-54.4333},
+{"n":"Cataratas Vitória, Zâmbia e Zimbábue","t":"O nome local é Mosi-oa-Tunya, a fumaça que troveja. A cortina de água tem cerca de 1,7 km de largura e mais de 100 metros de altura.","lat":-17.9245,"lng":25.8554},
+{"n":"Cataratas do Niágara, Canadá","t":"Cataratas na fronteira entre o Canadá e os Estados Unidos. Não são as mais altas, mas estão entre as de maior volume de água da América do Norte.","lat":43.1001,"lng":-79.0663},
+{"n":"Ilhas Galápagos, Equador","t":"Ilhas com tartarugas gigantes e iguanas marinhas que só existem aqui. Charles Darwin visitou o arquipélago em 1835, e o que viu ajudou a criar a teoria da evolução.","lat":-0.8167,"lng":-91.0},
+{"n":"Florestas de Madagascar","t":"Madagascar se separou dos continentes há dezenas de milhões de anos. Por isso os lêmures e a maioria das plantas e animais daqui não existem em nenhum outro lugar.","lat":-14.4597,"lng":49.7025},
+{"n":"Ilha de Socotra, Iêmen","t":"Ilha com plantas de aparência estranha, como a árvore sangue-de-dragão. Cerca de um terço das plantas daqui só existe em Socotra.","lat":12.5,"lng":53.8333},
+{"n":"Ilha de Komodo, Indonésia","t":"Lar do dragão-de-komodo, o maior lagarto do mundo, que pode chegar a 3 metros de comprimento. Ele só vive em algumas ilhas da Indonésia.","lat":-8.5433,"lng":119.4894},
+{"n":"Tasmânia, Austrália","t":"Lar do diabo-da-tasmânia, um marsupial que hoje só existe nesta ilha.","lat":-41.5833,"lng":145.4167},
+{"n":"Lago Malawi, África","t":"Este lago tem centenas de espécies de peixes ciclídeos que só existem aqui. Eles ajudam a ciência a entender como surgem novas espécies.","lat":-14.0333,"lng":34.8833},
+{"n":"Região Floral do Cabo, África do Sul","t":"Um dos lugares com mais tipos de plantas do planeta. Milhares delas, como muitas próteas, só existem nesta ponta da África.","lat":-34.3611,"lng":18.475},
+{"n":"Santuários do panda-gigante, China","t":"Nestas montanhas com florestas de bambu vive boa parte dos pandas-gigantes selvagens que restam no mundo.","lat":30.8333,"lng":103.0},
+{"n":"Grande Barreira de Corais, Austrália","t":"O maior sistema de recifes de coral do planeta, com mais de 2.000 km de extensão.","lat":-18.2861,"lng":147.7},
+{"n":"Serengeti, Tanzânia","t":"Todo ano, mais de um milhão de gnus atravessam esta savana atrás de chuva e capim, junto com zebras e gazelas. É uma das maiores migrações de animais da Terra.","lat":-2.3333,"lng":34.5667},
+{"n":"Delta do Okavango, Botsuana","t":"Um rio que não chega ao mar. O Okavango deságua no meio do deserto do Kalahari e forma um enorme delta cheio de elefantes, hipopótamos e aves.","lat":-19.2833,"lng":22.9},
+{"n":"Yellowstone, Estados Unidos","t":"O primeiro parque nacional do mundo, criado em 1872. Fica sobre um supervulcão e tem gêiseres que lançam água fervente para o alto.","lat":44.4606,"lng":-110.8278},
+{"n":"Grand Canyon, Estados Unidos","t":"O rio Colorado escavou este cânion ao longo de milhões de anos. Ele tem cerca de 450 km de comprimento e chega a 1,8 km de profundidade.","lat":36.1008,"lng":-112.0906},
+{"n":"Uluru, Austrália","t":"Uma rocha gigante de arenito vermelho no centro da Austrália, com 348 metros de altura. É um lugar sagrado para o povo Anangu, que vive na região há milhares de anos.","lat":-25.3333,"lng":131.0},
+{"n":"Lago Baikal, Rússia","t":"O lago mais profundo e mais antigo do mundo, com mais de 1.600 metros de profundidade. Guarda cerca de um quinto da água doce líquida da superfície do planeta.","lat":53.1736,"lng":107.6625},
+{"n":"Monte Everest, Nepal","t":"Neste parque fica o Everest, a montanha mais alta do mundo, com 8.849 metros. Os primeiros a chegar ao topo foram Tenzing Norgay e Edmund Hillary, em 1953.","lat":27.9653,"lng":86.9131},
+{"n":"Kilimanjaro, Tanzânia","t":"A montanha mais alta da África, com 5.895 metros. É um vulcão adormecido que tem gelo no topo, mesmo ficando perto da linha do Equador.","lat":-3.0667,"lng":37.3667},
+{"n":"Machu Picchu, Peru","t":"Cidade do Império Inca construída no alto dos Andes por volta de 1450. Ficou séculos desconhecida do resto do mundo, até ser divulgada em 1911.","lat":-13.1167,"lng":-72.5833},
+{"n":"Stonehenge, Inglaterra","t":"Círculo de pedras gigantes erguido há cerca de 4.500 a 5.000 anos. As pedras estão alinhadas com o nascer do Sol no dia mais longo do ano.","lat":51.1789,"lng":-1.8253},
+{"n":"Roma, Itália","t":"Capital do Império Romano. Aqui fica o Coliseu, arena inaugurada no ano 80, onde cabiam cerca de 50 mil pessoas.","lat":41.8902,"lng":12.4923},
+{"n":"Atenas, Grécia","t":"Na Acrópole fica o Partenon, templo construído há quase 2.500 anos. Atenas é conhecida como o berço da democracia.","lat":37.9709,"lng":23.7262},
+{"n":"Grande Muralha da China","t":"Muralha construída e reconstruída ao longo de muitos séculos para proteger a China. Somando todos os trechos, ela passa de 20 mil km.","lat":40.4167,"lng":116.0833},
+{"n":"Taj Mahal, Índia","t":"Mausoléu de mármore branco que o imperador Shah Jahan mandou construir no século XVII em memória de sua esposa Mumtaz Mahal.","lat":27.1742,"lng":78.0422},
+{"n":"Petra, Jordânia","t":"Cidade esculpida na rocha rosada pelo povo nabateu há cerca de 2.000 anos. Era uma parada importante das caravanas que cruzavam o deserto.","lat":30.3306,"lng":35.4433},
+{"n":"Angkor Wat, Camboja","t":"Capital do antigo Império Khmer. Angkor Wat, do século XII, é considerado o maior monumento religioso do mundo.","lat":13.4333,"lng":103.8333},
+{"n":"Ilha de Páscoa, Chile","t":"Uma das ilhas habitadas mais isoladas do planeta. O povo Rapa Nui esculpiu aqui quase mil estátuas gigantes de pedra, os moais.","lat":-27.15,"lng":-109.45},
+{"n":"Pompeia, Itália","t":"No ano 79, o vulcão Vesúvio entrou em erupção e cobriu esta cidade romana de cinzas. Casas, ruas e pinturas ficaram preservadas por quase 1.700 anos.","lat":40.75,"lng":14.4833},
+{"n":"Auschwitz-Birkenau, Polônia","t":"Maior campo de concentração e extermínio da Alemanha nazista na Segunda Guerra Mundial. Mais de um milhão de pessoas foram assassinadas aqui, a maioria judeus. Hoje é um memorial para que isso nunca se repita.","lat":50.0389,"lng":19.175},
+{"n":"Hiroshima, Japão","t":"Em 6 de agosto de 1945, a primeira bomba atômica usada em uma guerra foi lançada sobre esta cidade. O prédio que ficou de pé virou o Memorial da Paz.","lat":34.3833,"lng":132.45},
+{"n":"Volgogrado, Rússia","t":"Antiga Stalingrado. A batalha travada aqui entre 1942 e 1943 foi uma das maiores da história e mudou o rumo da Segunda Guerra Mundial.","lat":48.7194,"lng":44.5018},
+{"n":"Pearl Harbor, Havaí","t":"Ao lado desta cidade fica a base naval de Pearl Harbor. O ataque japonês de 7 de dezembro de 1941 levou os Estados Unidos a entrar na Segunda Guerra Mundial.","lat":21.3973,"lng":-157.9752},
+{"n":"Normandia, França","t":"A poucos quilômetros daqui ficam as praias do Dia D. Em 6 de junho de 1944, mais de 150 mil soldados aliados desembarcaram nelas para libertar a Europa do nazismo.","lat":49.2773,"lng":-0.7039},
+{"n":"Ilha Robben, África do Sul","t":"Ilha-prisão onde Nelson Mandela ficou preso por 18 anos por lutar contra o apartheid. Depois de solto, ele se tornou presidente da África do Sul.","lat":-33.8,"lng":18.3667},
+{"n":"Tombuctu, Mali","t":"Cidade na borda do deserto do Saara que foi um grande centro de comércio e de estudo nos séculos XV e XVI, com milhares de manuscritos antigos.","lat":16.7733,"lng":-2.9994},
+{"n":"Grande Zimbábue","t":"Ruínas de uma cidade de pedra construída entre os séculos XI e XV, capital de um reino africano. O país Zimbábue tirou seu nome daqui.","lat":-20.2833,"lng":30.9333},
+{"n":"Lalibela, Etiópia","t":"Onze igrejas escavadas de cima para baixo na rocha, há cerca de 800 anos.","lat":12.0294,"lng":39.0404},
+{"n":"Jerusalém","t":"Cidade sagrada para três religiões: judaísmo, cristianismo e islamismo.","lat":31.7833,"lng":35.2167},
+{"n":"Istambul, Turquia","t":"Uma grande cidade que fica em dois continentes ao mesmo tempo, a Europa e a Ásia. Já se chamou Bizâncio e Constantinopla.","lat":41.0085,"lng":28.9799},
+{"n":"Fez, Marrocos","t":"Aqui fica a Universidade de al-Qarawiyyin, fundada em 859 por Fatima al-Fihri. A UNESCO e o Guinness a reconhecem como a universidade mais antiga do mundo ainda em funcionamento.","lat":34.0611,"lng":-4.9778},
+{"n":"Bolonha, Itália","t":"A Universidade de Bolonha, fundada em 1088, é a mais antiga da Europa ainda em funcionamento.","lat":44.4938,"lng":11.3387},
+{"n":"Oxford, Inglaterra","t":"Há aulas em Oxford pelo menos desde 1096. É a universidade mais antiga dos países de língua inglesa.","lat":51.7522,"lng":-1.256},
+{"n":"Coimbra, Portugal","t":"A Universidade de Coimbra foi criada em 1290 e é a mais antiga de Portugal. Muitos brasileiros estudaram aqui no tempo da colônia.","lat":40.2078,"lng":-8.4258},
+{"n":"Greenwich, Inglaterra","t":"Pelo observatório daqui passa o Meridiano de Greenwich, a linha de longitude zero. É a partir dela que se contam o Leste, o Oeste e os fusos horários.","lat":51.4812,"lng":-0.0038},
+{"n":"Pisa, Itália","t":"Cidade da famosa torre inclinada. Aqui nasceu Galileu Galilei, em 1564, um dos pais da ciência moderna.","lat":43.7231,"lng":10.3964},
+{"n":"Ulm, Alemanha","t":"Nesta cidade nasceu Albert Einstein, em 14 de março de 1879. Ele criou a teoria da relatividade e mudou a forma como entendemos o tempo e o espaço.","lat":48.3984,"lng":9.9916},
+{"n":"Varsóvia, Polônia","t":"Aqui nasceu Marie Curie, em 1867. Ela descobriu os elementos polônio e rádio, e o polônio ganhou esse nome em homenagem à Polônia.","lat":52.2298,"lng":21.0118},
+{"n":"Shrewsbury, Inglaterra","t":"Aqui nasceu Charles Darwin, em 1809. Ele explicou como as espécies mudam ao longo do tempo pela seleção natural.","lat":52.7101,"lng":-2.7521},
+{"n":"Santos Dumont, Minas Gerais","t":"Cidade natal de Alberto Santos Dumont, nascido em 1873. Em 1906, em Paris, ele voou com o 14-Bis diante do público.","lat":-21.4567,"lng":-43.5525},
+{"n":"Paris, França","t":"Capital da França e cidade da Torre Eiffel, inaugurada em 1889. Aqui trabalhou Marie Curie, a primeira pessoa a ganhar o prêmio Nobel em duas ciências diferentes.","lat":48.8534,"lng":2.3488},
+{"n":"Chisinau, Moldávia","t":"Capital da Moldávia, um dos países menos visitados da Europa. O país é famoso por suas adegas subterrâneas, com dezenas de quilômetros de túneis cheios de vinho.","lat":47.0056,"lng":28.8575},
+{"n":"Berlim, Alemanha","t":"Capital da Alemanha. De 1961 a 1989, um muro dividiu a cidade em duas, e sua queda marcou o fim da Guerra Fria.","lat":52.5244,"lng":13.4105},
+{"n":"Cavernas de Lascaux, França","t":"Neste vale ficam cavernas com pinturas de cavalos, touros e veados feitas há cerca de 17 mil anos.","lat":45.0575,"lng":1.17},
+{"n":"Garganta de Olduvai, Tanzânia","t":"Nesta área fica a Garganta de Olduvai, onde foram achados fósseis e ferramentas de ancestrais humanos com quase 2 milhões de anos.","lat":-3.1872,"lng":35.5408},
+{"n":"Vale do Awash, Etiópia","t":"Aqui foi encontrada, em 1974, a Lucy, fóssil de uma ancestral humana que viveu há cerca de 3,2 milhões de anos.","lat":11.1001,"lng":40.5794},
+{"n":"Serra da Capivara, Piauí","t":"No sertão do Piauí, este parque guarda uma das maiores concentrações de pinturas rupestres do mundo. Elas mostram que há gente vivendo aqui há muitos milhares de anos.","lat":-8.4167,"lng":-42.3333},
+{"n":"Thingvellir, Islândia","t":"Em 930, os vikings da Islândia criaram aqui o Althing, um dos parlamentos mais antigos do mundo. O lugar fica na fenda entre duas placas tectônicas.","lat":64.2538,"lng":-21.0373},
+{"n":"Estátua da Liberdade, Estados Unidos","t":"Presente da França para os Estados Unidos, inaugurada em 1886. Era uma das primeiras coisas que milhões de imigrantes viam ao chegar de navio.","lat":40.6894,"lng":-74.0447},
+{"n":"Pantanal, Brasil","t":"A maior planície alagável do mundo. Todo ano a água sobe e desce, e é esse pulso que sustenta onças-pintadas, jacarés, tuiuiús e ariranhas.","lat":-17.7167,"lng":-57.3833},
+{"n":"Amazônia Central, Brasil","t":"Parte da maior floresta tropical do planeta. Estima-se que a Amazônia abrigue cerca de uma em cada dez espécies conhecidas no mundo.","lat":-2.3333,"lng":-62.0083},
+{"n":"Cerrado, Brasil","t":"O Cerrado é uma das savanas com mais espécies do mundo. É chamado de berço das águas, porque aqui nascem rios de várias grandes bacias do Brasil.","lat":-14.0057,"lng":-47.6846},
+{"n":"Mata Atlântica, Brasil","t":"Quando os portugueses chegaram, esta floresta cobria quase todo o litoral do Brasil. Hoje resta só uma pequena parte, com animais que só existem aqui, como os micos-leões.","lat":-24.1667,"lng":-48.0},
+{"n":"Fernando de Noronha, Brasil","t":"Arquipélago vulcânico no meio do Atlântico. Suas águas são berçário de golfinhos-rotadores, tartarugas marinhas e tubarões.","lat":-3.8579,"lng":-32.4251},
+{"n":"Ouro Preto, Minas Gerais","t":"Cidade do ciclo do ouro, no século XVIII. Daqui saiu a Inconfidência Mineira, movimento de 1789 que queria a independência, e seu nome mais lembrado é Tiradentes.","lat":-20.3889,"lng":-43.5056},
+{"n":"Brasília, Brasil","t":"Capital do Brasil, construída do zero no Cerrado e inaugurada em 1960. Vista de cima, a cidade lembra a forma de um avião.","lat":-15.7833,"lng":-47.9},
+{"n":"Salvador, Bahia","t":"Primeira capital do Brasil, de 1549 a 1763. É um dos maiores centros da cultura afro-brasileira.","lat":-12.9667,"lng":-38.5},
+{"n":"Missões Jesuíticas Guaranis","t":"Ruínas de povoados onde padres jesuítas e indígenas guaranis viveram nos séculos XVII e XVIII, na região entre o Brasil, a Argentina e o Paraguai.","lat":-28.5433,"lng":-54.2658},
+{"n":"Geleiras da Patagônia, Argentina","t":"Parque de geleiras no sul da Argentina. A mais famosa, Perito Moreno, é uma parede de gelo que solta blocos enormes dentro do lago.","lat":-50.0,"lng":-73.2494},
+{"n":"Península Valdés, Argentina","t":"Todo ano as baleias-francas vêm a estas águas calmas para ter seus filhotes. Também há pinguins, lobos-marinhos e elefantes-marinhos.","lat":-42.5,"lng":-64.0},
+{"n":"Santuário das borboletas-monarca, México","t":"Todo ano, milhões de borboletas-monarca voam milhares de quilômetros desde o Canadá e os Estados Unidos para passar o inverno nestas florestas.","lat":19.6064,"lng":-100.2417},
+{"n":"Vulcões do Havaí","t":"Aqui ficam o Kilauea, um dos vulcões mais ativos do mundo, e o Mauna Loa, um dos maiores vulcões do planeta.","lat":19.4008,"lng":-155.1236},
+{"n":"Ilha de Surtsey, Islândia","t":"Ilha que nasceu de uma erupção no fundo do mar entre 1963 e 1967. Desde então, cientistas acompanham como a vida chega a uma terra novinha.","lat":63.3031,"lng":-20.6022},
+{"n":"Fiorde de gelo de Ilulissat, Groenlândia","t":"Uma das geleiras mais rápidas do mundo despeja aqui icebergs gigantes no mar. Cientistas estudam este lugar para entender as mudanças do clima.","lat":69.1333,"lng":-49.5},
+{"n":"Baía Shark, Austrália","t":"Aqui vivem estromatólitos, rochas construídas por micróbios. Eles são parecidos com as formas de vida mais antigas da Terra, de mais de 3 bilhões de anos.","lat":-25.4861,"lng":113.4361},
+{"n":"Sudoeste da Nova Zelândia","t":"Região de fiordes, geleiras e florestas. Aqui vive o kea, um papagaio de montanha que só existe na Nova Zelândia.","lat":-45.036,"lng":167.3196},
+{"n":"Borobudur, Indonésia","t":"O maior templo budista do mundo, construído há cerca de 1.200 anos, com mais de 500 estátuas de Buda.","lat":-7.6078,"lng":110.2036},
+{"n":"Parque Virunga, Congo","t":"O parque nacional mais antigo da África, criado em 1925. Nas suas montanhas vivem os raros gorilas-das-montanhas.","lat":0.9167,"lng":29.1667},
+{"n":"Cratera de Vredefort, África do Sul","t":"Marca da queda de um asteroide há cerca de 2 bilhões de anos. É a maior cratera de impacto confirmada na Terra.","lat":-26.86,"lng":27.26},
+{"n":"Vale das Baleias, Egito","t":"No meio do deserto há fósseis de baleias antigas que ainda tinham patas traseiras. Eles mostram que as baleias vieram de animais terrestres.","lat":29.3333,"lng":30.1833},
+{"n":"Deserto do Namibe, Namíbia","t":"Um dos desertos mais antigos do mundo, com dunas que passam de 300 metros. Besouros e plantas daqui bebem a água do nevoeiro que vem do mar.","lat":-24.8853,"lng":15.4078},
+{"n":"Mohenjo-daro, Paquistão","t":"Ruínas de uma cidade de 4.500 anos da civilização do Vale do Indo. Já tinha ruas planejadas, banhos e sistema de esgoto.","lat":27.3292,"lng":68.1389},
+{"n":"Exército de Terracota, China","t":"Milhares de soldados de barro em tamanho real, enterrados há mais de 2.200 anos para guardar o túmulo do primeiro imperador da China.","lat":34.3833,"lng":109.1},
+{"n":"Samarcanda, Uzbequistão","t":"Cidade da Rota da Seda, o caminho por onde seda, especiarias e ideias viajavam entre a China e a Europa.","lat":39.6686,"lng":67.0},
+{"n":"Monte Fuji, Japão","t":"O ponto mais alto do Japão, com 3.776 metros. É um vulcão cuja última erupção foi em 1707.","lat":35.3608,"lng":138.7275},
+{"n":"Moinhos de Kinderdijk, Países Baixos","t":"Dezenove moinhos de vento construídos por volta de 1740 para bombear água. Boa parte dos Países Baixos fica abaixo do nível do mar.","lat":51.8825,"lng":4.6494},
+{"n":"Calçada dos Gigantes, Irlanda do Norte","t":"Cerca de 40 mil colunas de pedra, quase todas com seis lados, formadas por lava que esfriou há uns 60 milhões de anos.","lat":55.25,"lng":-6.4853},
+{"n":"Floresta de Bialowieza, Polônia e Belarus","t":"Uma das últimas florestas primitivas da Europa, lar do bisão-europeu, o maior mamífero terrestre do continente.","lat":52.7275,"lng":23.9811},
+{"n":"Delta do Danúbio, Romênia","t":"Depois de cruzar dez países, o rio Danúbio chega aqui ao mar Negro. O delta é um paraíso de aves, com mais de 300 espécies.","lat":45.0833,"lng":29.5},
+{"n":"Sundarbans, foz do Ganges","t":"O maior manguezal do mundo, na foz dos rios Ganges e Brahmaputra. É o lar do tigre-de-bengala.","lat":21.95,"lng":89.1833},
+{"n":"Macapá, foz do Amazonas","t":"A única capital brasileira cortada pela linha do Equador. Fica na foz do rio Amazonas, o rio com mais água do planeta.","lat":0.0389,"lng":-51.0664},
+{"n":"Alexandria, delta do Nilo","t":"Fundada por Alexandre, o Grande, em 331 antes de Cristo, na borda do delta do rio Nilo. Teve a biblioteca mais famosa do mundo antigo.","lat":31.2018,"lng":29.9158},
+{"n":"Nova Orleans, delta do Mississippi","t":"Cidade onde nasceu o jazz. Fica no delta do rio Mississippi, pouco antes de ele chegar ao Golfo do México.","lat":29.9547,"lng":-90.0751},
+{"n":"Montevidéu, Rio da Prata","t":"Capital do Uruguai, na margem do Rio da Prata. É por esse estuário largo que as águas do rio Paraguai, que passam pelo Pantanal, chegam ao oceano.","lat":-34.9033,"lng":-56.1882},
+{"n":"Xangai, foz do Yangtzé","t":"Uma das cidades mais populosas do mundo, na foz do Yangtzé, o rio mais longo da Ásia.","lat":31.2222,"lng":121.4581},
+{"n":"Represa de Kariba, Zimbábue","t":"Aqui fica a barragem de Kariba, no rio Zambeze. Seu lago é o maior reservatório artificial do mundo em volume de água.","lat":-16.5167,"lng":28.8},
+{"n":"Usina de Itaipu, Brasil e Paraguai","t":"Ao lado desta cidade fica Itaipu, usina do Brasil e do Paraguai no rio Paraná. É uma das hidrelétricas que mais geraram energia na história.","lat":-25.5478,"lng":-54.5881},
+{"n":"Três Gargantas, China","t":"Perto desta cidade fica a barragem das Três Gargantas, no rio Yangtzé. É a maior usina hidrelétrica do mundo em potência instalada.","lat":30.7144,"lng":111.2847},
+{"n":"Barragem de Assuã, Egito","t":"A Grande Barragem de Assuã, pronta em 1970, controla as cheias do rio Nilo e formou o lago Nasser, um dos maiores lagos artificiais do mundo.","lat":24.0908,"lng":32.8994},
+{"n":"Represa de Bratsk, Sibéria","t":"A barragem no rio Angara formou aqui um dos maiores reservatórios do mundo em volume de água.","lat":56.1325,"lng":101.6142},
+{"n":"Cáceres, Mato Grosso","t":"Cidade fundada em 1778 na margem esquerda do rio Paraguai. É uma das portas de entrada do Pantanal.","lat":-16.0706,"lng":-57.6789},
+{"n":"Cuiabá, Mato Grosso","t":"Capital de Mato Grosso, estado onde se encontram três biomas: Amazônia, Cerrado e Pantanal.","lat":-15.5961,"lng":-56.0967},
+{"n":"Manaus, Amazonas","t":"Aqui acontece o Encontro das Águas: o rio Negro, escuro, e o Solimões, barrento, correm lado a lado por quilômetros sem se misturar.","lat":-3.1019,"lng":-60.025},
+{"n":"Porto Seguro, Bahia","t":"Foi nesta região do litoral da Bahia que a frota de Pedro Álvares Cabral chegou em abril de 1500.","lat":-16.4497,"lng":-39.0647},
+{"n":"São Paulo, Brasil","t":"A maior cidade do Brasil. Às margens do riacho do Ipiranga, Dom Pedro I proclamou a Independência em 7 de setembro de 1822.","lat":-23.5475,"lng":-46.6361},
+{"n":"Rio de Janeiro, Brasil","t":"Foi capital do Brasil de 1763 a 1960. O Cristo Redentor, no alto do Corcovado, foi inaugurado em 1931.","lat":-22.9064,"lng":-43.1822},
+{"n":"Quilombo dos Palmares, Alagoas","t":"Na Serra da Barriga, ao lado desta cidade, ficava o Quilombo dos Palmares, o maior quilombo das Américas, que resistiu por quase cem anos. Seu líder mais conhecido foi Zumbi.","lat":-9.1628,"lng":-36.0319},
+{"n":"Lençóis Maranhenses, Maranhão","t":"Porta de entrada dos Lençóis Maranhenses, um campo de dunas brancas que se enche de lagoas de água doce na época das chuvas.","lat":-2.7556,"lng":-42.8259},
+{"n":"Lago Titicaca, Peru e Bolívia","t":"Cidade às margens do Titicaca, o lago navegável mais alto do mundo, a mais de 3.800 metros de altitude.","lat":-15.8422,"lng":-70.0199},
+{"n":"Deserto do Atacama, Chile","t":"Cidade no Atacama, o deserto mais seco do mundo fora dos polos. O céu limpo da região atrai grandes telescópios.","lat":-22.4567,"lng":-68.9237},
+{"n":"Ushuaia, Argentina","t":"Conhecida como a cidade do fim do mundo, uma das mais ao sul do planeta. Daqui partem navios para a Antártida.","lat":-54.8108,"lng":-68.3159},
+{"n":"La Paz, Bolívia","t":"Sede do governo da Bolívia, a mais de 3.600 metros de altitude. É a sede de governo mais alta do mundo.","lat":-16.5,"lng":-68.15},
+{"n":"Quito, Equador","t":"Capital do Equador, a 2.850 metros de altitude. Bem perto daqui passa a linha do Equador, que deu nome ao país.","lat":-0.2298,"lng":-78.525},
+{"n":"Canal do Panamá","t":"Aqui começa o Canal do Panamá, aberto em 1914. Ele liga os oceanos Atlântico e Pacífico e poupa aos navios a volta pela América do Sul.","lat":8.9936,"lng":-79.5197},
+{"n":"Canal de Suez, Egito","t":"O canal aberto em 1869 liga o mar Mediterrâneo ao mar Vermelho. Com ele, os navios vão da Europa à Ásia sem contornar a África.","lat":29.9737,"lng":32.5263},
+{"n":"Lisboa, Portugal","t":"Daqui partiram navios das Grandes Navegações. Vasco da Gama saiu de Lisboa em 1497 e chegou à Índia por mar.","lat":38.7167,"lng":-9.1333},
+{"n":"Cabo Canaveral, Estados Unidos","t":"Nesta ilha fica o Centro Espacial Kennedy. Daqui partiu, em julho de 1969, a missão Apollo 11, que levou os primeiros seres humanos à Lua.","lat":28.5392,"lng":-80.672},
+{"n":"Baikonur, Cazaquistão","t":"Da base daqui partiu Yuri Gagarin, em 12 de abril de 1961, o primeiro ser humano a viajar ao espaço.","lat":45.6167,"lng":63.3167},
+{"n":"Kourou, Guiana Francesa","t":"Base de foguetes da Europa, vizinha do Brasil. Foi daqui que o telescópio espacial James Webb foi lançado, em 2021.","lat":5.1628,"lng":-52.6427},
+{"n":"CERN, Suíça e França","t":"Ao lado desta cidade fica o CERN, com o maior acelerador de partículas do mundo, um túnel circular de 27 km. A web (www) também foi inventada lá, em 1989.","lat":46.2022,"lng":6.1457},
+{"n":"Murmansk, Rússia","t":"A maior cidade do mundo ao norte do Círculo Polar Ártico. No verão o Sol não se põe por semanas, e no inverno ele não aparece.","lat":68.9792,"lng":33.0925},
+{"n":"Yakutsk, Sibéria","t":"Uma das cidades mais frias do mundo. No inverno, a temperatura costuma ficar abaixo de 40 graus negativos.","lat":62.0339,"lng":129.7331}];
+
+/* ================= QUANTO FALTA ================= */
+const DIRS=['Norte','Nordeste','Leste','Sudeste','Sul','Sudoeste','Oeste','Noroeste'];
+function rumo(a,b){            // direção como aparece no mapa (linha reta na projeção de Mercator)
+  const f=v=>Math.log(Math.tan(Math.PI/4+v*RAD/2));
+  let g=Math.atan2((b.lng-a.lng)*RAD, f(b.lat)-f(a.lat))/RAD; if(g<0) g+=360;
+  return Math.round(g/45)%8;
+}
+const kmDaRegua=v=>{ const k=100*Math.pow(200,v/1000); const p=Math.pow(10,Math.floor(Math.log10(k))-1); return Math.round(k/p)*p; };
+let qfDir=null;
+const J={
+  slug:'quanto-falta', nome:'Quanto Falta', titulo:['Quanto','Falta'],
+  lema:'Dois lugares no mapa. Qual é a direção e qual é a distância entre eles?',
+  passos:['Veja de onde você sai (PIN escuro) e para onde vai (PIN claro).','Escolha a direção na rosa dos ventos.','Use a barra de escala do mapa para estimar a distância e responda.'],
+  creditos:'Coordenadas dos lugares: Lista do Patrimônio Mundial da UNESCO e base GeoNames. Mapa: OpenStreetMap.',
+  modo:'painel',
+  niveis:[
+    {id:'explorador',nome:'Explorador',resumo:'Troféu com direção certa e erro de até 30% na distância',tempo:60,tol:.30,linhas:true},
+    {id:'navegador', nome:'Navegador', resumo:'Troféu com direção certa e erro de até 15% na distância',tempo:50,tol:.15,linhas:true},
+    {id:'cartografo',nome:'Cartógrafo',resumo:'Erro de até 8% e mapa sem linhas de apoio',tempo:40,tol:.08,linhas:false}
+  ],
+  grade(n){ return n.linhas?{passoMin:10,tropicos:false,rotulos:false}:null; },
+  sortear(){
+    const fila=filaNova('qf_vistos',LUGARES,l=>l.n,RODADAS), pares=[];
+    for(const b of fila){
+      if(pares.length>=RODADAS) break;
+      const cand=embaralha(LUGARES).find(a=>{ const d=distKm(a,b); return a!==b && d>300 && d<15000 && Math.abs(a.lng-b.lng)<150 && Math.abs(a.lat)<62 && Math.abs(b.lat)<62; });
+      if(cand) pares.push({a:cand,b});
+    }
+    return pares;
+  },
+  abrir(r){
+    marca(camadaInfo,[r.a.lat,r.a.lng],'meu','Saída');
+    marca(camadaInfo,[r.b.lat,r.b.lng],'certo','Chegada');
+    return {rotulo:'META',sub:'Descubra a direção e a distância da viagem',
+      campos:[{t:'Saída',v:r.a.n,menor:true},{t:'Chegada',v:r.b.n,menor:true}],
+      limites:L.latLngBounds([[r.a.lat,r.a.lng],[r.b.lat,r.b.lng]]),zoomMax:7};
+  },
+  painel(r,el){
+    qfDir=null;
+    const ordem=[7,0,1,6,-1,2,5,4,3], sig=['N','NE','L','SE','S','SO','O','NO'];
+    el.innerHTML='<h4>Para que lado fica a chegada?</h4><div class="rosa" id="qfRosa">'+ordem.map(i=>i<0?'<span>+</span>':'<button data-d="'+i+'">'+sig[i]+'</button>').join('')+'</div>'+
+      '<div class="regua"><h4 style="margin-top:8px">Distância em linha reta</h4><output id="qfKm"></output><input type="range" id="qfRegua" min="0" max="1000" value="500"></div>';
+    el.querySelectorAll('#qfRosa button').forEach(b=>b.onclick=()=>{ qfDir=+b.dataset.d; el.querySelectorAll('#qfRosa button').forEach(x=>x.classList.toggle('sel',x===b)); });
+    const at=()=>{ $('qfKm').textContent=intBR(kmDaRegua(+$('qfRegua').value))+' km'; };
+    $('qfRegua').oninput=at; at();
+  },
+  ler(){ return {dir:qfDir,km:kmDaRegua(+$('qfRegua').value)}; },
+  avaliar(r,resp,n){
+    const km=distKm(r.a,r.b), d=rumo(r.a,r.b), erro=Math.abs(resp.km-km)/km;
+    const dif=resp.dir==null?9:Math.min((resp.dir-d+8)%8,(d-resp.dir+8)%8);
+    const ptsDir=dif===0?400:dif===1?150:0, ptsKm=600*Math.exp(-erro/(2*n.tol));
+    L.polyline([[r.a.lat,r.a.lng],[r.b.lat,r.b.lng]],{color:COR('--v1'),weight:3,dashArray:'6 8',interactive:false}).addTo(camadaResp);
+    marcaVisto('qf_vistos',r.b.n);
+    return {base:ptsDir+ptsKm, acertou:dif===0 && erro<=n.tol,
+      titulo:'A viagem certa é de', grande:textoDist(km)+' para o '+DIRS[d],
+      dica:'Você respondeu '+intBR(resp.km)+' km'+(resp.dir==null?' e não escolheu a direção':' para o '+DIRS[resp.dir])+'. O erro na distância foi de '+Math.round(erro*100)+'%. A pé, sem parar, essa viagem levaria '+textoCaminhada(km)+'.',
+      meta:'Você chegou a', nome:r.b.n, texto:r.b.t, resumo:r.a.n+' até '+r.b.n,
+      limites:L.latLngBounds([[r.a.lat,r.a.lng],[r.b.lat,r.b.lng]]), zoomMax:7};
+  }
+};
+
+
+/* ---------- estado ---------- */
+const RODADAS = 5, TROPICO = 23.44;
+let nivel = J.niveis[0], mapa = null, camadaGrade = null, camadaResp = null, camadaInfo = null;
+let jogo = null, relogio = null;
+
+/* ---------- tela inicial ---------- */
+function montaInicio(){
+  document.title=J.nome;
+  $('iTitulo').innerHTML=J.titulo[0]+' <span>'+J.titulo[1]+'</span>';
+  $('iLema').textContent=J.lema;
+  $('iPassos').innerHTML=J.passos.map((t,i)=>'<div class="passo p'+(i+1)+'"><b>'+(i+1)+'</b>'+t+'</div>').join('');
+  $('iCreditos').textContent=J.creditos;
+  montaNiveis();
+}
+function montaNiveis(){
+  $('niveis').innerHTML='';
+  J.niveis.forEach((n,i)=>{
+    const b=document.createElement('button');
+    b.className='nivel n'+i+(n===nivel?' ativo':'');
+    b.innerHTML='<strong>'+n.nome+'</strong><em>'+n.resumo+'</em><em>'+n.tempo+' segundos por rodada</em>'+(n.exemplo?'<code>'+n.exemplo+'</code>':'');
+    b.onclick=()=>{nivel=n;montaNiveis();carregaRanking($('rankLista'),$('rankTitulo'));};
+    $('niveis').appendChild(b);
+  });
+}
+
+/* ---------- mapa ---------- */
+function criaMapa(){
+  if(mapa) return true;
+  if(typeof L==='undefined'){ $('erroMapa').classList.remove('oculto'); return false; }
+  mapa=L.map('mapa',{minZoom:1,maxZoom:17,zoomControl:false,worldCopyJump:false,
+    maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{noWrap:true,maxZoom:19,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(mapa);
+  L.control.zoom({position:'bottomleft'}).addTo(mapa);
+  L.control.scale({imperial:false,position:'bottomleft'}).addTo(mapa);
+  camadaGrade=L.layerGroup().addTo(mapa);
+  camadaInfo=L.layerGroup().addTo(mapa);
+  camadaResp=L.layerGroup().addTo(mapa);
+  mapa.on('moveend zoomend',desenhaGrade);
+  mapa.on('move zoom',()=>{desenhaRotulos();mostraOnde();});
+  return true;
+}
+let linhasLat=[], linhasLon=[], grade=null;
+function passoGrade(){
+  const b=mapa.getBounds();
+  const vao=Math.min(b.getNorth()-b.getSouth(), b.getEast()-b.getWest());
+  const ps=grade.passos||[30,10,5,2,1];
+  for(const p of ps) if(p>=grade.passoMin && p<=vao/2.5) return p;
+  return grade.passoMin;
+}
+function desenhaGrade(){
+  if(!mapa) return;
+  camadaGrade.clearLayers(); linhasLat=[]; linhasLon=[];
+  if(!grade){ $('rotulos').innerHTML=''; return; }
+  const EG={color:COR('--v2'),weight:1.3,opacity:.5,interactive:false};
+  const EZ={color:'#e0908a',weight:3,opacity:.95,dashArray:'1 8',lineCap:'round',interactive:false};
+  const ET={color:'#b9a13a',weight:2.5,opacity:.95,dashArray:'10 7',interactive:false};
+  const p=passoGrade(), b=mapa.getBounds().pad(0.6);
+  const s=Math.max(-80,b.getSouth()), n=Math.min(80,b.getNorth());
+  const o=Math.max(-180,b.getWest()), l=Math.min(180,b.getEast());
+  if(!grade.soMeridianos) for(let la=Math.ceil(s/p)*p; la<=n; la+=p){
+    L.polyline([[la,o],[la,l]],la===0?EZ:EG).addTo(camadaGrade); linhasLat.push(la);
+  }
+  for(let lo=Math.ceil(o/p)*p; lo<=l; lo+=p){
+    L.polyline([[s,lo],[n,lo]],lo===0?EZ:EG).addTo(camadaGrade); linhasLon.push(lo);
+  }
+  if(grade.tropicos) [TROPICO,-TROPICO].forEach(t=>{ if(t>=s && t<=n) L.polyline([[t,o],[t,l]],ET).addTo(camadaGrade); });
+  desenhaRotulos();
+}
+function rotuloTexto(v,tipo){
+  if(grade.rotuloLon && tipo==='lon') return grade.rotuloLon(v);
+  if(v===0) return tipo==='lat' ? '0° Equador' : '0° Greenwich';
+  if(grade.sinal) return String(v);
+  return Math.abs(v)+'° '+(tipo==='lat'?(v<0?'S':'N'):(v<0?'O':'L'));
+}
+function desenhaRotulos(){
+  const cx=$('rotulos'); if(!mapa || !grade || grade.rotulos===false){ cx.innerHTML=''; return; }
+  const tam=mapa.getSize(), c=mapa.getCenter(); let h='';
+  const yLon=grade.yLon?grade.yLon(tam):tam.y-130;
+  const pula=(v,px,f)=>{ if(v.length<2) return 1; const d=Math.abs(f(v[1])-f(v[0])); return Math.max(1,Math.ceil(px/Math.max(1,d))); };
+  const py=la=>mapa.latLngToContainerPoint([la,c.lng]).y, pxl=lo=>mapa.latLngToContainerPoint([c.lat,lo]).x;
+  const passo=linhasLon.length>1?Math.abs(linhasLon[1]-linhasLon[0]):(linhasLat.length>1?Math.abs(linhasLat[1]-linhasLat[0]):1);
+  const kLat=pula(linhasLat,26,py), kLon=pula(linhasLon,grade.larguraRotulo||58,pxl);
+  linhasLat.forEach(la=>{
+    if(Math.round(la/passo)%kLat) return;
+    const y=py(la);
+    if(y>10 && y<tam.y-10) h+='<div class="rotulo'+(la===0?' zero':'')+'" style="left:6px;top:'+y+'px">'+rotuloTexto(la,'lat')+'</div>';
+  });
+  linhasLon.forEach(lo=>{
+    if(Math.round(lo/passo)%kLon) return;
+    const x=pxl(lo);
+    if(x>40 && x<tam.x-30) h+='<div class="rotulo lon'+(lo===0?' zero':'')+'" style="left:'+x+'px;top:'+yLon+'px">'+rotuloTexto(lo,'lon')+'</div>';
+  });
+  if(grade.tropicos) [[TROPICO,'Trópico de Câncer'],[-TROPICO,'Trópico de Capricórnio']].forEach(t=>{
+    const y=py(t[0]);
+    if(y>10 && y<tam.y-150) h+='<div class="rotulo tropico" style="left:'+(tam.x-6)+'px;top:'+y+'px">'+t[1]+'</div>';
+  });
+  cx.innerHTML=h;
+}
+function mostraOnde(){
+  if(!nivel.onde || !jogo || jogo.respondido || J.modo!=='pin') return;
+  const c=mapa.getCenter();
+  $('hOnde').innerHTML='Sua mira está no <b>'+(c.lat<0?'Sul':'Norte')+'</b> e no <b>'+(c.lng<0?'Oeste':'Leste')+'</b>';
+}
+function enquadra(limites,zoomMax,caixa){
+  const alt=($(caixa||'resultado').offsetHeight||300);
+  mapa.fitBounds(limites.pad(0.25),{maxZoom:zoomMax||12,animate:false,paddingTopLeft:[30,(caixa&&caixa!=='resultado')?200:40],paddingBottomRight:[30,alt+50]});
+}
+
+/* ---------- partida ---------- */
+function comecar(){
+  if(!criaMapa()) return;
+  jogo={rodada:0,total:0,trofeus:0,rodadas:J.sortear(nivel),lista:[],respondido:false};
+  $('inicio').classList.add('oculto'); $('fim').classList.add('oculto');
+  $('jogo').classList.remove('oculto');
+  $('jogo').classList.toggle('painelado',J.modo==='painel');
+  $('hOnde').classList.toggle('oculto',!(nivel.onde && J.modo==='pin'));
+  $('colocar').textContent=J.botao||'Colocar o PIN aqui';
+  mapa.invalidateSize();
+  proximaRodada();
+}
+function proximaRodada(){
+  jogo.rodada++; jogo.respondido=false; jogo.extraAberto=false;
+  const r=jogo.atual=jogo.rodadas[jogo.rodada-1];
+  camadaResp.clearLayers(); camadaInfo.clearLayers();
+  grade=J.grade?J.grade(nivel):null;
+  $('hRodada').textContent=jogo.rodada; $('hPontos').textContent=intBR(jogo.total);
+  $('jogo').classList.remove('conferindo');
+  $('resultado').classList.add('oculto'); $('sair').classList.remove('oculto');
+  const pin=J.modo==='pin';
+  $('colocar').classList.toggle('oculto',!pin); $('painel').classList.toggle('oculto',pin);
+  document.querySelector('.mira').classList.toggle('oculto',!pin);
+  const h=J.abrir(r,nivel);                 // {rotulo, sub, campos:[{t,v,menor}]}
+  $('hRotulo').textContent=h.rotulo; $('hSub').textContent=h.sub;
+  const hc=$('hCampos'); hc.className='coords'+(h.campos.length===1?' um':h.campos.length===3?' tres':'');
+  hc.innerHTML=''; h.campos.forEach(c=>{
+    const d=document.createElement('div'); d.className='coord';
+    const i=document.createElement('i'); i.textContent=c.t; const s=document.createElement('strong'); s.textContent=c.v; if(c.menor) s.className='menor';
+    d.appendChild(i); d.appendChild(s); hc.appendChild(d);
+  });
+  if(!pin){ $('pCorpo').innerHTML=''; J.painel(r,$('pCorpo'),nivel); }
+  document.documentElement.style.setProperty('--painel',(pin?0:$('painel').offsetHeight)+'px');
+  if(h.limites) enquadra(h.limites,h.zoomMax||6,pin?'colocar':'painel');
+  else mapa.setView(h.centro||[10,0], h.zoom!=null?h.zoom:(window.innerWidth<600?1:2), {animate:false});
+  desenhaGrade(); mostraOnde();
+  jogo.fim=performance.now()+nivel.tempo*1000;
+  clearInterval(relogio); relogio=setInterval(tique,200); tique();
+}
+function tique(){
+  const resta=Math.max(0,(jogo.fim-performance.now())/1000);
+  $('hTempo').textContent=Math.ceil(resta)+' s';
+  $('hBarra').firstElementChild.style.width=(100*resta/nivel.tempo)+'%';
+  $('hBarra').classList.toggle('pouco',resta<=10);
+  if(resta<=0) responder(true);
+}
+function responder(acabouTempo){
+  if(!jogo || jogo.respondido) return;
+  jogo.respondido=true; clearInterval(relogio);
+  const r=jogo.atual, resta=Math.max(0,(jogo.fim-performance.now())/1000);
+  const resp=J.modo==='pin'?mapa.getCenter():J.ler(r);
+  const v=J.avaliar(r,resp,nivel,acabouTempo);   // {base,acertou,titulo,grande,dica,meta,nome,texto,limites,zoomMax,extra}
+  const base=Math.max(0,Math.min(1000,Math.round(v.base)));
+  const bonus=Math.round(200*(resta/nivel.tempo)*(base/1000));
+  const ganho=base+bonus;
+  jogo.total+=ganho; if(v.acertou) jogo.trofeus++;
+  jogo.lista.push({nome:v.resumo||v.nome,linha:v.grande,ganho,acertou:v.acertou});
+  document.querySelector('.mira').classList.add('oculto');
+  const t=$('rTrofeu'); t.classList.toggle('oculto',!v.acertou);
+  t.innerHTML=v.acertou?TACA+'<span>Acertou! Troféu conquistado</span>':'';
+  $('rTitulo').textContent=(acabouTempo?'O tempo acabou. ':'')+v.titulo;
+  $('rDist').textContent=v.grande; $('rDica').textContent=v.dica;
+  $('rMeta').textContent=v.meta; $('rNome').textContent=v.nome; $('rTexto').textContent=v.texto;
+  $('rGanho').textContent='+'+intBR(ganho)+' pontos'+(bonus?' · '+bonus+' de rapidez':'');
+  $('hPontos').textContent=intBR(jogo.total);
+  $('proximo').textContent=jogo.rodada<RODADAS?'Próxima rodada':'Ver resultado';
+  const be=$('verExtra'); be.classList.toggle('oculto',!v.extra);
+  if(v.extra){
+    be.textContent=v.extra.rotulo;
+    be.onclick=()=>{
+      const abrir=!$('resultado').classList.contains('compacto');
+      $('resultado').classList.toggle('compacto',abrir);
+      be.textContent=abrir?'Voltar para a explicação':v.extra.rotulo;
+      if(abrir){ if(!jogo.extraAberto){ v.extra.desenha(); jogo.extraAberto=true; } enquadra(v.extra.limites,v.extra.zoomMax||6); }
+      else enquadra(v.limites,v.zoomMax);
+    };
+  }
+  $('jogo').classList.add('conferindo');
+  $('colocar').classList.add('oculto'); $('painel').classList.add('oculto'); $('sair').classList.add('oculto');
+  $('resultado').classList.remove('oculto','compacto'); $('rRolagem').scrollTop=0;
+  if(v.limites) enquadra(v.limites,v.zoomMax);
+}
+function terminar(){
+  clearInterval(relogio);
+  $('jogo').classList.add('oculto'); $('fim').classList.remove('oculto');
+  $('fNivel').textContent='Nível '+nivel.nome;
+  $('fTotal').textContent=intBR(jogo.total);
+  $('fTacas').innerHTML=jogo.lista.map(r=>TACA.replace('<svg','<svg class="'+(r.acertou?'sim':'nao')+'"')).join('');
+  $('fTrofeus').textContent=jogo.trofeus+(jogo.trofeus===1?' troféu':' troféus')+' em '+RODADAS+' rodadas';
+  const ul=$('fResumo'); ul.innerHTML='';
+  jogo.lista.forEach(r=>{
+    const li=document.createElement('li'), s=document.createElement('span');
+    li.textContent=r.nome;
+    s.textContent=(r.acertou?'Troféu · ':'')+r.linha+' · '+intBR(r.ganho)+' pontos';
+    li.appendChild(s); ul.appendChild(li);
+  });
+  window.scrollTo(0,0);
+  enviaPontuacao();
+}
+
+/* ---------- ranking global (Firestore, mesmo projeto dos Jogos Ambientais) ---------- */
+const firebaseConfig={apiKey:"AIzaSyCbXi3UCVl8oLleBzGb6DqWSxbZmZU2yDQ",authDomain:"jogos-ranking.firebaseapp.com",projectId:"jogos-ranking",storageBucket:"jogos-ranking.firebasestorage.app",messagingSenderId:"958784915420",appId:"1:958784915420:web:4212d3ad278f02d600f119"};
+const idJogo = () => J.slug+'-'+nivel.id;
+let db=null, fs=null;
+const pronto=(async()=>{
+  try{
+    const a=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    fs=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    db=fs.getFirestore(a.initializeApp(firebaseConfig));
+  }catch(e){ console.error(e); db=null; }
+})();
+function linhaTexto(ol,t){ ol.innerHTML=''; const li=document.createElement('li'); li.textContent=t; ol.appendChild(li); }
+async function carregaRanking(ol,titulo){
+  titulo.textContent='Ranking global · '+nivel.nome;
+  linhaTexto(ol,'Carregando o ranking...');
+  const pedido=idJogo();
+  await pronto;
+  if(!db) return linhaTexto(ol,'Ranking indisponível. Verifique a internet.');
+  try{
+    const q=fs.query(fs.collection(db,'games',pedido,'scores'),fs.orderBy('score','desc'),fs.limit(10));
+    const sn=await fs.getDocs(q);
+    if(pedido!==idJogo()) return;
+    if(sn.empty) return linhaTexto(ol,'Ninguém jogou este nível ainda. Seja o primeiro!');
+    ol.innerHTML=''; let i=0;
+    sn.forEach(d=>{
+      const x=d.data(), li=document.createElement('li'), a=document.createElement('span'), b=document.createElement('span');
+      const pos=document.createElement('span'); pos.className='pos'; pos.textContent=(++i)+'º';
+      a.appendChild(pos); a.appendChild(document.createTextNode(String(x.name||'?').slice(0,16)));
+      b.className='pts'; b.textContent=intBR(Number(x.score)||0)+' pts';
+      li.appendChild(a); li.appendChild(b); ol.appendChild(li);
+    });
+  }catch(e){ console.error(e); linhaTexto(ol,'Não foi possível carregar o ranking.'); }
+}
+async function enviaPontuacao(){
+  const nome=$('apelido').value.trim().slice(0,16), aviso=$('fEnvio');
+  const ol=$('fRankLista'), tit=$('fRankTitulo');
+  if(!nome){ aviso.textContent='Você jogou sem apelido, então a pontuação não foi para o ranking.'; return carregaRanking(ol,tit); }
+  aviso.textContent='Enviando sua pontuação...';
+  await pronto;
+  if(!db){ aviso.textContent='Sem conexão com o ranking. A pontuação não foi enviada.'; return linhaTexto(ol,'Ranking indisponível.'); }
+  try{
+    await fs.addDoc(fs.collection(db,'games',idJogo(),'scores'),{name:nome,score:jogo.total,level:nivel.nome,ts:fs.serverTimestamp()});
+    aviso.textContent='Pontuação salva no ranking global como '+nome+'.';
+  }catch(e){ console.error(e); aviso.textContent='O ranking recusou o envio. A pontuação não foi salva.'; }
+  carregaRanking(ol,tit);
+}
+
+/* ---------- eventos ---------- */
+$('comecar').onclick=comecar;
+$('colocar').onclick=()=>responder(false);
+$('pOk').onclick=()=>responder(false);
+$('proximo').onclick=()=>{ jogo.rodada<RODADAS ? proximaRodada() : terminar(); };
+$('sair').onclick=()=>{ clearInterval(relogio); jogo=null; $('jogo').classList.add('oculto'); $('inicio').classList.remove('oculto'); };
+$('denovo').onclick=()=>{ $('fim').classList.add('oculto'); $('inicio').classList.remove('oculto'); carregaRanking($('rankLista'),$('rankTitulo')); window.scrollTo(0,0); };
+try{ $('apelido').value=localStorage.getItem('pnm_apelido')||''; }catch(e){}
+$('apelido').oninput=()=>{ try{ localStorage.setItem('pnm_apelido',$('apelido').value); }catch(e){} };
+window.__j={get jogo(){return jogo},get mapa(){return mapa},responder,J};
+montaInicio();
+carregaRanking($('rankLista'),$('rankTitulo'));
+</script>
+</body>
+</html>
