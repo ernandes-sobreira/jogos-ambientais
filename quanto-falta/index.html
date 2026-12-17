@@ -146,6 +146,9 @@ button{font:inherit;cursor:pointer;border:0}
 .etiqueta{background:rgba(255,255,255,.92);border:2px solid var(--v2);color:var(--v1);font-weight:900;font-size:.8rem;padding:1px 7px;border-radius:9px;white-space:nowrap}
 .leaflet-tooltip.etiqueta:before{display:none}
 #jogo.painelado .sair{bottom:auto;top:205px}
+#jogo.viajando .topo,#jogo.viajando #rotulos,#jogo.viajando #mapa .leaflet-bottom.leaflet-left{display:none}
+.pino.palpite{background:#fff;border-color:var(--v1);box-shadow:0 0 0 3px var(--pino),0 2px 6px rgba(0,0,0,.45)}
+.aviso{position:absolute;z-index:900;left:50%;bottom:34px;transform:translateX(-50%);background:var(--v1);color:var(--luz);font-weight:900;border-radius:14px;padding:10px 18px;border:3px solid #fff;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -404,6 +407,12 @@ function rumo(a,b){            // direção como aparece no mapa (linha reta na 
   let g=Math.atan2((b.lng-a.lng)*RAD, f(b.lat)-f(a.lat))/RAD; if(g<0) g+=360;
   return Math.round(g/45)%8;
 }
+function destinoNoRumo(a,dir,km){   // ponto a 'km' de 'a' seguindo a direção escolhida, como ela aparece no mapa
+  const R=6371.0088, t=dir*45*RAD, f=v=>Math.log(Math.tan(Math.PI/4+v/2));
+  const la1=a.lat*RAD, dLa=km*Math.cos(t)/R, la2=Math.max(-84*RAD,Math.min(84*RAD,la1+dLa));
+  const dPsi=f(la2)-f(la1), q=Math.abs(dPsi)>1e-12?(la2-la1)/dPsi:Math.cos(la1);
+  return {lat:la2/RAD, lng:Math.max(-179,Math.min(179,a.lng+km*Math.sin(t)/(R*q)/RAD))};
+}
 const kmDaRegua=v=>{ const k=100*Math.pow(200,v/1000); const p=Math.pow(10,Math.floor(Math.log10(k))-1); return Math.round(k/p)*p; };
 let qfDir=null;
 const J={
@@ -444,17 +453,38 @@ const J={
     $('qfRegua').oninput=at; at();
   },
   ler(){ return {dir:qfDir,km:kmDaRegua(+$('qfRegua').value)}; },
+  antes(r,resp){                    // o PIN de saída viaja até o ponto que o jogador indicou, com a câmera atrás
+    if(resp.dir==null) return Promise.resolve();
+    const g=r.palpite=destinoNoRumo(r.a,resp.dir,resp.km), ini=[r.a.lat,r.a.lng];
+    const parado=window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const zoom=Math.max(2,Math.min(6,mapa.getBoundsZoom(L.latLngBounds([ini,[g.lat,g.lng]]).pad(0.3))+1));
+    const trilha=L.polyline([ini,ini],{color:COR('--v3'),weight:5,interactive:false}).addTo(camadaResp);
+    const m=marca(camadaResp,ini,'palpite','Seu palpite');
+    const aviso=document.createElement('div'); aviso.className='aviso'; aviso.textContent='Indo até onde você marcou...'; $('jogo').appendChild(aviso);
+    const fm=v=>Math.log(Math.tan(Math.PI/4+v*RAD/2)), y0=fm(r.a.lat), y1=fm(g.lat);
+    const em=k=>{ const y=y0+(y1-y0)*k; return [(2*Math.atan(Math.exp(y))-Math.PI/2)/RAD, r.a.lng+(g.lng-r.a.lng)*k]; };
+    return new Promise(fim=>{
+      const dur=parado?0:2600, t0=performance.now();
+      mapa.setView(ini,zoom,{animate:false});
+      (function passo(){
+        const k=dur?Math.min(1,(performance.now()-t0)/dur):1, s=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2, p=em(s);
+        m.setLatLng(p); trilha.setLatLngs([ini,p]); mapa.setView(p,zoom,{animate:false});
+        if(k<1) requestAnimationFrame(passo); else setTimeout(()=>{ aviso.remove(); fim(); },parado?0:700);
+      })();
+    });
+  },
   avaliar(r,resp,n){
     const km=distKm(r.a,r.b), d=rumo(r.a,r.b), erro=Math.abs(resp.km-km)/km;
     const dif=resp.dir==null?9:Math.min((resp.dir-d+8)%8,(d-resp.dir+8)%8);
     const ptsDir=dif===0?400:dif===1?150:0, ptsKm=600*Math.exp(-erro/(2*n.tol));
     L.polyline([[r.a.lat,r.a.lng],[r.b.lat,r.b.lng]],{color:COR('--v1'),weight:3,dashArray:'6 8',interactive:false}).addTo(camadaResp);
+    const g=r.palpite, pts=[[r.a.lat,r.a.lng],[r.b.lat,r.b.lng]].concat(g?[[g.lat,g.lng]]:[]);
     marcaVisto('qf_vistos',r.b.n);
     return {base:ptsDir+ptsKm, acertou:dif===0 && erro<=n.tol,
       titulo:'A viagem certa é de', grande:textoDist(km)+' para o '+DIRS[d],
-      dica:'Você respondeu '+intBR(resp.km)+' km'+(resp.dir==null?' e não escolheu a direção':' para o '+DIRS[resp.dir])+'. O erro na distância foi de '+Math.round(erro*100)+'%. A pé, sem parar, essa viagem levaria '+textoCaminhada(km)+'.',
+      dica:'Você respondeu '+intBR(resp.km)+' km'+(resp.dir==null?' e não escolheu a direção':' para o '+DIRS[resp.dir])+'. '+(g?'Seu palpite (PIN branco) caiu a '+textoDist(distKm(g,r.b))+' da chegada. ':'')+'O erro na distância foi de '+Math.round(erro*100)+'%. A pé, sem parar, essa viagem levaria '+textoCaminhada(km)+'.',
       meta:'Você chegou a', nome:r.b.n, texto:r.b.t, resumo:r.a.n+' até '+r.b.n,
-      limites:L.latLngBounds([[r.a.lat,r.a.lng],[r.b.lat,r.b.lng]]), zoomMax:7};
+      limites:L.latLngBounds(pts), zoomMax:7};
   }
 };
 
@@ -614,11 +644,19 @@ function tique(){
   $('hBarra').classList.toggle('pouco',resta<=10);
   if(resta<=0) responder(true);
 }
-function responder(acabouTempo){
+async function responder(acabouTempo){
   if(!jogo || jogo.respondido) return;
   jogo.respondido=true; clearInterval(relogio);
   const r=jogo.atual, resta=Math.max(0,(jogo.fim-performance.now())/1000);
   const resp=J.modo==='pin'?mapa.getCenter():J.ler(r);
+  if(J.antes){                      // animação opcional antes de mostrar o resultado
+    const meu=jogo;
+    $('colocar').classList.add('oculto'); $('painel').classList.add('oculto'); $('sair').classList.add('oculto');
+    $('jogo').classList.add('viajando');
+    try{ await J.antes(r,resp,nivel); }catch(e){ console.error(e); }
+    $('jogo').classList.remove('viajando');
+    if(jogo!==meu) return;
+  }
   const v=J.avaliar(r,resp,nivel,acabouTempo);   // {base,acertou,titulo,grande,dica,meta,nome,texto,limites,zoomMax,extra}
   const base=Math.max(0,Math.min(1000,Math.round(v.base)));
   const bonus=Math.round(200*(resta/nivel.tempo)*(base/1000));
