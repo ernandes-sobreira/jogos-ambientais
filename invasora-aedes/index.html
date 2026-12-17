@@ -75,7 +75,7 @@ input[type=text]{width:100%;border:2px solid var(--cor);border-radius:12px;paddi
       <li>Você é uma fêmea de Aedes aegypti. Pouse em uma pessoa e sugue até o abdome ficar cheio e vermelho.</li>
       <li>Se o tapa vier antes, decole e termine a refeição em outra pessoa.</li>
       <li>Cheia de sangue, pouse em 3 recipientes diferentes com água e ponha os ovos.</li>
-      <li>Meta: ovos em 6 recipientes. Caixa tampada não serve.</li>
+      <li>Meta: ovos em 6 recipientes. Procure no chão, na laje, na caixa d'água e na calha. Caixa tampada não serve.</li>
       <li>Cada predador aparece com um sinal vermelho de alerta. Na primeira vez, o jogo para e mostra quem ele é.</li>
       <li>Teclado: W A S D para voar e virar, espaço sobe, Shift desce.</li>
     </ul>
@@ -182,7 +182,7 @@ const FICHA={
  dragon:{tag:'Predador',cor:'#0891b2',nome:'Libélula',sci:'Ordem Odonata',de:'Nativa do Brasil. Também caça perto de rios e lagoas.',faz:'Persegue insetos em pleno voo, no céu aberto.',esc:'Voe baixo, perto das casas e árvores.'},
  gecko:{tag:'Predador',cor:'#c2410c',nome:'Lagartixa-de-parede',sci:'Hemidactylus mabouia',de:'Veio da África, como você. Também é invasora e vive em quase todas as cidades do Brasil.',faz:'Fica parada na parede e pega insetos que chegam perto. Caça mais ao anoitecer.',esc:'Não voe rente à parede perto dela. Fique fora do círculo vermelho.'},
  frog:{tag:'Predador',cor:'#4d7c0f',nome:'Perereca-de-banheiro',sci:'Scinax fuscovarius',de:'Nativa do Brasil. Vive perto da água, até dentro de casa.',faz:'Fica na borda do recipiente e lança a língua no inseto que chega perto.',esc:'Com os olhos dela abertos, espere longe. Ponha os ovos quando ela fechar os olhos.'},
- onde:{tag:'Fase 4',cor:'#0f766e',nome:'Uma cidade brasileira',sci:'Fim da tarde, hora em que o Aedes pica',de:'Sua espécie veio da África. Seus ovos chegaram ao Brasil em navios.',faz:'Aqui há pessoas e água parada por toda parte. Também há predadores que comem insetos de todo tipo.',esc:'Fique atenta ao sinal vermelho. Ele mostra um predador perto de você.'}
+ onde:{tag:'Fase 4',cor:'#0f766e',nome:'Uma cidade brasileira',sci:'Fim da tarde, hora em que o Aedes pica',de:'Sua espécie veio da África. Seus ovos chegaram ao Brasil em navios.',faz:'É um bairro com muro, laje, caixa d\'água e quintal. Há água parada no chão e no alto: lata e garrafa na laje, caixa sem tampa e calha entupida.',esc:'Fique atenta ao sinal vermelho. Ele mostra um predador perto de você.'}
 };
 function openCard(k){const F=FICHA[k];seen[k]=1;S.paused=true;touch=null;$('stick').style.display='none';
   $('cTop').style.background=F.cor;$('cTag').textContent=F.tag;$('cName').textContent=F.nome;$('cSci').textContent=F.sci;
@@ -252,12 +252,14 @@ function build(){
     if(![5,6,9,10].includes(n)) addCont(x-6,z-6,n,[1,8,14].includes(n),r);
     n++;
   }));
+  // criadouros no alto: laje, caixa d'agua e calha
+  Object.entries({0:'caixa',3:'lata',6:'tampada',9:'pet',12:'caixa',15:'lata',1:'calha',10:'calha'}).forEach(([k,t])=>addRoofSpot(houses[+k],t));
   // teias perto da agua e no caminho das pessoas
-  conts.filter(c=>!c.lid).forEach((c,i)=>{if(i%2===0)addWeb(c.x+3.3,c.top+1.0,c.z,1);else if(i%3===1)addWeb(c.x,c.top+1.0,c.z+3.3,0)});
+  conts.filter(c=>!c.lid&&c.ground).forEach((c,i)=>{if(i%2===0)addWeb(c.x+3.3,c.top+1.0,c.z,1);else if(i%3===1)addWeb(c.x,c.top+1.0,c.z+3.3,0)});
   humans.forEach((h,i)=>{if(i%2===1){const m=h.a.clone().lerp(h.b,0.5);h.alongX?addWeb(m.x,2.3,m.z+1.9,0):addWeb(m.x+1.9,2.3,m.z,1)}});
   [[-24,-24],[24,24],[24,-24]].forEach((p,i)=>addDragon(p[0],p[1],i));
   [0,3,6,9,12,15].forEach(i=>addGecko(houses[i]));
-  conts.filter(c=>!c.lid).forEach((c,i)=>{if(i%3===2)addFrog(c)});
+  conts.filter(c=>!c.lid&&c.ground).forEach((c,i)=>{if(i%3===2)addFrog(c)});
   buildMosquito();
   // lingua, seda e estrela do tapa, reaproveitadas nas capturas
   tongue=put(scene,new THREE.CylinderGeometry(0.035,0.05,1,8).translate(0,0.5,0),flat(0xe11d48),0,0,0);tongue.visible=false;
@@ -266,35 +268,75 @@ function build(){
   paf=put(scene,new THREE.ShapeGeometry(ss),flat(0xfacc15),0,0,0);paf.visible=false;
 }
 
+let brickTex=null,tileTex=null,blocks=[];
+function texMats(){
+  if(brickTex)return;
+  brickTex=tex(128,128,g=>{g.fillStyle='#e9d6bf';g.fillRect(0,0,128,128);
+    for(let row=0;row<8;row++)for(let k=-1;k<4;k++){const x=k*32+(row%2?16:0),y=row*16;g.fillStyle=['#c8553d','#b9472f','#d2633f','#c04e36'][(row+k+4)%4];g.fillRect(x+2,y+2,28,12)}});
+  brickTex.wrapS=brickTex.wrapT=THREE.RepeatWrapping;brickTex.repeat.set(0.9,1.6);
+  tileTex=tex(64,64,g=>{for(let y=0;y<64;y++){const t=Math.sin(y/64*Math.PI*2);g.fillStyle=`rgb(${Math.round(200+t*45)},${Math.round(95+t*35)},${Math.round(60+t*20)})`;g.fillRect(0,y,64,1)}
+    g.fillStyle='rgba(90,30,10,.6)';g.fillRect(0,0,64,4)});
+  tileTex.wrapS=tileTex.wrapT=THREE.RepeatWrapping;tileTex.repeat.set(1.4,2.6);
+}
+const toonMap=(t,c)=>new THREE.MeshToonMaterial({color:c||0xffffff,map:t,gradientMap:grad});
+function box(parent,w,h,d,mat,x,y,z,o){return put(parent,new THREE.BoxGeometry(w,h,d),mat,x,y,z,o)}
 function house(x,z,i,r){
-  const wall=[0xffd166,0x9bdcff,0xff9aa2,0xb5ead7,0xd7b8ff,0xffb870][i%6], roofC=[0xd9502b,0xb5462a,0xe07a3f,0xc2553a][i%4];
-  const w=7+r()*1.4,d=7+r()*1.4,h=3.1+r()*1.1;
+  texMats();
+  // cores de reboco comuns nos bairros brasileiros; algumas casas sem reboco, no tijolo
+  const wallC=[0xf4a261,0x8ecae6,0xffd6a5,0xa8dadc,0xf28482,0xc8e7a7,0xffe066,0xcdb4db][i%8];
+  const brick=[2,7,13].includes(i), laje=[0,3,6,9,12,15].includes(i);
+  const w=7+r()*1.2,d=7+r()*1.2,h=laje?3.2:3.0+r()*0.6;
   const G=new THREE.Group();G.position.set(x,0,z);scene.add(G);
-  const tp=y=>1+0.08*(1-y/h);
-  const wg=new THREE.ExtrudeGeometry(roundRect(w,d,1.3),{depth:h,bevelEnabled:false,curveSegments:8});wg.rotateX(-Math.PI/2);
-  const pa=wg.attributes.position;for(let k=0;k<pa.count;k++){const f=tp(pa.getY(k));pa.setX(k,pa.getX(k)*f);pa.setZ(k,pa.getZ(k)*f)}
-  wg.computeVertexNormals();put(G,wg,toon(wall),0,0,0,1.025);
-  // rodape colorido
-  const bg=new THREE.ExtrudeGeometry(roundRect(w*1.09,d*1.09,1.4),{depth:0.5,bevelEnabled:false,curveSegments:8});bg.rotateX(-Math.PI/2);put(G,bg,toon(0xffffff),0,0,0);
-  // telhado de duas aguas com curva de desenho
-  const rh=2.3+r()*0.5,ov=w/2+0.9,rs=new THREE.Shape();
-  rs.moveTo(-ov,0);rs.quadraticCurveTo(-ov*0.45,rh*0.35,-0.5,rh);rs.quadraticCurveTo(0,rh+0.35,0.5,rh);rs.quadraticCurveTo(ov*0.45,rh*0.35,ov,0);rs.quadraticCurveTo(0,0.35,-ov,0);
-  const rg=new THREE.ExtrudeGeometry(rs,{depth:d+1.2,bevelEnabled:true,bevelSize:0.18,bevelThickness:0.18,bevelSegments:2,curveSegments:8});rg.translate(0,0,-(d+1.2)/2);
-  put(G,rg,toon(roofC),0,h-0.05,0,1.03);
-  // empena, porta em arco, janelas redondas
-  const fz=y=>d/2*tp(y)+0.03, fx=y=>w/2*tp(y)+0.03;
-  const ds=new THREE.Shape();ds.moveTo(-0.65,0);ds.lineTo(0.65,0);ds.lineTo(0.65,1.5);ds.absarc(0,1.5,0.65,0,Math.PI,false);ds.lineTo(-0.65,0);
-  put(G,new THREE.ShapeGeometry(ds),flat([0x8d5a2b,0x2a9d8f,0xb5179e,0x3a86ff][i%4]),0,0.02,fz(1));
-  put(G,sph(0.08,8,6),flat(0xffe066),0.4,1.05,fz(1)+0.05);
-  const win=(px,py,pz,ry)=>{const g=new THREE.Group();g.position.set(px,py,pz);g.rotation.y=ry;G.add(g);
-    put(g,new THREE.CircleGeometry(0.72,20),flat(0xffffff),0,0,0);put(g,new THREE.CircleGeometry(0.58,20),flat(0x7dd3fc),0,0,0.01);
-    put(g,new THREE.PlaneGeometry(1.16,0.08),flat(0xffffff),0,0,0.02);put(g,new THREE.PlaneGeometry(0.08,1.16),flat(0xffffff),0,0,0.02);
-    const fl=put(g,new THREE.CylinderGeometry(0.16,0.16,1.3,8),toon(0x9c6b3f),0,-0.85,0.16);fl.rotation.z=Math.PI/2;
-    [0xff6b9d,0xffd23f,0xff8fab].forEach((c,k)=>put(g,sph(0.17,8,6),toon(c),(k-1)*0.42,-0.66,0.18))};
-  win(-2.1,2.0,fz(2),0);win(2.1,2.0,fz(2),0);
-  if(!lite){win(-fx(2),2.0,0,-Math.PI/2);win(0,2.0,-fz(2),Math.PI)}
-  put(G,new THREE.CylinderGeometry(0.35,0.42,1.5,10),toon(0xe9c9a0),w*0.25,h+rh*0.75,-d*0.2,1.06);
-  houses.push({x,z,hx:w/2*1.08+0.5,hz:d/2*1.08+0.5,top:h+rh*0.7,w,d,h,G,wallX:fx});
+  const wm=brick?toonMap(brickTex):toon(wallC);
+  const wg=new THREE.ExtrudeGeometry(roundRect(w,d,0.35),{depth:h,bevelEnabled:false,curveSegments:4});wg.rotateX(-Math.PI/2);
+  put(G,wg,wm,0,0,0,1.02);
+  box(G,w+0.12,0.45,d+0.12,toon(brick?0x9ca3af:0x6b7280),0,0.22,0);
+  const fz=d/2+0.03, fx=w/2+0.03;
+  // porta de madeira e janelas com grade
+  box(G,1.15,2.1,0.08,toon([0x8d5a2b,0x2a6f97,0x6d597a,0x8d5a2b][i%4]),-0.2,1.05,fz,1.04);
+  put(G,sph(0.07,8,6),flat(0xffe066),0.2,1.0,fz+0.06);
+  const win=(px,pz,ry)=>{const g=new THREE.Group();g.position.set(px,1.95,pz);g.rotation.y=ry;G.add(g);
+    box(g,1.6,1.15,0.06,toon(0xffffff),0,0,0,1.05);box(g,1.4,0.95,0.04,flat(0x93c5fd),0,0,0.03);
+    for(let k=-3;k<=3;k++)box(g,0.035,0.95,0.03,flat(0x374151),k*0.2,0,0.07);
+    box(g,1.4,0.035,0.03,flat(0x374151),0,0.2,0.07);box(g,1.4,0.035,0.03,flat(0x374151),0,-0.2,0.07);
+    box(g,1.8,0.1,0.22,toon(0xe5e7eb),0,-0.62,0.1)};
+  win(1.9,fz,0);win(-fx,0.8,-Math.PI/2);if(!lite){win(fx,-0.8,Math.PI/2);win(-1.2,-fz,Math.PI)}
+  let top;
+  if(laje){
+    // laje de concreto com mureta baixa e ferros aparecendo
+    box(G,w+0.5,0.28,d+0.5,toon(0xb8b8b0),0,h+0.14,0,1.02);
+    [[0,(d+0.5)/2-0.08,w+0.5,0.16],[0,-(d+0.5)/2+0.08,w+0.5,0.16]].forEach(q=>box(G,q[2],0.4,q[3],toon(0xa8a29e),q[0],h+0.48,q[1]));
+    [[(w+0.5)/2-0.08,0],[-(w+0.5)/2+0.08,0]].forEach(q=>box(G,0.16,0.4,d+0.5,toon(0xa8a29e),q[0],h+0.48,q[1]));
+    if(!lite)for(let k=0;k<4;k++){const b=put(G,new THREE.CylinderGeometry(0.025,0.025,0.9,5),flat(0x7c2d12),-w/2+0.3+k*0.25,h+0.7,-d/2+0.3);b.rotation.z=(k-1.5)*0.08}
+    top=h+0.68;
+  }else{
+    // telhado de telha de barro, duas aguas
+    const rh=1.6+r()*0.4,ov=w/2+0.7,rs=new THREE.Shape();
+    rs.moveTo(-ov,0);rs.lineTo(0,rh);rs.lineTo(ov,0);rs.lineTo(ov,-0.18);rs.lineTo(0,rh-0.2);rs.lineTo(-ov,-0.18);rs.lineTo(-ov,0);
+    const rg=new THREE.ExtrudeGeometry(rs,{depth:d+1.0,bevelEnabled:false});rg.translate(0,0,-(d+1.0)/2);
+    put(G,rg,toonMap(tileTex),0,h,0,1.025);
+    const tri=new THREE.Shape();tri.moveTo(-w/2,0);tri.lineTo(0,rh*(w/2)/ov);tri.lineTo(w/2,0);tri.lineTo(-w/2,0);
+    [1,-1].forEach(sg=>put(G,new THREE.ShapeGeometry(tri),brick?toonMap(brickTex):toon(wallC,true),0,h,sg*(d/2+0.01)));
+    const cum=put(G,new THREE.CylinderGeometry(0.16,0.16,d+1.05,8,1,false,0,Math.PI),toon(0xa0442a),0,h+rh-0.04,0);cum.rotation.x=Math.PI/2;cum.rotation.y=Math.PI/2;
+    top=h+rh*0.75;
+    G.userData.eave={ov,h,len:d+1.0};
+  }
+  // muro baixo na frente, com portao de grade
+  const mz=d/2+1.6,mw=w/2+1.4,gw=1.8,mc=toon(brick?0x9ca3af:[0xfff1e6,0xe9f5db,0xfde2e4,0xe2ece9][i%4]);
+  const segL=mw-gw/2;[-1,1].forEach(sg=>{const cxm=sg*(gw/2+segL/2);box(G,segL,1.05,0.25,mc,cxm,0.52,mz,1.04);box(G,segL+0.06,0.1,0.33,toon(0x9ca3af),cxm,1.08,mz);
+    blocks.push({x:x+cxm,z:z+mz,hx:segL/2+0.25,hz:0.4,top:1.3})});
+  [-mw,mw].forEach(xx=>{box(G,0.25,1.05,mz-d/2+0.1,mc,xx,0.52,(mz+d/2)/2,1.04);blocks.push({x:x+xx,z:z+(mz+d/2)/2,hx:0.4,hz:(mz-d/2)/2+0.3,top:1.3})});
+  const gc=flat([0x1f2937,0x14532d,0x7f1d1d,0x1e3a8a][i%4]);
+  for(let k=0;k<=9;k++)box(G,0.04,1.15,0.04,gc,-gw/2+k*gw/9,0.6,mz);
+  box(G,gw,0.06,0.05,gc,0,1.15,mz);box(G,gw,0.06,0.05,gc,0,0.12,mz);
+  // quintal: tanque de lavar roupa e varal
+  const tq=new THREE.Group();tq.position.set(x+w/2+0.7,0,z-1.6);scene.add(tq);
+  box(tq,0.9,0.9,0.7,toon(0xd1d5db),0,0.45,0,1.05);box(tq,0.7,0.06,0.5,flat(0x9ca3af),0,0.92,0);
+  if(!lite){const vz=z-d/2-2.4,va=x-2.6,vb=x+1.6;
+    [va,vb].forEach(vx=>box(scene,0.08,2.0,0.08,toon(0x8d5a2b),vx,1.0,vz,1.1));
+    const ln=put(scene,new THREE.CylinderGeometry(0.012,0.012,vb-va,4),flat(0x334155),(va+vb)/2,1.95,vz);ln.rotation.z=Math.PI/2;
+    [0xef4444,0x3b82f6,0xfacc15,0x22c55e].forEach((c,k)=>{const cl=box(scene,0.55,0.62,0.02,toon(c,true),va+0.6+k*0.9,1.62,vz);cl.rotation.y=(r()-0.5)*0.3})}
+  houses.push({x,z,hx:w/2+0.5,hz:d/2+0.5,top,w,d,h,G,laje,wallX:()=>w/2+0.03});
 }
 function tree(x,z,r){
   const tr=put(scene,new THREE.CylinderGeometry(0.28,0.46,2.6,8),toon(0x9c6b3f),x,1.3,z,1.08);tr.rotation.z=(r()-0.5)*0.15;
@@ -348,8 +390,41 @@ function addHuman(lx,lz,i,r){
   const a=alongX?V(lx-9,0,lz+6.6):V(lx+6.6,0,lz-9), b=alongX?V(lx+9,0,lz+6.6):V(lx+6.6,0,lz+9);
   humans.push({g,legs,arms,fores,head,ring,a,b,alongX,u:r(),dir:1,speed:(kid?1.5:1.0)+r()*0.4,phase:i*1.3,st:0,sc,pos:V(0,0,0),vel:V(0,0,0),beacon:beacon(g,0,3.5,0),sw:0});
 }
+function addRoofSpot(hs,k){
+  const x=hs.x,z=hs.z,y0=hs.h+0.28,water=toon(0x4cc9f0);
+  const c={x:hs.x-hs.w/2+1.4,z:hs.z+hs.d/2-1.4,lid:false,used:false,eggs:[],ground:false};
+  const disc=(rad,y)=>{const w=put(scene,new THREE.CircleGeometry(rad,20),water,c.x,y,c.z);w.rotation.x=-Math.PI/2;return w};
+  if(k==='caixa'||k==='tampada'){
+    c.x=x+hs.w*0.18;c.z=z-hs.d*0.15;
+    put(scene,new THREE.CylinderGeometry(0.95,0.7,1.2,22,1,true),toon(0x2b6cb0,true),c.x,y0+0.6,c.z,1.04);
+    const rim=put(scene,new THREE.TorusGeometry(0.95,0.06,8,22),toon(0x2c5282),c.x,y0+1.2,c.z);rim.rotation.x=Math.PI/2;
+    put(scene,new THREE.CircleGeometry(0.72,18),toon(0x2b6cb0),c.x,y0+0.01,c.z).rotation.x=-Math.PI/2;
+    if(k==='tampada'){c.lid=true;c.name="caixa d'água tampada";const l=put(scene,sph(1.05,20,8),toon(0x2b6cb0),c.x,y0+1.2,c.z,1.04);l.scale.y=0.22;c.top=y0+1.45;c.wy=y0+0.9;c.r=0.9}
+    else{c.name="caixa d'água sem tampa na laje";disc(0.9,y0+0.95);c.top=y0+1.2;c.wy=y0+0.95;c.r=0.9}
+  }else if(k==='lata'){
+    c.name='lata de tinta na laje';
+    put(scene,new THREE.CylinderGeometry(0.32,0.32,0.5,16,1,true),toon(0xd4d4d8,true),c.x,y0+0.25,c.z,1.06);disc(0.3,y0+0.36);
+    [[0.7,0.3],[0.9,-0.4],[0.55,-0.75]].forEach(q=>{const t=box(scene,0.42,0.2,0.2,toon(0xc8553d),c.x+q[0],y0+0.1,c.z+q[1],1.08);t.rotation.y=q[0]*2});
+    c.top=y0+0.5;c.wy=y0+0.36;c.r=0.3;
+  }else if(k==='pet'){
+    c.name='garrafa PET cortada na laje';
+    put(scene,new THREE.CylinderGeometry(0.24,0.24,0.42,16,1,true),new THREE.MeshBasicMaterial({color:0x86efac,transparent:true,opacity:0.55,side:THREE.DoubleSide}),c.x,y0+0.21,c.z);
+    put(scene,new THREE.CircleGeometry(0.24,16),flat(0x86efac,0.55),c.x,y0+0.01,c.z).rotation.x=-Math.PI/2;
+    disc(0.23,y0+0.3);put(scene,sph(0.2,10,8),toon(0x52b788),c.x+0.5,y0+0.25,c.z+0.2,1.08);
+    c.top=y0+0.42;c.wy=y0+0.3;c.r=0.23;
+  }else if(k==='calha'){
+    const e=hs.G.userData.eave;c.name='calha entupida de folhas';
+    const gx=x+e.ov+0.12,gy=e.h-0.12;
+    const tr=put(scene,new THREE.CylinderGeometry(0.2,0.2,e.len,10,1,true,Math.PI/2,Math.PI),toon(0x9ca3af,true),gx,gy,z);tr.rotation.x=Math.PI/2;
+    c.x=gx;c.z=z+e.len/2-0.35;
+    const w=put(scene,new THREE.PlaneGeometry(0.34,0.9),water,gx,gy-0.06,c.z-0.2);w.rotation.x=-Math.PI/2;
+    [0x92400e,0x65a30d,0xa16207].forEach((cc,q)=>{const lf=put(scene,sph(0.09,6,5),toon(cc),gx+(q-1)*0.07,gy-0.02,c.z-0.5+q*0.25);lf.scale.y=0.3});
+    c.top=gy+0.15;c.wy=gy-0.06;c.r=0.17;
+  }
+  c.pos=V(c.x,c.top+0.3,c.z);c.beacon=c.lid?null:beacon(scene,c.x,c.top+1.5,c.z);conts.push(c);
+}
 function addCont(x,z,i,lid,r){
-  let c={x,z,lid,used:false,eggs:[]};const water=toon(0x4cc9f0);
+  let c={x,z,lid,used:false,eggs:[],ground:true};const water=toon(0x4cc9f0);
   const disc=(rad,y)=>{const w=put(scene,new THREE.CircleGeometry(rad,20),water,x,y,z);w.rotation.x=-Math.PI/2;return w};
   if(lid){
     c.name='caixa tampada';c.top=1.6;c.wy=1.2;c.r=0.9;
@@ -400,14 +475,14 @@ function addDragon(cx,cz,i){
   dragons.push({g,ws,cx,cz,a:i*2,h:4.3+i*0.5,pos:V(cx,4.5,cz),chase:0,cool:0,bang:bang(g,0.7,0.7)});
 }
 function addGecko(h){
-  const g=new THREE.Group();const y=1.6+h.h*0.3;g.position.set(h.x+h.wallX(y),y,h.z+1.2);g.rotation.z=-Math.PI/2;scene.add(g);
+  const g=new THREE.Group();const y=1.6+h.h*0.3;g.position.set(h.x+h.wallX(y),y,h.z+2.4);g.rotation.z=-Math.PI/2;scene.add(g);
   // corpo achatado colado na parede, cabeca para cima
   g.scale.setScalar(1.35);const m=toon(0xe8b89a);const b=put(g,sph(0.2,12,10),m,0,0,0,1.08);b.scale.set(2.2,0.5,1);
   const hd=put(g,sph(0.17,10,8),m,0.5,0.02,0,1.1);hd.scale.set(1.3,0.6,1.05);
   [-1,1].forEach(s=>{put(g,sph(0.06,8,6),flat(0x111111),0.56,0.09,s*0.11);
     [-1,1].forEach(q=>{const l=put(g,new THREE.CylinderGeometry(0.035,0.035,0.3,6),m,q*0.28,0,s*0.25);l.rotation.x=Math.PI/2;put(g,sph(0.07,6,6),m,q*0.28+0.04,0,s*0.42)})});
   const t=put(g,new THREE.ConeGeometry(0.11,0.8,8),m,-0.75,0,0);t.rotation.z=Math.PI/2;
-  geckos.push({g,pos:V(h.x+h.wallX(y)+0.15,y-0.68,h.z+1.2),t:0,bang:bang(g,0.1,0.6),zone:null});
+  geckos.push({g,pos:V(h.x+h.wallX(y)+0.15,y-0.68,h.z+2.4),t:0,bang:bang(g,0.1,0.6),zone:null});
   {const G=geckos[geckos.length-1];G.bang.position.set(0.3,0.9,0);G.zone=zone(scene,2.6/1);G.zone.position.copy(G.pos)}
 }
 function addFrog(c){
@@ -652,7 +727,7 @@ function step(dt){
 
   if(S.mode==='fly'){
     p.y=Math.max(0.5,Math.min(10,p.y));p.x=Math.max(-56,Math.min(56,p.x));p.z=Math.max(-56,Math.min(56,p.z));
-    for(const h of houses){const dx=p.x-h.x,d2=p.z-h.z;if(Math.abs(dx)<h.hx&&Math.abs(d2)<h.hz&&p.y<h.top){if(h.hx-Math.abs(dx)<h.hz-Math.abs(d2))p.x=h.x+Math.sign(dx||1)*h.hx;else p.z=h.z+Math.sign(d2||1)*h.hz}}
+    for(const h of houses.concat(blocks)){const dx=p.x-h.x,d2=p.z-h.z;if(Math.abs(dx)<h.hx&&Math.abs(d2)<h.hz&&p.y<h.top){if(h.hx-Math.abs(dx)<h.hz-Math.abs(d2))p.x=h.x+Math.sign(dx||1)*h.hx;else p.z=h.z+Math.sign(d2||1)*h.hz}}
     for(const h of humans)if(h.st===2&&p.distanceTo(h.pos)<1.2)capture('swat',h,'PAF! Levou um tapa.');
   }
   // mosquita
