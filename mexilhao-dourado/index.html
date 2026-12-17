@@ -371,6 +371,10 @@ function build(){
   W={subs:[],fish:[],mussels:[],boats:[]};const r=rng(23);
   PHX.world(r);
   W.larva=makeLarva();
+  const ag=new THREE.Group();scene.add(ag);const am=new THREE.MeshBasicMaterial({color:0xfacc15,fog:false,depthTest:false,transparent:true,opacity:0.95});
+  const sh=put(ag,new THREE.CylinderGeometry(0.06,0.06,0.6,8),am,0,0,0.05);sh.rotation.x=Math.PI/2;
+  const hd=put(ag,new THREE.ConeGeometry(0.17,0.35,12),am,0,0,-0.4);hd.rotation.x=-Math.PI/2;
+  ag.children.forEach(c=>c.renderOrder=20);W.arrow=ag;ag.visible=false;
 }
 function water(o,r){
   W.bg=new THREE.Color(o.bg);scene.background=W.bg.clone();scene.fog=new THREE.Fog(o.bg,o.f0||6,o.f1||34);
@@ -536,6 +540,8 @@ function step(dt){
   // particulas em suspensao
   const pa=W.specks.geometry.attributes.position;for(let i=0;i<pa.count;i++){let x=pa.getX(i)+W.cur.x*dt,y=pa.getY(i),z=pa.getZ(i)+W.cur.z*dt;
     if(x-p.x>20)x-=40;else if(x-p.x<-20)x+=40;if(z-p.z>20)z-=40;else if(z-p.z<-20)z+=40;pa.setXYZ(i,x,y,z)}pa.needsUpdate=true;
+  const gt=PHX.guide&&S.mode==='swim'?PHX.guide(p):null;W.arrow.visible=!!gt;
+  if(gt){W.arrow.position.set(p.x,p.y+0.75,p.z);W.arrow.lookAt(gt);W.arrow.rotateY(Math.PI);W.arrow.scale.setScalar(1+Math.sin(S.t*5)*0.08)}
   if(PHX.post)PHX.post(dt,p);
   if(S.noteT>0){S.noteT-=dt;if(S.note&&!msg)msg=S.note}
   $('msgT').textContent=msg||(PHX.idle?PHX.idle():'');
@@ -545,13 +551,13 @@ function step(dt){
 
 /* ---------- fase 1: porto na China ---------- */
 PHASES[1].world=r=>{
-  water({bg:0x8fb9a8,floor:'#6b5a3a',cx:0.55,top:10,bx:28,bz0:-46,bz1:22},r);
+  water({bg:0x8fb9a8,floor:'#6b5a3a',cx:0.3,top:10,bx:28,bz0:-46,bz1:22,f0:8,f1:42},r);
   const sh=hull(0,-36,26,10,{depth:2.8,col:0x37474f,good:false});
   W.target=V(0,W.top-2.75,-28);
-  const ring=put(scene,new THREE.TorusGeometry(0.9,0.14,8,24),flat(0xfacc15),W.target.x,W.target.y-0.02,W.target.z);ring.rotation.x=Math.PI/2;
+  const ring=put(scene,new THREE.TorusGeometry(0.9,0.14,8,24),new THREE.MeshBasicMaterial({color:0xfacc15,fog:false}),W.target.x,W.target.y-0.02,W.target.z);ring.rotation.x=Math.PI/2;
   put(scene,new THREE.CircleGeometry(0.85,20),flat(0x1f2937),W.target.x,W.target.y+0.01,W.target.z).rotation.x=Math.PI/2;
   for(let k=-2;k<=2;k++)box(scene,1.7,0.04,0.08,flat(0x9ca3af),W.target.x,W.target.y-0.04,W.target.z+k*0.3);
-  W.cone=put(scene,new THREE.ConeGeometry(4,7,24,1,true),new THREE.MeshBasicMaterial({color:0xfef3c7,transparent:true,opacity:0.12,side:THREE.DoubleSide,depthWrite:false}),W.target.x,W.target.y-3.5,W.target.z);
+  W.cone=put(scene,new THREE.ConeGeometry(4,7,24,1,true),new THREE.MeshBasicMaterial({color:0xfde68a,transparent:true,opacity:0.28,side:THREE.DoubleSide,depthWrite:false,fog:false}),W.target.x,W.target.y-3.5,W.target.z);
   W.tb=beacon(scene,W.target.x,W.target.y-1.6,W.target.z,true);
   hull(14,-10,9,3.5,{col:0x9a3412,good:false});hull(-15,4,8,3,{col:0x1d4ed8,good:false});
   [[-10,-6],[-10,0],[-10,6],[-6,12]].forEach(q=>piling(q[0],q[1],0.45,true,'estaca do porto'));
@@ -559,16 +565,17 @@ PHASES[1].world=r=>{
   [[6,-6,6],[-6,-18,7],[10,-30,6],[-4,8,5]].forEach((q,i)=>makeFish(i,q[0],q[1],q[2],3+i*0.8));
 };
 PHASES[1].settle=false;
-PHASES[1].spawn=()=>V(-4,3,14);
-PHASES[1].reset=()=>{S.pos.copy(PHASES[1].spawn());S.yaw=-0.3};
+PHASES[1].spawn=()=>V(0,4,-6);
+PHASES[1].reset=()=>{S.pos.copy(PHASES[1].spawn());S.yaw=0};
+PHASES[1].guide=()=>W.target;
 PHASES[1].hud=()=>{$('lB').textContent='Tempo';$('hB').textContent=Math.floor(S.t)+' s';$('lG').textContent='Lastro';$('hG').textContent=S.mode==='suck'?'dentro':'fora';$('objetivo').textContent='Nade até a entrada do lastro, embaixo do navio'};
 PHASES[1].pre=(dt,p,f)=>{
-  W.tb.position.y=W.tb.userData.y+Math.sin(S.t*3)*0.2;W.cone.material.opacity=0.08+Math.sin(S.t*2)*0.04;
+  W.tb.position.y=W.tb.userData.y+Math.sin(S.t*3)*0.2;W.cone.material.opacity=0.24+Math.sin(S.t*2)*0.08;
   if(S.mode!=='swim')return;
   const d=p.distanceTo(W.target);
   if(d<9){T1.copy(W.target).sub(p).normalize();p.addScaledVector(T1,dt*(0.5+2.4*(1-d/9)));if(d<1.1){S.mode='suck';S.ct=0;aviso('Você entrou no tanque de lastro!');S.pts+=300}return 'A água do lastro está puxando você!'}
 };
-PHASES[1].idle=()=>'Siga a seta amarela até a entrada do lastro.';
+PHASES[1].idle=()=>'Siga a seta amarela em cima de você. Ela aponta para a entrada do lastro, embaixo do navio.';
 
 /* ---------- fase 2: Rio da Prata ---------- */
 PHASES[2].world=r=>{
@@ -645,6 +652,7 @@ PHASES[4].ride=(dt,p)=>{
   return b.dir<0?'Subindo o rio de carona!':'Esse barco desce o rio!';
 };
 PHASES[4].cam=p=>{const b=S.boat;return [p.x+2.5,p.y-1.6,p.z-b.dir*4.5,p.x,p.y,p.z]};
+PHASES[4].guide=p=>{let b=null,bd=1e9;for(const x of W.boats){if(x.dir<0&&x.dep>2){const d=Math.abs(x.pos.x-p.x)+Math.abs(x.pos.z-p.z);if(d<bd){bd=d;b=x}}}return b?V(b.pos.x,b.pos.y-2,b.pos.z):null};
 PHASES[4].idle=()=>'Procure um barco com seta verde e pare embaixo do casco.';
 
 /* ---------- fase 5: Pantanal ---------- */
@@ -686,6 +694,7 @@ PHASES[5].onSettle=(s,pt,n)=>{
 };
 PHASES[5].timeWin=()=>S.done>=GOAL;
 PHASES[5].camFix=(x,y,z)=>{if(S.pos.z<4.2&&S.pos.z>-12&&Math.hypot(S.pos.x,S.pos.y-5)<1.4){const dx=x,dy=y-5,rr=Math.hypot(dx,dy);if(rr>1.1){x=dx/rr*1.1;y=5+dy/rr*1.1}}return [x,y,z]};
+PHASES[5].guide=p=>(p.z<4.2&&Math.hypot(p.x,p.y-5)<1.4)?null:V(0,5,4.5);
 PHASES[5].idle=()=>'Siga a seta amarela até a boca do cano e pare na parede de dentro.';
 
 /* ---------- tela inicial por fase ---------- */
