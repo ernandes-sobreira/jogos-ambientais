@@ -136,6 +136,14 @@ button{font:inherit;cursor:pointer;border:0}
 .rosa button{background:var(--v6);border:3px solid var(--v4);color:var(--v1);font-weight:900;border-radius:12px;padding:8px 0;font-size:.95rem}
 .rosa button.sel{background:var(--v2);color:var(--luz);border-color:var(--v1)}
 .rosa span{display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:var(--v3);font-weight:900}
+.chips{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.chips button{background:var(--v6);border:2px solid var(--v4);color:var(--v1);font-weight:900;border-radius:10px;padding:7px 0;font-size:.82rem}
+.chips button.sel{background:var(--v2);color:var(--luz);border-color:var(--v1)}
+.ajuste{display:grid;grid-template-columns:auto auto 1fr auto auto;gap:5px;align-items:center;margin-top:7px}
+.ajuste button{background:var(--v2);color:var(--luz);font-weight:900;border-radius:10px;padding:9px 8px;font-size:.86rem;min-width:46px}
+.ajuste output{font-size:1.25rem;font-weight:900;color:var(--v3);line-height:1.1;white-space:nowrap}
+.painel input[type=range]{width:100%;accent-color:var(--v3);height:30px;margin-top:4px}
+.ponta{width:0;height:0;margin:0 auto;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:26px solid var(--v1);filter:drop-shadow(0 0 2px #fff)}
 .regua{margin-top:8px}
 .regua output{display:block;font-size:1.7rem;font-weight:900;color:var(--v3);line-height:1.1}
 .regua input{width:100%;accent-color:var(--v3);height:34px}
@@ -414,30 +422,66 @@ const LUGARES = [{"n":"Pirâmides de Gizé, Egito","t":"Aqui ficam as pirâmides
 
 /* ================= QUANTO FALTA ================= */
 const DIRS=['Norte','Nordeste','Leste','Sudeste','Sul','Sudoeste','Oeste','Noroeste'];
-function rumo(a,b){            // direção como aparece no mapa (linha reta na projeção de Mercator)
+const nomeDir=g=>DIRS[Math.round(g/45)%8];
+const curto=n=>n.split(',')[0];
+function rumoGraus(a,b){       // rumo em graus (0 = Norte, 90 = Leste), como aparece no mapa (projeção de Mercator)
   const f=v=>Math.log(Math.tan(Math.PI/4+v*RAD/2));
   let g=Math.atan2((b.lng-a.lng)*RAD, f(b.lat)-f(a.lat))/RAD; if(g<0) g+=360;
-  return Math.round(g/45)%8;
+  return g;
 }
-function destinoNoRumo(a,dir,km){   // ponto a 'km' de 'a' seguindo a direção escolhida, como ela aparece no mapa
-  const R=6371.0088, t=dir*45*RAD, f=v=>Math.log(Math.tan(Math.PI/4+v/2));
+function rumoKm(a,b){           // distância seguindo o rumo constante (a linha reta do mapa)
+  const R=6371.0088, f=v=>Math.log(Math.tan(Math.PI/4+v/2));
+  const la1=a.lat*RAD, la2=b.lat*RAD, dLa=la2-la1, dPsi=f(la2)-f(la1), q=Math.abs(dPsi)>1e-12?dLa/dPsi:Math.cos(la1);
+  return R*Math.hypot(dLa,q*(b.lng-a.lng)*RAD);
+}
+function destinoNoRumo(a,graus,km){   // ponto a 'km' de 'a' seguindo o rumo escolhido, como ele aparece no mapa
+  const R=6371.0088, t=graus*RAD, f=v=>Math.log(Math.tan(Math.PI/4+v/2));
   const la1=a.lat*RAD, dLa=km*Math.cos(t)/R, la2=Math.max(-84*RAD,Math.min(84*RAD,la1+dLa));
   const dPsi=f(la2)-f(la1), q=Math.abs(dPsi)>1e-12?(la2-la1)/dPsi:Math.cos(la1);
   return {lat:la2/RAD, lng:Math.max(-179,Math.min(179,a.lng+km*Math.sin(t)/(R*q)/RAD))};
 }
 const kmDaRegua=v=>{ const k=100*Math.pow(200,v/1000); const p=Math.pow(10,Math.floor(Math.log10(k))-1); return Math.round(k/p)*p; };
-let qfDir=null;
+const reguaDoKm=km=>Math.round(1000*Math.log(Math.max(100,km)/100)/Math.log(200));
+let qfG=0, qfKm=1400, qfR=null, qfSeta=null, qfPonta=null, qfLigado=false;
 document.documentElement.style.setProperty('--altRes','46vh');   // painel de resultado menor, para o mapa aparecer
+
+function qfRosaSvg(numeros){     // rosa dos ventos graduada, desenhada em volta do ponto de saída
+  let s='<svg viewBox="-110 -110 220 220" width="220" height="220" style="overflow:visible"><circle r="74" fill="rgba(255,255,255,.18)" stroke="var(--v2)" stroke-width="2"/>';
+  for(let g=0;g<360;g+=15){
+    const t=g*RAD, grande=g%45===0, r1=grande?63:68;
+    s+='<line x1="'+(r1*Math.sin(t)).toFixed(1)+'" y1="'+(-r1*Math.cos(t)).toFixed(1)+'" x2="'+(74*Math.sin(t)).toFixed(1)+'" y2="'+(-74*Math.cos(t)).toFixed(1)+'" stroke="var(--v1)" stroke-width="'+(grande?3:1.5)+'"/>';
+    if(grande){
+      const rot=numeros?g+'°':['N','NE','L','SE','S','SO','O','NO'][g/45], x=(91*Math.sin(t)).toFixed(1), y=(-91*Math.cos(t)+4.5).toFixed(1);
+      s+='<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="13" font-weight="900" stroke="#fff" stroke-width="4" paint-order="stroke" fill="var(--v1)">'+rot+'</text>';
+    }
+  }
+  return s+'</svg>';
+}
+function qfDesenha(){            // seta de direção: comprimento fixo na tela, mostra o rumo e não a distância
+  if(!qfR || !qfSeta || !mapa || !mapa._loaded) return;
+  const A=[qfR.a.lat,qfR.a.lng], p=mapa.latLngToContainerPoint(A), t=qfG*RAD;
+  const e=mapa.containerPointToLatLng([p.x+74*Math.sin(t),p.y-74*Math.cos(t)]);
+  qfSeta.setLatLngs([A,e]); qfPonta.setLatLng(e);
+  const el=qfPonta.getElement(); if(el && el.firstChild) el.firstChild.style.transform='rotate('+qfG+'deg)';
+}
+function qfMostra(){
+  const g=$('qfGraus'); if(!g) return;
+  g.textContent=Math.round(qfG)+'° · '+nomeDir(qfG);
+  $('qfKm').textContent=intBR(qfKm)+' km';
+  document.querySelectorAll('#qfChips button').forEach(b=>b.classList.toggle('sel',+b.dataset.g===qfG));
+  qfDesenha();
+}
+
 const J={
   slug:'quanto-falta', nome:'Quanto Falta', titulo:['Quanto','Falta'],
-  lema:'Dois lugares no mapa. Qual é a direção e qual é a distância entre eles?',
-  passos:['Veja de onde você sai (PIN escuro) e para onde vai (PIN claro).','Escolha a direção na rosa dos ventos.','Use a barra de escala do mapa para estimar a distância e responda.'],
+  lema:'Dois lugares no mapa. Qual é o rumo e qual é a distância entre eles?',
+  passos:['Veja de onde você sai (PIN escuro) e para onde vai (PIN claro).','Aponte o rumo: escolha a direção e ajuste grau por grau. A rosa dos ventos em volta da saída ajuda a ler os graus.','Use a barra de escala do mapa para estimar a distância ao longo desse rumo e responda.'],
   creditos:'Coordenadas dos lugares: Lista do Patrimônio Mundial da UNESCO e base GeoNames. Mapa: OpenStreetMap.',
   modo:'painel',
   niveis:[
-    {id:'explorador',nome:'Explorador',resumo:'Troféu com direção certa e erro de até 30% na distância',tempo:60,tol:.30,linhas:true},
-    {id:'navegador', nome:'Navegador', resumo:'Troféu com direção certa e erro de até 15% na distância',tempo:50,tol:.15,linhas:true},
-    {id:'cartografo',nome:'Cartógrafo',resumo:'Erro de até 8% e mapa sem linhas de apoio',tempo:40,tol:.08,linhas:false}
+    {id:'explorador',nome:'Explorador',resumo:'Com seta de direção. Troféu com erro de até 10 graus e 30% na distância',tempo:75,tol:.30,tolG:10,seta:true,linhas:true},
+    {id:'navegador', nome:'Navegador', resumo:'Com seta de direção. Troféu com erro de até 5 graus e 15% na distância',tempo:60,tol:.15,tolG:5,seta:true,linhas:true},
+    {id:'cartografo',nome:'Cartógrafo',resumo:'Sem seta, só a rosa em graus. Troféu com erro de até 5 graus e 8%',tempo:50,tol:.08,tolG:5,seta:false,linhas:false}
   ],
   grade(n){ return n.linhas?{passoMin:10,tropicos:false,rotulos:false}:null; },
   sortear(){
@@ -449,26 +493,39 @@ const J={
     }
     return pares;
   },
-  abrir(r){
-    marca(camadaInfo,[r.a.lat,r.a.lng],'meu','Saída');
-    marca(camadaInfo,[r.b.lat,r.b.lng],'certo','Chegada');
-    return {rotulo:'META',sub:'Descubra a direção e a distância da viagem',
+  abrir(r,n){
+    qfR=r; qfG=0; qfKm=1400; qfSeta=qfPonta=null;
+    const A=[r.a.lat,r.a.lng];
+    L.marker(A,{icon:L.divIcon({className:'',html:qfRosaSvg(!n.seta),iconSize:[220,220],iconAnchor:[110,110]}),interactive:false,zIndexOffset:-500}).addTo(camadaInfo);
+    if(n.seta){
+      qfSeta=L.polyline([A,A],{color:COR('--v1'),weight:6,lineCap:'round',interactive:false}).addTo(camadaInfo);
+      qfPonta=L.marker(A,{icon:L.divIcon({className:'',html:'<div class="ponta"></div>',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false}).addTo(camadaInfo);
+    }
+    marca(camadaInfo,A,'meu','Saída: '+curto(r.a.n));
+    marca(camadaInfo,[r.b.lat,r.b.lng],'certo','Chegada: '+curto(r.b.n));
+    if(!qfLigado){ mapa.on('move zoom moveend zoomend',qfDesenha); qfLigado=true; }
+    return {rotulo:'META',sub:'Descubra o rumo e a distância da viagem',
       campos:[{t:'Saída',v:r.a.n,menor:true},{t:'Chegada',v:r.b.n,menor:true}],
-      limites:L.latLngBounds([[r.a.lat,r.a.lng],[r.b.lat,r.b.lng]]),zoomMax:7};
+      limites:L.latLngBounds([A,[r.b.lat,r.b.lng]]).pad(0.35),zoomMax:6};
   },
   painel(r,el){
-    qfDir=null;
-    const ordem=[7,0,1,6,-1,2,5,4,3], sig=['N','NE','L','SE','S','SO','O','NO'];
-    el.innerHTML='<h4>Para que lado fica a chegada?</h4><div class="rosa" id="qfRosa">'+ordem.map(i=>i<0?'<span>+</span>':'<button data-d="'+i+'">'+sig[i]+'</button>').join('')+'</div>'+
-      '<div class="regua"><h4 style="margin-top:8px">Distância em linha reta</h4><output id="qfKm"></output><input type="range" id="qfRegua" min="0" max="1000" value="500"></div>';
-    el.querySelectorAll('#qfRosa button').forEach(b=>b.onclick=()=>{ qfDir=+b.dataset.d; el.querySelectorAll('#qfRosa button').forEach(x=>x.classList.toggle('sel',x===b)); });
-    const at=()=>{ $('qfKm').textContent=intBR(kmDaRegua(+$('qfRegua').value))+' km'; };
-    $('qfRegua').oninput=at; at();
+    const sig=['N','NE','L','SE','S','SO','O','NO'];
+    el.innerHTML='<h4>Rumo: para que lado fica a chegada?</h4>'+
+      '<div class="chips" id="qfChips">'+sig.map((s,i)=>'<button data-g="'+(i*45)+'">'+s+'</button>').join('')+'</div>'+
+      '<div class="ajuste"><button data-dg="-10">&minus;10°</button><button data-dg="-1">&minus;1°</button><output id="qfGraus"></output><button data-dg="1">+1°</button><button data-dg="10">+10°</button></div>'+
+      '<h4 style="margin-top:10px">Distância seguindo esse rumo</h4>'+
+      '<div class="ajuste"><button data-dk="-500">&minus;500</button><button data-dk="-50">&minus;50</button><output id="qfKm"></output><button data-dk="50">+50</button><button data-dk="500">+500</button></div>'+
+      '<input type="range" id="qfRegua" min="0" max="1000" value="'+reguaDoKm(qfKm)+'">';
+    el.querySelectorAll('#qfChips button').forEach(b=>b.onclick=()=>{ qfG=+b.dataset.g; qfMostra(); });
+    el.querySelectorAll('button[data-dg]').forEach(b=>b.onclick=()=>{ qfG=(Math.round(qfG)+ +b.dataset.dg+360)%360; qfMostra(); });
+    el.querySelectorAll('button[data-dk]').forEach(b=>b.onclick=()=>{ qfKm=Math.max(50,Math.min(20000,qfKm+ +b.dataset.dk)); $('qfRegua').value=reguaDoKm(qfKm); qfMostra(); });
+    $('qfRegua').oninput=()=>{ qfKm=kmDaRegua(+$('qfRegua').value); qfMostra(); };
+    qfMostra(); setTimeout(qfDesenha,0);
   },
-  ler(){ return {dir:qfDir,km:kmDaRegua(+$('qfRegua').value)}; },
+  ler(){ return {g:qfG,km:qfKm}; },
   antes(r,resp){                    // o PIN de saída viaja até o ponto que o jogador indicou, com a câmera atrás
-    if(resp.dir==null) return Promise.resolve();
-    const g=r.palpite=destinoNoRumo(r.a,resp.dir,resp.km), ini=[r.a.lat,r.a.lng];
+    if(qfSeta){ camadaInfo.removeLayer(qfSeta); camadaInfo.removeLayer(qfPonta); qfSeta=qfPonta=null; }
+    const g=r.palpite=destinoNoRumo(r.a,resp.g,resp.km), ini=[r.a.lat,r.a.lng];
     const parado=window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
     const zoom=Math.max(2,Math.min(6,mapa.getBoundsZoom(L.latLngBounds([ini,[g.lat,g.lng]]).pad(0.3))+1));
     const trilha=L.polyline([ini,ini],{color:COR('--v3'),weight:5,interactive:false}).addTo(camadaResp);
@@ -482,23 +539,22 @@ const J={
       (function passo(){
         const k=dur?Math.min(1,(performance.now()-t0)/dur):1, s=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2, p=em(s);
         m.setLatLng(p); trilha.setLatLngs([ini,p]); mapa.setView(p,zoom,{animate:false});
-        if(k<1) requestAnimationFrame(passo); else{ aviso.textContent='Foi aqui que você marcou'; setTimeout(()=>{ aviso.remove(); fim(); },parado?0:1500); }
+        if(k<1) requestAnimationFrame(passo);
+        else{ aviso.textContent='Foi aqui que você marcou'; setTimeout(()=>{ aviso.remove(); fim(); },parado?0:1500); }
       })();
     });
   },
   avaliar(r,resp,n){
-    const km=distKm(r.a,r.b), d=rumo(r.a,r.b), erro=Math.abs(resp.km-km)/km;
-    const dif=resp.dir==null?9:Math.min((resp.dir-d+8)%8,(d-resp.dir+8)%8);
-    const ptsDir=dif===0?400:dif===1?150:0, ptsKm=600*Math.exp(-erro/(2*n.tol));
+    const km=rumoKm(r.a,r.b), d=rumoGraus(r.a,r.b), erro=Math.abs(resp.km-km)/km;
+    const erroG=Math.abs(((resp.g-d+540)%360)-180);
+    const g=r.palpite||destinoNoRumo(r.a,resp.g,resp.km), pts=[[r.a.lat,r.a.lng],[r.b.lat,r.b.lng],[g.lat,g.lng]];
     L.polyline([[r.a.lat,r.a.lng],[r.b.lat,r.b.lng]],{color:COR('--v1'),weight:3,dashArray:'6 8',interactive:false}).addTo(camadaResp);
-    const g=r.palpite, pts=[[r.a.lat,r.a.lng],[r.b.lat,r.b.lng]].concat(g?[[g.lat,g.lng]]:[]);
-    marca(camadaResp,[r.b.lat,r.b.lng],'certo','Chegada certa');
-    if(g) L.polyline([[g.lat,g.lng],[r.b.lat,r.b.lng]],{color:'#d9534f',weight:3,dashArray:'2 8',lineCap:'round',interactive:false}).addTo(camadaResp)
+    L.polyline([[g.lat,g.lng],[r.b.lat,r.b.lng]],{color:'#d9534f',weight:3,dashArray:'2 8',lineCap:'round',interactive:false}).addTo(camadaResp)
       .bindTooltip('Erro: '+textoDist(distKm(g,r.b)),{permanent:true,direction:'center',className:'etiqueta'});
     marcaVisto('qf_vistos',r.b.n);
-    return {base:ptsDir+ptsKm, acertou:dif===0 && erro<=n.tol,
-      titulo:'A viagem certa é de', grande:textoDist(km)+' para o '+DIRS[d],
-      dica:'Você respondeu '+intBR(resp.km)+' km'+(resp.dir==null?' e não escolheu a direção':' para o '+DIRS[resp.dir])+'. '+(g?'Seu palpite (PIN branco) caiu a '+textoDist(distKm(g,r.b))+' da chegada certa (linha vermelha). ':'')+'O erro na distância foi de '+Math.round(erro*100)+'%. A pé, sem parar, essa viagem levaria '+textoCaminhada(km)+'.',
+    return {base:400*Math.exp(-erroG/15)+600*Math.exp(-erro/(2*n.tol)), acertou:erroG<=n.tolG && erro<=n.tol,
+      titulo:'A viagem certa é de', grande:textoDist(km)+' no rumo '+Math.round(d)+'°',
+      dica:'O rumo certo é '+Math.round(d)+'° ('+nomeDir(d)+'). Você respondeu '+intBR(resp.km)+' km no rumo '+Math.round(resp.g)+'°. Errou '+Math.round(erroG)+(Math.round(erroG)===1?' grau':' graus')+' no rumo e '+Math.round(erro*100)+'% na distância. Seu palpite (PIN branco) caiu a '+textoDist(distKm(g,r.b))+' da chegada (linha vermelha). Pelo caminho mais curto sobre o globo, que no mapa aparece curvo, seriam '+textoDist(distKm(r.a,r.b))+'.',
       meta:'Você chegou a', nome:r.b.n, texto:r.b.t, resumo:r.a.n+' até '+r.b.n,
       limites:L.latLngBounds(pts), zoomMax:7};
   }
