@@ -383,49 +383,147 @@ function limitesUF(e){ return L.latLngBounds(e.g.flat().map(q=>[q[1],q[0]])); }
 document.documentElement.style.setProperty('--altRes','46vh');
 
 /* ================= QUEM NASCE AQUI ================= */
-let qnSel=null;
+/* Cinco fases por partida: reconhecer, achar o estado, achar a capital, comparar posições e montar a palavra. */
+function qnAnel(anel,x,y){ let c=false; for(let i=0,j=anel.length-1;i<anel.length;j=i++){ const xi=anel[i][0], yi=anel[i][1], xj=anel[j][0], yj=anel[j][1]; if((yi>y)!==(yj>y) && x<(xj-xi)*(y-yi)/(yj-yi)+xi) c=!c; } return c; }
+const qnFormas=g=>g.split(/, | ou /).map(s=>s.trim()).filter(Boolean);
+const QN=[].concat(
+  Object.keys(GENT.uf).map(u=>{ const e=ufPorSigla(u); return {tipo:'uf',id:'uf-'+u,uf:u,n:e.n,g:GENT.uf[u],f:qnFormas(GENT.uf[u]),lat:e.lat,lng:e.lng}; }),
+  GENT.cap.map(c=>({tipo:'cap',id:'cap-'+c.n,uf:c.uf,n:c.n,g:c.g,f:qnFormas(c.g),lat:c.lat,lng:c.lng}))
+);
+const qnSem=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function qnForma(x,dificil){   // nos níveis difíceis, prefere a forma que não lembra o nome do lugar
+  if(!dificil) return escolhe(x.f);
+  const ini=qnSem(x.n).split(/[ -]/).filter(w=>w.length>3).map(w=>w.slice(0,4)), d=x.f.filter(f=>!ini.some(i=>qnSem(f).includes(i)));
+  return escolhe(d.length?d:x.f);
+}
+const qnQue=x=>x.tipo==='uf'?'Estado: '+x.n:'Capital: '+x.n;
+const qnIrmao=x=>QN.find(y=>y.uf===x.uf && y.tipo!==x.tipo);
+function qnEstadoEm(p){ const e=ESTADOS.find(e=>e.g.some(a=>qnAnel(a,p.lng,p.lat))); return e||null; }
+function qnKmAteUF(p,e){ let m=1e9; e.g.forEach(a=>a.forEach(q=>{ const d=distKm(p,{lat:q[1],lng:q[0]}); if(d<m) m=d; })); return m; }
+function qnVizinhos(x,tipo,k){ return QN.filter(y=>y.tipo===tipo && y.uf!==x.uf).sort((a,b)=>distKm(x,a)-distKm(x,b)).slice(0,k); }
+function qnPedacos(pal){        // corta a palavra em pedaços de 3 letras; o último fica com a sobra
+  const p=[]; for(let i=0;i<pal.length;i+=3) p.push(pal.slice(i,i+3));
+  if(p.length>1 && p[p.length-1].length===1){ const u=p.pop(); p[p.length-1]+=u; }
+  return p;
+}
+const QN_EIXO={norte:{t:'mais ao norte',v:x=>x.lat},sul:{t:'mais ao sul',v:x=>-x.lat},leste:{t:'mais a leste',v:x=>x.lng},oeste:{t:'mais a oeste',v:x=>-x.lng}};
+const QN_TXT='Gentílico é o adjetivo que diz de onde a pessoa é. Ele se escreve com letra minúscula, mesmo vindo de um nome próprio.';
+function qnTodas(x){ const i=qnIrmao(x), a=x.tipo==='uf'?x:i, b=x.tipo==='cap'?x:i;
+  return (a?'Quem nasce no estado ('+a.n+') é '+a.g+'. ':'')+(b?'Quem nasce na capital ('+b.n+') é '+b.g+'.':''); }
+let qnSel=null, qnMont=[];
 const J={
   slug:'quem-nasce-aqui', nome:'Quem Nasce Aqui', titulo:['Quem Nasce','Aqui'],
-  lema:'O mapa marca um lugar do Brasil. Como se chama quem nasce lá?',
-  passos:['Veja o estado ou a capital destacada no mapa do Brasil.','Lembre do nome do lugar: muitos gentílicos vêm do nome, mas alguns enganam.','Escolha o gentílico certo.'],
+  lema:'Cinco fases com os gentílicos do Brasil: reconhecer, achar no mapa, comparar e montar a palavra.',
+  passos:['Fase 1: diga o gentílico do lugar destacado. Cuidado, o do estado e o da capital aparecem juntos.','Fases 2 e 3: o jogo dá o gentílico e você leva a mira até o estado e depois até a capital.','Fases 4 e 5: descubra quem nasceu mais ao norte, sul, leste ou oeste e monte o gentílico com os pedaços.'],
   creditos:'Gentílicos: InfoEscola, página Adjetivos Pátrios. Contorno dos estados: Natural Earth. Posição das capitais: base GeoNames.',
   modo:'painel', camadaBase:mapaBrasil,
   niveis:[
-    {id:'explorador',nome:'Explorador',resumo:'Estados, com o nome na tela. Quatro opções',tempo:40,tipos:['uf'],opcoes:4,semNome:false},
-    {id:'navegador', nome:'Navegador', resumo:'Capitais, com o nome na tela. Quatro opções',tempo:40,tipos:['cap'],opcoes:4,semNome:false},
-    {id:'cartografo',nome:'Cartógrafo',resumo:'Estados e capitais, sem nome e sem siglas. Seis opções',tempo:40,tipos:['uf','cap'],opcoes:6,semNome:true}
+    {id:'explorador',nome:'Explorador',resumo:'Com siglas e nome do lugar. Capital vale até 200 km',tempo:45,siglas:true,nome:true,opcoes:4,capKm:200,iscas:0},
+    {id:'navegador', nome:'Navegador', resumo:'Com siglas, sem nome do lugar. Capital vale até 120 km',tempo:40,siglas:true,nome:false,opcoes:6,capKm:120,iscas:2},
+    {id:'cartografo',nome:'Cartógrafo',resumo:'Sem siglas e sem nomes. Capital vale até 70 km',tempo:35,siglas:false,nome:false,opcoes:6,capKm:70,iscas:4}
   ],
   sortear(n){
-    let itens=[];
-    if(n.tipos.includes('uf')) itens=itens.concat(Object.keys(GENT.uf).map(u=>({tipo:'uf',id:'uf-'+u,uf:u,n:ufPorSigla(u).n,g:GENT.uf[u]})));
-    if(n.tipos.includes('cap')) itens=itens.concat(GENT.cap.map(c=>({tipo:'cap',id:'cap-'+c.n,uf:c.uf,n:c.n,g:c.g,lat:c.lat,lng:c.lng})));
-    J.itens=itens;
-    return filaNova('qn_vistos',itens,x=>x.id,RODADAS).slice(0,RODADAS);
+    const usados=new Set(), pega=(lista)=>{ const x=escolhe(filaNova('qn_vistos',lista.filter(y=>!usados.has(y.uf)),y=>y.id,1)); usados.add(x.uf); return x; };
+    const ufs=QN.filter(x=>x.tipo==='uf'), caps=QN.filter(x=>x.tipo==='cap');
+    const a=pega(QN.filter(x=>qnIrmao(x))), b=pega(ufs), c=pega(caps), e=pega(QN);
+    // fase 4: três lugares bem separados no eixo sorteado
+    let trio=null, eixo=null;
+    for(let t=0;t<500 && !trio;t++){
+      eixo=escolhe(Object.keys(QN_EIXO)); const v=QN_EIXO[eixo].v, tr=embaralha(QN.filter(x=>!usados.has(x.uf))).slice(0,3);
+      if(new Set(tr.map(x=>x.uf)).size<3) continue;
+      const o=tr.slice().sort((p,q)=>v(q)-v(p)); if(v(o[0])-v(o[1])>=3) trio={itens:tr,certo:o[0]};
+    }
+    return [
+      {tipo:'reconhecer',modo:'painel',x:a},
+      {tipo:'estado',modo:'pin',x:b,forma:qnForma(b,!n.nome)},
+      {tipo:'capital',modo:'pin',x:c,forma:qnForma(c,!n.nome)},
+      {tipo:'comparar',modo:'painel',trio,eixo},
+      {tipo:'montar',modo:'painel',x:e,forma:escolhe(e.f)}
+    ].filter(r=>r.tipo!=='comparar' || r.trio);
   },
   abrir(r,n){
-    siglasUF(!n.semNome);
-    destacarUF(r.tipo==='uf'?{[r.uf]:COR('--pino')}:{[r.uf]:COR('--v5')});
-    if(r.tipo==='cap') marca(camadaInfo,[r.lat,r.lng],'certo',n.semNome?'Capital':r.n);
-    const outras=embaralha(J.itens.filter(x=>x.tipo===r.tipo && x.g!==r.g)).slice(0,n.opcoes-1);
-    r.opcoes=embaralha(outras.concat([r]));
-    return {rotulo:'META',sub:'Como se chama quem nasce aqui?',
-      campos:[{t:r.tipo==='uf'?'Estado':'Capital',v:n.semNome?'Descubra pelo mapa':r.n}],limites:L.latLngBounds(BRASIL),zoomMax:5};
+    siglasUF(n.siglas); destacarUF({});
+    const base={limites:L.latLngBounds(BRASIL),zoomMax:5}, x=r.x;
+    const mostra=()=>{ destacarUF({[x.uf]:x.tipo==='uf'?COR('--pino'):COR('--v5')}); if(x.tipo==='cap') marca(camadaInfo,[x.lat,x.lng],'certo',n.nome?x.n:'Capital'); };
+    if(r.tipo==='reconhecer'){
+      mostra(); r.forma=escolhe(x.f);
+      const ir=qnIrmao(x), ops=[{t:r.forma,de:x}].concat([ir].concat(qnVizinhos(x,x.tipo,3),qnVizinhos(x,ir.tipo,2)).map(y=>({t:escolhe(y.f),de:y})));
+      r.opcoes=embaralha(ops.slice(0,n.opcoes));
+      return Object.assign(base,{rotulo:'FASE 1',sub:x.tipo==='uf'?'Como se chama quem nasce neste estado?':'Como se chama quem nasce nesta capital?',
+        campos:[{t:x.tipo==='uf'?'Estado em destaque':'Capital marcada',v:n.nome?x.n:'Descubra pelo mapa'}]});
+    }
+    if(r.tipo==='estado') return Object.assign(base,{rotulo:'FASE 2',sub:'Em que estado nasce esta pessoa? Leve a mira para dentro dele.',campos:[{t:'Gentílico de um estado',v:r.forma}]});
+    if(r.tipo==='capital') return Object.assign(base,{rotulo:'FASE 3',sub:'Em que capital nasce esta pessoa? Leve a mira até a cidade.',campos:[{t:'Gentílico de uma capital',v:r.forma}]});
+    if(r.tipo==='comparar'){
+      r.opcoes=r.trio.itens.map(y=>({t:escolhe(y.f),de:y}));
+      return Object.assign(base,{rotulo:'FASE 4',sub:'Três pessoas. Qual delas nasceu '+QN_EIXO[r.eixo].t+'? Para estado, vale o centro dele.',campos:[{t:'Procure quem nasceu',v:QN_EIXO[r.eixo].t}]});
+    }
+    mostra();
+    return Object.assign(base,{rotulo:'FASE 5',sub:'Monte o gentílico de quem nasce '+(x.tipo==='uf'?'neste estado':'nesta capital')+', tocando nos pedaços na ordem.',
+      campos:[{t:x.tipo==='uf'?'Estado em destaque':'Capital marcada',v:n.nome?x.n:'Descubra pelo mapa'}]});
   },
-  painel(r,el){ qnSel=null; el.innerHTML='<h4>Escolha o gentílico</h4>'+opcoesHtml(r.opcoes.map(o=>o.g)); ligaOpcoes(el,i=>qnSel=r.opcoes[i]); },
-  ler(){ return qnSel; },
-  avaliar(r,resp){
-    const ok=!!resp && resp.g===r.g, e=ufPorSigla(r.uf);
-    siglasUF(true); marcaVisto('qn_vistos',r.id);
-    return {base:ok?1000:0, acertou:ok,
-      titulo:'Quem nasce '+(r.tipo==='uf'?'no estado: ':'na capital: ')+r.n+' é', grande:r.g,
-      dica:ok?'Você acertou.':(resp?'Você respondeu "'+resp.g+'", que é o gentílico de '+resp.n+'.':'Você não escolheu nenhuma opção.'),
-      meta:r.tipo==='uf'?'Estado':'Capital de '+e.n, nome:r.n,
-      texto:'Gentílico é o adjetivo que diz de onde a pessoa é. Ele se escreve com letra minúscula, mesmo vindo de um nome próprio.',
-      resumo:r.n+': '+r.g, limites:limitesUF(e).pad(0.8), zoomMax:6};
+  painel(r,el,n){
+    qnSel=null; qnMont=[];
+    if(r.tipo==='reconhecer'){ el.innerHTML='<h4>Escolha o gentílico</h4>'+opcoesHtml(r.opcoes.map(o=>o.t)); ligaOpcoes(el,i=>qnSel=r.opcoes[i]); return; }
+    if(r.tipo==='comparar'){ el.innerHTML='<h4>Quem nasceu '+QN_EIXO[r.eixo].t+'?</h4><div class="opcoes" style="grid-template-columns:1fr">'+r.opcoes.map((o,i)=>'<button data-o="'+i+'">'+o.t+'</button>').join('')+'</div>'; ligaOpcoes(el,i=>qnSel=r.opcoes[i]); return; }
+    // montar: pedaços certos mais iscas tiradas de outros gentílicos
+    const certos=qnPedacos(r.forma), iscas=[];
+    embaralha(QN.filter(y=>y.uf!==r.x.uf)).some(y=>{ qnPedacos(y.f[0]).forEach(p=>{ if(iscas.length<n.iscas && !certos.includes(p) && !iscas.includes(p)) iscas.push(p); }); return iscas.length>=n.iscas; });
+    r.pecas=embaralha(certos.map(t=>({t})).concat(iscas.map(t=>({t})))); r.certos=certos;
+    el.innerHTML='<h4>A palavra tem '+r.forma.length+' letras'+(r.forma.includes('-')?', contando o hífen':'')+'</h4>'
+      +'<div id="qnPal" style="min-height:46px;border:3px dashed var(--v4);border-radius:14px;padding:6px 8px;margin-bottom:8px;font-weight:900;font-size:1.25rem;color:var(--v1);text-align:center;word-break:break-all"></div>'
+      +'<div class="opcoes muitas" id="qnPecas" style="grid-template-columns:repeat(4,1fr)"></div>'
+      +'<p class="nota" style="margin-top:6px">Toque em um pedaço usado para devolver.'+(n.iscas?' Alguns pedaços sobram.':'')+'</p>';
+    const des=()=>{
+      $('qnPal').textContent=qnMont.map(i=>r.pecas[i].t).join('')||'...';
+      $('qnPecas').innerHTML=r.pecas.map((p,i)=>'<button data-p="'+i+'"'+(qnMont.includes(i)?' class="sel"':'')+'>'+p.t+'</button>').join('');
+      $('qnPecas').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const i=+b.dataset.p, k=qnMont.indexOf(i); if(k>=0) qnMont.splice(k,1); else qnMont.push(i); des(); });
+    };
+    des();
+  },
+  ler(r){ return r.tipo==='montar'?qnMont.map(i=>r.pecas[i].t):qnSel; },
+  avaliar(r,resp,n){
+    siglasUF(true);
+    const fim={texto:QN_TXT};
+    if(r.tipo==='reconhecer'){
+      const x=r.x, ok=!!resp && resp.de===x; marcaVisto('qn_vistos',x.id);
+      return Object.assign(fim,{base:ok?1000:0,acertou:ok,titulo:qnQue(x)+'. Quem nasce aí é',grande:x.g,
+        dica:ok?'Você acertou.':(resp?'Você respondeu "'+resp.t+'". Esse é o gentílico de '+(resp.de.tipo==='uf'?'quem nasce no estado ':'quem nasce na capital ')+resp.de.n+'.':'Você não escolheu nenhuma opção.'),
+        meta:'Estado e capital não são a mesma coisa',nome:x.n,texto:qnTodas(x)+' '+QN_TXT,resumo:'Fase 1: '+x.n,limites:limitesUF(ufPorSigla(x.uf)).pad(0.8),zoomMax:6});
+    }
+    if(r.tipo==='estado'){
+      const x=r.x, e=ufPorSigla(x.uf), caiu=qnEstadoEm(resp), ok=!!caiu && caiu.uf===x.uf, d=ok?0:qnKmAteUF(resp,e);
+      destacarUF({[x.uf]:COR('--pino')}); marca(camadaResp,resp,'meu','Seu PIN'); marcaVisto('qn_vistos',x.id);
+      return Object.assign(fim,{base:ok?1000:700*Math.exp(-d/250),acertou:ok,titulo:'Quem é '+r.forma+' nasce no estado',grande:x.n,
+        dica:ok?'Seu PIN caiu dentro do estado.':'Seu PIN ficou a '+textoDist(d)+' dele'+(caiu?', dentro do estado '+caiu.n:', fora do Brasil')+'.',
+        meta:'Todos os nomes de quem nasce neste estado',nome:x.g,resumo:'Fase 2: '+r.forma+' é de '+x.n,limites:L.latLngBounds(BRASIL),zoomMax:5});
+    }
+    if(r.tipo==='capital'){
+      const x=r.x, d=distKm(resp,x), ok=d<=n.capKm;
+      destacarUF({[x.uf]:COR('--v5')}); marca(camadaResp,[x.lat,x.lng],'certo',x.n); marca(camadaResp,resp,'meu','Seu PIN'); marcaVisto('qn_vistos',x.id);
+      L.polyline([[resp.lat,resp.lng],[x.lat,x.lng]],{color:'#1f1f1f',weight:3,dashArray:'6 8',interactive:false}).addTo(camadaResp);
+      return Object.assign(fim,{base:1000*Math.exp(-Math.max(0,d-20)/(n.capKm*1.5)),acertou:ok,titulo:'Quem é '+r.forma+' nasce em',grande:x.n,
+        dica:'Seu PIN ficou a '+textoDist(d)+' da cidade. Neste nível, até '+n.capKm+' km vale troféu.',
+        meta:'Capital do estado '+ufPorSigla(x.uf).n,nome:x.g,texto:qnTodas(x)+' '+QN_TXT,resumo:'Fase 3: '+r.forma+' é de '+x.n,limites:L.latLngBounds([[resp.lat,resp.lng],[x.lat,x.lng]]).pad(0.6),zoomMax:6});
+    }
+    if(r.tipo==='comparar'){
+      const c=r.trio.certo, ok=!!resp && resp.de===c, cor={};
+      r.opcoes.forEach(o=>{ if(o.de.tipo==='uf') cor[o.de.uf]=o.de===c?COR('--pino'):COR('--v5'); marca(camadaResp,[o.de.lat,o.de.lng],o.de===c?'certo':'meu',o.t+': '+o.de.n); });
+      destacarUF(cor);
+      return Object.assign(fim,{base:ok?1000:0,acertou:ok,titulo:'Nasceu '+QN_EIXO[r.eixo].t,grande:r.opcoes.find(o=>o.de===c).t,
+        dica:ok?'Você acertou.':(resp?'Você respondeu "'+resp.t+'", que é de '+resp.de.n+'.':'Você não escolheu nenhuma opção.'),
+        meta:'De onde é cada pessoa',nome:r.opcoes.map(o=>o.t+' é de '+o.de.n).join('; '),resumo:'Fase 4: '+QN_EIXO[r.eixo].t,limites:L.latLngBounds(BRASIL),zoomMax:5});
+    }
+    const x=r.x, feito=resp.join(''), ok=x.f.includes(feito); let k=0; while(k<r.certos.length && resp[k]===r.certos[k]) k++;
+    marcaVisto('qn_vistos',x.id);
+    return Object.assign(fim,{base:ok?1000:600*k/r.certos.length,acertou:ok,titulo:qnQue(x)+'. Quem nasce aí é',grande:r.forma,
+      dica:ok?'Você montou a palavra certa.':(feito?'Você montou "'+feito+'". Acertou os '+k+' primeiros pedaços de '+r.certos.length+'.':'Você não montou a palavra.'),
+      meta:'Todos os nomes de quem nasce aqui',nome:x.g,texto:qnTodas(x)+' '+QN_TXT,resumo:'Fase 5: '+x.n,limites:limitesUF(ufPorSigla(x.uf)).pad(0.8),zoomMax:6});
   }
 };
 
 
+const modoDe = r => (r && r.modo) || J.modo;    // uma rodada pode ter modo próprio (PIN ou painel)
 /* ---------- estado ---------- */
 const RODADAS = 5, TROPICO = 23.44;
 let nivel = J.niveis[0], mapa = null, camadaGrade = null, camadaResp = null, camadaInfo = null;
@@ -533,7 +631,7 @@ function desenhaRotulos(){
   cx.innerHTML=h;
 }
 function mostraOnde(){
-  if(!nivel.onde || !jogo || jogo.respondido || J.modo!=='pin') return;
+  if(!nivel.onde || !jogo || jogo.respondido || modoDe(jogo.atual)!=='pin') return;
   const c=mapa.getCenter();
   $('hOnde').innerHTML='Sua mira está no <b>'+(c.lat<0?'Sul':'Norte')+'</b> e no <b>'+(c.lng<0?'Oeste':'Leste')+'</b>';
 }
@@ -548,7 +646,7 @@ function comecar(){
   jogo={rodada:0,total:0,trofeus:0,rodadas:J.sortear(nivel),lista:[],respondido:false};
   $('inicio').classList.add('oculto'); $('fim').classList.add('oculto');
   $('jogo').classList.remove('oculto');
-  $('jogo').classList.toggle('painelado',J.modo==='painel');
+  $('jogo').classList.toggle('painelado',modoDe(jogo.rodadas[0])==='painel');
   $('hOnde').classList.toggle('oculto',!(nivel.onde && J.modo==='pin'));
   $('colocar').textContent=J.botao||'Colocar o PIN aqui';
   mapa.invalidateSize();
@@ -563,7 +661,8 @@ function proximaRodada(){
   $('hRodada').textContent=jogo.rodada; $('hPontos').textContent=intBR(jogo.total);
   $('jogo').classList.remove('conferindo');
   $('resultado').classList.add('oculto'); $('sair').classList.remove('oculto');
-  const pin=J.modo==='pin';
+  const pin=modoDe(r)==='pin';
+  $('jogo').classList.toggle('painelado',!pin);
   $('colocar').classList.toggle('oculto',!pin); $('painel').classList.toggle('oculto',pin);
   document.querySelector('.mira').classList.toggle('oculto',!pin);
   const h=J.abrir(r,nivel);                 // {rotulo, sub, campos:[{t,v,menor}]}
@@ -593,7 +692,7 @@ async function responder(acabouTempo){
   if(!jogo || jogo.respondido) return;
   jogo.respondido=true; clearInterval(relogio);
   const r=jogo.atual, resta=Math.max(0,(jogo.fim-performance.now())/1000);
-  const resp=J.modo==='pin'?mapa.getCenter():J.ler(r);
+  const resp=modoDe(r)==='pin'?mapa.getCenter():J.ler(r);
   if(J.antes){                      // animação opcional antes de mostrar o resultado
     const meu=jogo;
     $('colocar').classList.add('oculto'); $('painel').classList.add('oculto'); $('sair').classList.add('oculto');
