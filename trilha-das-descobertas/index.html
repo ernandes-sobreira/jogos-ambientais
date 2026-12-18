@@ -49,7 +49,7 @@ details{font-size:.86rem;color:var(--mu)}details summary{font-weight:800;color:v
 #bBeber{left:12px;bottom:26px;background:rgba(28,126,214,.92)}
 #bObs{right:12px;bottom:26px;background:rgba(47,125,79,.92);min-width:120px;font-size:1.05rem;padding:20px 12px}
 #bFoto{right:12px;bottom:104px;background:rgba(112,72,232,.92);display:flex;align-items:center;justify-content:center;gap:8px}
-#bFoto svg{width:26px;height:22px}
+#bFoto svg{width:26px;height:22px}#bFoto.otima{animation:pisca .4s infinite alternate;background:#5f3dc4}
 .acao.apagado{opacity:.4}.acao.pisca{animation:pisca .5s infinite alternate}
 @keyframes pisca{from{transform:scale(1)}to{transform:scale(1.1);box-shadow:0 0 0 6px rgba(255,255,255,.6)}}
 #sair{position:absolute;left:10px;top:118px;border:2px solid var(--tx);background:rgba(255,255,255,.9);border-radius:12px;padding:6px 12px;font-weight:800;font-size:.9rem}
@@ -93,8 +93,9 @@ details{font-size:.86rem;color:var(--mu)}details summary{font-weight:800;color:v
     <ul class="regras">
       <li>Fique na trilha do lado da descoberta e toque em <b>Observar</b> a tempo.</li>
       <li>Depois de observar, responda a pergunta para ganhar mais pontos.</li>
-      <li>A <b>Câmera</b> guarda a foto no álbum do fim da partida.</li>
-      <li>Passar sem ver perde pontos.</li>
+      <li>A <b>Câmera</b> guarda a foto no álbum. Pare no círculo roxo da trilha: ali é o melhor lugar e a foto sai ótima.</li>
+      <li>Bicho foge se você chegar perto em pé ou pulando. Passe abaixado ou troque de trilha.</li>
+      <li>Passar sem observar nem fotografar perde pontos.</li>
       <li>Jacaré e cascavel: observe de longe, nunca na mesma trilha.</li>
       <li>A água baixa com o tempo. Beba quando a barra estiver pela metade.</li>
       <li>Antes de cada fase, escolha 3 itens para a mochila conforme o tempo.</li>
@@ -201,10 +202,12 @@ function prepara(){
   M={pele:toon(0xc98d5e),camisa:toon(0xf4f4f0),calca:toon(0x4a6078),bota:toon(0x4a3524),mochila:toon(0xd9622b),cabelo:toon(0x2b2118),chapeu:toon(0xd8c48a),preto:toon(0x1c1a18),branco:toon(0xf5f0e6),
      casca:toon(0x5b4330),pedra:toon(0x8d8a84),capim:toon(0x7fa34a),capimAlto:toon(0xc9b85e),folha:toon(0x4f8f3e),folha2:toon(0x3d7a36),seco:toon(0x9a8a70),areia:toon(0xcf8660),areia2:toon(0xb56a48),cacto:toon(0x5a8f5a),
      agua:liso(0x4d93c4,.82),aguaPreta:liso(0x9a7d5c,.82),brilho:liso(0xd6ecfb,.8),sombra:liso(0x000000,.18),marca:liso(0xffffff,.95),marcaOn:liso(0x40c057,1),sol:liso(0xfff3b0,1)};
-  M.sol.fog=false;
+  M.sol.fog=false; M.aroFoto=liso(0x7048e8,.95);
+  { const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.fillStyle='rgba(112,72,232,.55)'; x.beginPath(); x.arc(64,64,62,0,7); x.fill(); x.fillStyle='#fff'; x.fillRect(26,46,76,50); x.fillRect(46,34,36,16); x.fillStyle='#7048e8'; x.beginPath(); x.arc(64,71,17,0,7); x.fill();
+    M.iconeFoto=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}); }
   GEO={cx:new THREE.BoxGeometry(1,1,1),esf:new THREE.SphereGeometry(1,14,10),meia:new THREE.SphereGeometry(1,14,7,0,Math.PI*2,0,Math.PI/2),cil:new THREE.CylinderGeometry(1,1,1,10),
        tron:new THREE.CylinderGeometry(.5,1,1,8).translate(0,.5,0),cone:new THREE.ConeGeometry(1,1,8).translate(0,.5,0),disco:new THREE.CircleGeometry(1,20).rotateX(-Math.PI/2),
-       aro:new THREE.TorusGeometry(1,.3,8,16).rotateX(Math.PI/2),oct:new THREE.OctahedronGeometry(1),dod:new THREE.DodecahedronGeometry(1),plano:new THREE.PlaneGeometry(1,1)};
+       aro:new THREE.TorusGeometry(1,.3,8,16).rotateX(Math.PI/2),aroFino:new THREE.TorusGeometry(1,.08,6,26).rotateX(Math.PI/2),oct:new THREE.OctahedronGeometry(1),dod:new THREE.DodecahedronGeometry(1),plano:new THREE.PlaneGeometry(1,1)};
 }
 function pm(geo,m,sx,sy,sz,x,y,z,pai){ const o=new THREE.Mesh(geo,m); o.scale.set(sx,sy,sz); o.position.set(x,y,z); pai.add(o); return o; }
 const esf=(m,sx,sy,sz,x,y,z,p)=>pm(GEO.esf,m,sx,sy,sz,x,y,z,p);
@@ -287,7 +290,7 @@ function fazCrianca(){
   g.chapeu=grupo(cab,0,.1,0); pm(GEO.cil,M.chapeu,.3,.02,.3,0,0,0,g.chapeu); pm(GEO.meia,M.chapeu,.185,.14,.185,0,0,0,g.chapeu); g.chapeu.visible=false;
   const braco=l=>{ const o=grupo(t,l*.3,.52,0); capsula(M.camisa,.075,.2,o); o.j=grupo(o,0,-.25,0); capsula(M.pele,.06,.24,o.j); return o; };
   const perna=l=>{ const q=grupo(c,l*.12,.95,0); capsula(M.calca,.105,.4,q); q.j=grupo(q,0,-.4,0); capsula(M.calca,.085,.38,q.j); esf(M.bota,.1,.085,.17,0,-.43,-.05,q.j); return q; };
-  g.bE=braco(-1); g.bD=braco(1); g.pE=perna(-1); g.pD=perna(1); g.scale.setScalar(.88); return g;
+  g.bE=braco(-1); g.bD=braco(1); g.pE=perna(-1); g.pD=perna(1); g.camera=grupo(t,0,.66,-.34); esf(M.preto,.11,.075,.06,0,0,0,g.camera); esf(C(0x8a8f94),.045,.045,.05,0,0,-.05,g.camera); g.camera.visible=false; g.scale.setScalar(.88); return g;
 }
 function mexeCrianca(h,g,parado){
   const p=g.passada, ar=g.y>0, ab=g.abaixa>0;
@@ -467,7 +470,7 @@ function ajusta(){ if(!R) return; const w=window.innerWidth,h=window.innerHeight
 function nova(fi){
   if(G){ G.objs.concat(G.cenario,[G.heroi]).forEach(o=>cena.remove(o)); }
   G={t:0,pts:0,trilha:1,y:0,vy:0,abaixa:0,tropeco:0,passada:0,objs:[],cenario:[],fase:Math.max(0,fi||0),fase0:Math.max(0,fi||0),dist:0,tf:0,prox:0,cont:0,agua:100,energia:100,goles:3,mochila:[],faltas:0,sede:1,curvaA:.5,vel:4.6,
-     parado:true,sedeNoCartao:false,fim:false,pausa:false,vistos:{},fotos:{},album:[],perdidos:{},nObs:0,nCertas:0,fila:[],alvo:null,alvoFoto:null,fasePts:0,fasePerd:[],
+     parado:true,sedeNoCartao:false,fim:false,pausa:false,vistos:{},fotos:{},album:[],perdidos:{},nObs:0,nCertas:0,fila:[],alvo:null,alvoFoto:null,fasePts:0,fasePerd:[],fotoT:0,fotoP:null,qFoto:-1,
      ceu:new THREE.Color(LOC[Math.max(0,fi||0)].ceu),tinta:new THREE.Color(LOC[Math.max(0,fi||0)].tinta)};
   G.heroi=fazCrianca(); cena.add(G.heroi); $('hF').textContent=0;
   montaFase(G.fase); telaMochila();
@@ -541,7 +544,7 @@ function faixa(a,b,c){ $('fxA').textContent=a; $('fxB').textContent=b; $('fxC').
 function soma(v,quieto){ if(!v) return; const g=G; g.pts=Math.max(0,g.pts+v); g.fasePts+=v; $('hP').textContent=intBR(g.pts); if(quieto) return;
   const p=el('div',(v>0?'+':'-')+Math.abs(v),'pt',$('pts')); p.style.color=v>0?'#2f9e44':'#c92a2a'; p.style.left=(38+Math.random()*24)+'%'; p.style.top=(44+Math.random()*14)+'%'; setTimeout(()=>p.remove(),1200); }
 function botoes(){ const g=G, b=$('bBeber'); b.textContent='BEBER '+g.goles; b.classList.toggle('apagado',g.goles<=0);
-  const o=$('bObs'); o.classList.toggle('apagado',!g.alvo); o.classList.toggle('pisca',!!g.alvo); $('bFoto').classList.toggle('apagado',!g.alvoFoto); }
+  const o=$('bObs'); o.classList.toggle('apagado',!g.alvo); o.classList.toggle('pisca',!!g.alvo); $('bFoto').classList.toggle('apagado',!g.alvoFoto); $('bFoto').classList.toggle('otima',g.qFoto===2&&!!g.alvoFoto); }
 
 /* ---------- o que aparece na trilha ---------- */
 function poeObst(z){
@@ -559,6 +562,8 @@ function poeDesc(z,outroLado){
   if(it.chao||it.longe){ tr=Math.floor(Math.random()*3); x=TRILHA[tr]; m.rotation.y=rnd(-.5,.5); }
   else { let lado=Math.random()<.5?-1:1; if(it.agua){ lado=F.agua==='e'?-1:F.agua==='d'?1:lado; } if(outroLado!==undefined) lado=outroLado; tr=lado<0?0:2; x=lado*(it.agua?Math.max(5.4,it.x||0):(it.x||3.1)); m.rotation.y=lado*1.25; o.lado=lado; }
   o.marca=pm(GEO.oct,M.marca,.16,.24,.16,0,it.alt+.35,0,o);
+  o.zi=3.4+Math.min(2.6,it.r*.6); o.bl=it.chao?tr:it.longe?(tr===1?(Math.random()<.5?0:2):1):it.r>=1.6?1:tr; o.bicho=it.cat==='ave'||it.cat==='mamifero'||it.cat==='aquatico';
+  o.ponto=grupo(o,TRILHA[o.bl]-x,0,o.zi); pm(GEO.aroFino,M.aroFoto,.6,1,.6,0,.06,0,o.ponto); pm(GEO.plano,M.iconeFoto,.9,.9,1,0,.05,0,o.ponto).rotation.x=-Math.PI/2;
   o.position.set(x,0,z); o.bx=x; o.tipo='desc'; o.desc=id; o.trilhas=[tr]; o.visto=false; o.fotoOk=false; o.feito=false; cena.add(o); g.objs.push(o); return o;
 }
 function fileira(z){
@@ -576,17 +581,32 @@ function observar(){
   o.visto=true; o.marca.visible=false; g.nObs++; g.vistos[o.desc]=(g.vistos[o.desc]||0)+1; const v=Math.round((g.vistos[o.desc]>2?40:100)*(g.energia<30?.5:1));
   soma(v); aviso('Você observou: '+D[o.desc].n+(g.energia<30?' (pouca energia, metade dos pontos)':''),'#2f7d4f'); g.alvo=null; botoes(); telaPergunta(o);
 }
+function qualidade(o){ const dz=Math.abs(-o.position.z-o.zi), dl=Math.abs(G.trilha-o.bl); return Math.max(0,(dz<=1.3?2:dz<=2.8?1:0)-dl); }
+const FOTO_PTS=[15,60,120], FOTO_NOME=['Foto fraca','Foto boa','Foto ótima'];
 function fotografar(){
-  const g=G; if(!g||g.fim||g.parado) return; const o=g.alvoFoto;
+  const g=G; if(!g||g.fim||g.parado||g.fotoT>0) return; const o=g.alvoFoto;
   if(!o){ aviso('Nada no visor. Chegue mais perto de uma descoberta','#6b7280'); return; }
-  o.fotoOk=true; const id=o.desc, nova=!g.fotos[id]; $('flash').classList.remove('vai'); void $('flash').offsetWidth; $('flash').classList.add('vai'); clique();
-  const url=revela(id); if(nova){ g.fotos[id]=url; g.album.push({n:D[id].n,url}); $('hF').textContent=g.album.length; }
-  soma(nova?60:10); $('qImg').src=url; $('qNome').textContent=D[id].n; $('quadro').style.opacity=1; clearTimeout(g.qT); g.qT=setTimeout(()=>$('quadro').style.opacity=0,2600); g.alvoFoto=null; botoes();
+  g.fotoP={o,q:qualidade(o),perto:-o.position.z<o.zi-1.3}; g.fotoT=.9; o.fotoOk=true; o.ponto.visible=false; g.alvoFoto=null; botoes();
 }
-function revela(id){
-  const it=D[id], m=FAZ[id](), cv=$('cena'), r=it.r, cy=it.cy!==undefined?it.cy:it.alt*.45; fotoCena.add(m); fotoCena.background.copy(G.ceu); fotoChao.material.color.set(0x7f9c58).multiply(G.tinta);
-  fotoCam.aspect=cv.width/cv.height; fotoCam.fov=fotoCam.aspect<1?2*Math.atan(Math.tan(.4)/fotoCam.aspect)*180/Math.PI:46; fotoCam.updateProjectionMatrix(); fotoCam.position.set(r*1.5,cy+r*.55,-r*2.3); fotoCam.lookAt(0,cy,0); R.render(fotoCena,fotoCam);
-  const c=document.createElement('canvas'); c.width=c.height=240; const lado=Math.min(cv.width,cv.height); c.getContext('2d').drawImage(cv,(cv.width-lado)/2,(cv.height-lado)/2,lado,lado,0,0,240,240);
+function posaFoto(h,g){ const o=g.fotoP.o; mexeCrianca(h,g,true); [h.bE,h.bD].forEach(b=>{ b.rotation.x=1.25; b.j.rotation.x=1.0; });
+  const dx=o.position.x-h.position.x; h.tronco.rotation.y=Math.abs(dx)<.5?0:-Math.sign(dx)*.8; h.cab.rotation.y=0; h.giro.rotation.x=Math.abs(dx)<.5?-.3:-.06; h.camera.visible=true; }
+function dispara(){
+  const g=G, p=g.fotoP, id=p.o.desc, q=p.q, ant=g.fotos[id], nome=D[id].n; $('flash').classList.remove('vai'); void $('flash').offsetWidth; $('flash').classList.add('vai'); clique();
+  const url=revela(id,q); let ganho=0;
+  if(!ant){ g.fotos[id]={url,q}; g.album.push({id,n:nome,url,q}); ganho=FOTO_PTS[q]; }
+  else if(q>ant.q){ ganho=FOTO_PTS[q]-FOTO_PTS[ant.q]; ant.url=url; ant.q=q; const a=g.album.find(f=>f.id===id); a.url=url; a.q=q; }
+  $('hF').textContent=g.album.length; soma(ganho);
+  if(ant&&!ganho) aviso('Você já tem foto igual ou melhor: '+nome,'#6b7280');
+  else aviso(q===2?'Foto ótima! Você achou o melhor lugar':q===1?'Foto boa. No círculo roxo ela fica ótima':p.perto?'Foto fraca: perto demais para enquadrar':'Foto fraca: longe ou de lado demais',q===2?'#2f7d4f':q===1?'#7048e8':'#b45309');
+  $('qImg').src=url; $('qNome').textContent=nome+' · '+FOTO_NOME[q]; $('quadro').style.opacity=1; clearTimeout(g.qT); g.qT=setTimeout(()=>$('quadro').style.opacity=0,2600);
+}
+function foge(o){ const g=G, nome=D[o.desc].n; o.fugiu=true; o.fT=0; o.marca.visible=false; o.ponto.visible=false;
+  if(!o.visto&&!o.fotoOk){ o.perdido=true; g.perdidos[o.desc]=(g.perdidos[o.desc]||0)+1; g.fasePerd.push(nome); soma(-30); aviso('Você afugentou: '+nome+'. Passe abaixado ou por outra trilha','#c92a2a'); }
+  else aviso(nome+' se afastou. Perto de bicho, passe abaixado','#6b7280'); }
+function revela(id,q){
+  const it=D[id], m=FAZ[id](), cv=$('cena'), r=it.r, cy=it.cy!==undefined?it.cy:it.alt*.45, f=[2.3,1.5,1][q], off=[.95,.4,0][q]*r; fotoCena.add(m); fotoCena.background.copy(G.ceu); fotoChao.material.color.set(0x7f9c58).multiply(G.tinta);
+  fotoCam.aspect=cv.width/cv.height; fotoCam.fov=fotoCam.aspect<1?2*Math.atan(Math.tan(.4)/fotoCam.aspect)*180/Math.PI:46; fotoCam.updateProjectionMatrix(); fotoCam.position.set(r*1.5*f,cy+r*.55*f,-r*2.3*f); fotoCam.lookAt(off,cy+(q?0:r*.5),off*.4); R.render(fotoCena,fotoCam);
+  const c=document.createElement('canvas'); c.width=c.height=240; const lado=Math.min(cv.width,cv.height), x=c.getContext('2d'); if(q===0){ try{ x.filter='blur(2px)'; }catch(e){} } x.drawImage(cv,(cv.width-lado)/2,(cv.height-lado)/2,lado,lado,0,0,240,240);
   fotoCena.remove(m); R.render(cena,cam); let url=''; try{ url=c.toDataURL('image/jpeg',.82); }catch(e){} return url;
 }
 let somCtx=null;
@@ -601,7 +621,9 @@ function tropeca(msg){ const g=G; if(g.tropeco>0) return; g.tropeco=1; g.energia
 function sedePasso(dt){ const g=G; g.agua=Math.max(0,g.agua-dt*2.4*g.sede); }
 
 function passo(dt){
-  const g=G, h=g.heroi, F=LOC[g.fase]; g.t+=dt; g.tf+=dt;
+  const g=G, h=g.heroi, F=LOC[g.fase]; g.t+=dt;
+  if(g.fotoT>0){ const a=g.fotoT; g.fotoT-=dt; posaFoto(h,g); if(a>.45&&g.fotoT<=.45) dispara(); if(g.fotoT<=0) h.camera.visible=false; return; }
+  g.tf+=dt;
   const anda=g.vel*dt; g.dist+=anda; g.curvaA+=(F.curva-g.curvaA)*Math.min(1,dt*.5); g.tropeco=Math.max(0,g.tropeco-dt); g.abaixa=Math.max(0,g.abaixa-dt);
   sedePasso(dt); g.energia+=dt*((g.agua>40?2.5:0)-(g.agua<20?6:0)-g.faltas*1.6); g.energia=Math.min(100,g.energia);
   if(g.energia<=0){ g.energia=50; g.agua=Math.max(g.agua,50); soma(-80); aviso('Faltou energia. Você parou para descansar','#c92a2a'); }
@@ -609,19 +631,23 @@ function passo(dt){
   if(g.y>0||g.vy>0){ g.vy-=24*dt; g.y+=g.vy*dt; if(g.y<=0){ g.y=0; g.vy=0; } }
   h.position.y=g.y; g.passada+=dt*(4+g.vel*.55); mexeCrianca(h,g,false); h.visible=g.tropeco>0?Math.floor(g.t*18)%2===0:true;
   g.prox+=anda; const novas=[]; if(g.prox>=9){ g.prox-=9; if(g.tf<DUR-9) novas.push(-62); }
-  const tx=h.position.x, W=alcance(); let alvo=null, alvoF=null; const fora=[];
+  const tx=h.position.x, W=alcance(); let alvo=null, alvoF=null; const fora=[], fogem=[];
   for(let i=0;i<g.objs.length;i++){ const o=g.objs[i]; o.position.z+=anda; o.position.x=o.bx+curva(o.position.z);
-    if(o.tipo==='desc'){ const z=o.position.z, it=D[o.desc]; if(o.mod.anim) o.mod.anim(g.t+o.bx);
+    if(o.tipo==='desc'&&o.fugiu){ o.fT+=dt; const l=o.lado||(o.bx<0?-1:1), m=o.mod; m.position.x+=l*6*dt; if(D[o.desc].cat==='ave') m.position.y+=5*dt; else if(D[o.desc].cat==='aquatico') m.position.y-=1.2*dt; else m.position.y=Math.abs(Math.sin(o.fT*14))*.25; }
+    else if(o.tipo==='desc'){ const z=o.position.z, it=D[o.desc]; if(o.mod.anim) o.mod.anim(g.t+o.bx);
+      if(o.bicho&&z<1&&((g.trilha===o.trilhas[0]&&z>-2.2&&g.abaixa<=0)||(g.y>.25&&z>-5&&Math.abs(g.trilha-o.trilhas[0])<=1))) fogem.push(o);
+      if(!o.fotoOk){ o.ponto.rotation.y=g.t*1.5; }
       const naJanela=z>-W&&z<1.2; if(!o.visto){ const ok=naJanela&&pode(o); o.marca.material=ok?M.marcaOn:M.marca; o.marca.rotation.y=g.t*3; o.marca.position.y=it.alt+.35+Math.sin(g.t*4)*.08; if(ok&&(!alvo||z>alvo.position.z)) alvo=o; }
-      if(!o.fotoOk&&z>-W-3&&z<1.5&&(!alvoF||z>alvoF.position.z)) alvoF=o;
+      if(!o.fotoOk&&z>-o.zi-4&&z<1.5&&(!alvoF||z>alvoF.position.z)) alvoF=o;
       if(it.longe&&!o.feito&&Math.abs(z)<.7&&g.trilha===o.trilhas[0]){ o.feito=true; g.energia=Math.max(0,g.energia-6); soma(-60); aviso('Perto demais! '+it.n+': observe de longe, não toque','#c92a2a'); }
-      if(!o.visto&&!o.perdido&&z>1.6){ o.perdido=true; g.perdidos[o.desc]=(g.perdidos[o.desc]||0)+1; g.fasePerd.push(it.n); soma(-40); aviso('Ficou para trás: '+it.n,'#b45309'); } }
+      if(!o.visto&&!o.fotoOk&&!o.perdido&&z>1.6){ o.perdido=true; g.perdidos[o.desc]=(g.perdidos[o.desc]||0)+1; g.fasePerd.push(it.n); soma(-40); aviso('Ficou para trás: '+it.n,'#b45309'); } }
     else if(!o.feito&&Math.abs(o.position.z)<.6&&(o.trilhas.length===3||Math.abs(tx-TRILHA[o.trilhas[0]])<.75)){
       if(o.tipo==='baixo'){ if(g.y<.45){ o.feito=true; tropeca(o.msg); } } else if(g.abaixa<=0){ o.feito=true; tropeca(o.msg); } }
     if(o.position.z>10) fora.push(o); }
   if(fora.length){ fora.forEach(o=>cena.remove(o)); g.objs=g.objs.filter(o=>!fora.includes(o)); }
+  fogem.forEach(o=>{ if(o===alvo) alvo=null; if(o===alvoF) alvoF=null; foge(o); });
   novas.forEach(z=>fileira(z));
-  if(alvo!==g.alvo||alvoF!==g.alvoFoto){ g.alvo=alvo; g.alvoFoto=alvoF; botoes(); }
+  const qf=alvoF?qualidade(alvoF):-1; if(alvo!==g.alvo||alvoF!==g.alvoFoto||qf!==g.qFoto){ g.alvo=alvo; g.alvoFoto=alvoF; g.qFoto=qf; botoes(); }
   for(let i=0;i<g.cenario.length;i++){ const o=g.cenario[i]; o.position.z+=anda; if(o.position.z>8) o.position.z-=93; o.position.x=o.bx+curva(o.position.z); }
   ambiente(dt,anda);
   if(g.tf>=DUR) telaResumo();
@@ -654,8 +680,8 @@ function acabar(chegou){
   $('fTit').textContent=chegou?'Você completou a trilha':'Fim da caminhada';
   $('fFrase').textContent=chegou?'Dez trilhas em seis biomas do Brasil. Veja o que você descobriu.':'Você parou na fase '+(g.fase+1)+' ('+LOC[g.fase].n+').';
   $('fP').textContent=intBR(g.pts)+' pts'; $('fO').textContent=g.nObs; $('fA').textContent=g.nCertas; $('fF').textContent=g.album.length;
-  const al=$('album'); al.innerHTML=''; g.album.forEach(f=>{ const fg=el('figure',null,null,al), im=document.createElement('img'); im.src=f.url; im.alt=f.n; fg.appendChild(im); el('figcaption',f.n,null,fg); });
-  $('albumVazio').textContent=g.album.length?'':'Você não tirou fotos nesta caminhada. Use o botão da câmera perto das descobertas.';
+  const al=$('album'); al.innerHTML=''; g.album.forEach(f=>{ const fg=el('figure',null,null,al), im=document.createElement('img'); im.src=f.url; im.alt=f.n; fg.appendChild(im); el('figcaption',f.n+' · '+FOTO_NOME[f.q],null,fg); });
+  $('albumVazio').textContent=g.album.length?'':'Você não tirou fotos nesta caminhada. Use o botão da câmera no círculo roxo da trilha.';
   const pd=Object.keys(g.perdidos); $('fPerd').textContent=pd.length?pd.map(k=>D[k].n+(g.perdidos[k]>1?' ('+g.perdidos[k]+' vezes)':'')).join(', ')+'.':'Nada ficou para trás.';
   faseFim=g.fase; $('denovoFase').textContent='Jogar de novo a fase '+(g.fase+1); $('denovoFase').classList.toggle('oculto',g.fase===0); montaFases();
   enviaPontuacao(Math.round(g.pts));
