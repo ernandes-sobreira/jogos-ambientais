@@ -95,6 +95,7 @@ input{width:100%;border:2px solid var(--fg);border-radius:12px;padding:12px;font
     <input id="apelido" maxlength="16" placeholder="Apelido para o ranking" autocomplete="off">
     <p class="nota">Use só um apelido. Não escreva nome completo, escola ou telefone.</p>
     <label class="linha"><span>Começar da fase</span><select id="faseIni"></select></label>
+    <p class="nota oculto" id="avisoTeste">Modo de teste: todas as fases liberadas e pontuação fora do ranking.</p>
     <label class="linha"><input type="checkbox" id="usaMov"><span>Trocar de trilha inclinando o celular: cada inclinada para o lado muda uma trilha. Pular e rolar continuam no dedo</span></label>
     <button class="botao" id="comecar">Começar</button>
     <p class="nota" id="erro3d"></p>
@@ -658,9 +659,10 @@ window.addEventListener('keydown',e=>{ const k={ArrowLeft:'esq',a:'esq',A:'esq',
 $('bAgua').onclick=jogaAgua; $('bTrin').onclick=cavar;
 document.addEventListener('visibilitychange',()=>{ if(G) G.pausa=document.hidden; });
 let faseFim=0;
-function montaFases(){ let mx=0; try{ mx=+localStorage.getItem('cb_fase')||0; }catch(e){} const sel=$('faseIni'); sel.innerHTML='';
+const TESTE=/[?&]teste/.test(location.search);
+function montaFases(){ let mx=0; try{ mx=+localStorage.getItem('cb_fase')||0; }catch(e){} if(TESTE) mx=N_FASES; const sel=$('faseIni'); sel.innerHTML='';
   for(let i=0;i<=Math.min(mx,N_FASES);i++){ const o=document.createElement('option'); o.value=i; o.textContent=i>=N_FASES?'Chegada: O lago':'Fase '+(i+1)+': '+FASES[i].n; sel.appendChild(o); } }
-montaFases();
+montaFases(); if(TESTE) $('avisoTeste').classList.remove('oculto');
 $('comecar').onclick=()=>comecar(+$('faseIni').value||0);
 $('denovo').onclick=()=>comecar(0);
 $('denovoFase').onclick=()=>comecar(faseFim);
@@ -706,6 +708,7 @@ async function carregaRanking(ol){
 }
 async function enviaPontuacao(pts){
   const nome=$('apelido').value.trim().slice(0,16), aviso=$('fEnvio'), ol=$('fRankLista');
+  if(TESTE){ aviso.textContent='Modo de teste: a pontuação não vai para o ranking.'; return carregaRanking(ol); }
   if(!nome){ aviso.textContent='Você jogou sem apelido, então a pontuação não foi para o ranking.'; return carregaRanking(ol); }
   aviso.textContent='Enviando sua pontuação...'; await pronto;
   if(!db){ aviso.textContent='Sem conexão com o ranking. A pontuação não foi enviada.'; return linhaTexto(ol,'Ranking indisponível.'); }
