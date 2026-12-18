@@ -84,7 +84,7 @@ input{width:100%;border:2px solid var(--fg);border-radius:12px;padding:12px;font
       <li>Animais fugindo vêm por trás. O aviso vermelho mostra a trilha.</li>
       <li>Cada tropeço deixa o fogo mais perto. Se ele alcançar você, acabou.</li>
       <li>As fases que você alcança ficam liberadas para recomeçar delas.</li>
-      <li>São 50 fases em 16 ambientes, com subida e descida de morro, rio seco e vila de pescadores. Quando um ambiente volta, ele traz perigos de outro.</li>
+      <li>São 50 fases em 20 ambientes, com subida e descida de morro, escalada de paredão, serra, rio seco, palmeiral e vila de pescadores. Quando um ambiente volta, ele traz perigos de outro.</li>
       <li>No lago ele anda puxando a perna e às vezes atola: deslize para cima para soltar.</li>
       <li>Depois da fase 50 vem o lago: o fogo fica para trás, mas a energia vai acabando até você chegar à casa.</li>
       <li>No teclado: setas ou A, W, S, D; Z joga água e X abre trincheira.</li>
@@ -166,7 +166,8 @@ AMB.push(
   {n:'Topo da serra', modo:'campo', dica:'No alto venta muito: proteja os olhos das fagulhas', ceu:0xdfe6ea, tinta:0xd9d2b8, curva:.6, w:{fagulha:6,pedraRio:3,baixo:3,poca:2,salvar:3,agua:1}, fuga:5, fum:0, lado:['rochedo','cupim','capimAlto','capimAlto','espinho'], salvar:['tatu','cobra','jabuti']},
   {n:'Palmeiral', dica:'Palmeiras na beira da água: folhas caídas pelo chão e bichos escondidos', ceu:0xe2ecd6, tinta:0xcfdcae, curva:1.4, w:{baixo:4,canoa:1,corixo:3,poca:4,muro:2,cai:2,salvar:5,agua:1}, fuga:4.5, fum:14, lado:['palmeira','palmeira','palmeira','capim','lagoa','fogo'], salvar:['tatu','cobra','caramujo','perereca','jabuti','capi']}
 );
-const ORDEM=[0,1,2,3,4,5,6,7,8,9,10,13,14, 15,11,12,1,4,2,8,6,10,13,9,7, 16,17,13,18,14,15,12,3,18,5,16,17,13,6,9,18,11,12,2,16,17,13,8,11,7];
+AMB.push({n:'Escalada', modo:'escalada', sobe:2.0, dica:'Paredão de pedra: desvie das pedras que caem e descanse nos patamares. Aqui o fogo sobe devagar', ceu:0xdfe3e6, tinta:0xb5ada0, curva:.25, w:{pedraCai:7,apoio:3,salvar:2,agua:2,alto:1}, fuga:0, fum:0, lado:['rochedo','rochedo','espinho','rochedo'], salvar:['cobra','jabuti']});
+const ORDEM=[0,1,2,3,4,5,6,7,8,9,10,19,13,14,15,11,12,1,2,8,6,10,13,9,7, 16,19,17,13,18,14,15,12,3,18,5,16,17,13,6,9,18,11,12,2,16,19,17,8,7];
 const FASES=ORDEM.map((k,i)=>{ const b=AMB[k], f=Object.assign({},b), vez=ORDEM.slice(0,i).filter(x=>x===k).length;
   if(vez>0 && !b.modo){ const t=AMB[(k+3+vez*5)%AMB.length]; f.w=Object.assign({},b.w); for(const q in t.w) if(q!=='poca'&&q!=='salvar'&&q!=='agua') f.w[q]=(f.w[q]||0)+t.w[q]*.6;
     f.fuga=b.fuga?b.fuga*.85:0; if(t!==b && Object.keys(t.w).length) f.dica=(b.dica?b.dica+'. ':'')+'Agora com os perigos de '+t.n.toLowerCase(); f.colegas=b.colegas||vez>1; }
@@ -237,7 +238,7 @@ function fazChamas(larg,alt,n){
   return g;
 }
 let FOGO=1, SOBE=0;
-function inclina(v){ SOBE=v; cena.matrixAutoUpdate=false; cena.matrix.set(1,0,0,0, 0,1,-v,0, 0,0,1,0, 0,0,0,1); cena.matrixWorldNeedsUpdate=true; if(!G||!G.chegou){ const w=window.innerWidth<window.innerHeight; const k=Math.max(0,Math.min(1,v/.5)); cam.position.set(4.6*k,(w?4.5:3.6)+Math.max(0,v)*1.2-k*1.2,7.4-k*1.6); cam.lookAt(0,1.1+v*2.1,-5+k*2.5); } }
+function inclina(v){ SOBE=v; cena.matrixAutoUpdate=false; cena.matrix.set(1,0,0,0, 0,1,-v,0, 0,0,1,0, 0,0,0,1); cena.matrixWorldNeedsUpdate=true; if(!G||!G.chegou){ const w=window.innerWidth<window.innerHeight; if(v>1.4){ cam.position.set(0,4.2,9.5); cam.lookAt(0,1.2+v*1.6,-2); return; } const k=Math.max(0,Math.min(1,v/.5)); cam.position.set(4.6*k,(w?4.5:3.6)+Math.max(0,v)*1.2-k*1.2,7.4-k*1.6); cam.lookAt(0,1.1+v*2.1,-5+k*2.5); } }
 function mexeChamas(l,t){ for(let i=0;i<l.length;i++){ const c=l[i]; c.scale.y=c.alt*FOGO*(.8+.26*Math.sin(t*12+c.f)); c.rotation.z=.13*Math.sin(t*7+c.f); } }
 function fazArvore(alt,fogo,galhos,copa){
   const g=new THREE.Group(), m=fogo?M.carvao:M.casca, r=.2+alt*.035; g.chamas=[];
@@ -298,6 +299,7 @@ function mexeBrigadista(h,g,dt){
   else { h.giro.rotation.x=(ar?-.05:-.2)-Math.min(.75,Math.max(0,SOBE)*.7); h.giro.position.y=.9+(ar?0:Math.abs(Math.sin(p))*.07); h.giro.scale.setScalar(1); }
   h.tronco.rotation.y=rol||ar?0:Math.sin(p)*.16; h.cab.rotation.y=-h.tronco.rotation.y*.6;
   if(SOBE>.4 && !rol && !ar && !(g.cava>0) && !g.cansado){ const e=Math.min(1,(SOBE-.4)/.5); [[h.pE,1,h.bD],[h.pD,-1,h.bE]].forEach(d=>{ const a=Math.sin(p)*d[1]; d[0].rotation.x=a*1.05+.45*e; d[0].j.rotation.x=-(.5+1.2*Math.max(0,Math.cos(p*1+(d[1]>0?0:Math.PI))))*1; d[2].rotation.x=(1.5+.5*a)*e+a*.72*(1-e); d[2].j.rotation.x=.5+.5*Math.max(0,-a); }); }
+  if(SOBE>1.4 && !rol && !ar){ const a=Math.sin(p); h.giro.rotation.x=-.5; [[h.bE,1],[h.bD,-1]].forEach(d=>{ d[0].rotation.x=2.55+.45*a*d[1]; d[0].j.rotation.x=.45+.55*Math.max(0,-a*d[1]); }); [[h.pE,-1],[h.pD,1]].forEach(d=>{ const k=Math.max(0,a*d[1]); d[0].rotation.x=.3+k*1.15; d[0].j.rotation.x=-.5-k*1.3; }); h.tronco.rotation.y=a*.12; }
   if(g.cansado && !rol && !ar && !(g.cava>0)){ const r=Math.sin(g.t*7); h.giro.rotation.x=-.42; h.tronco.scale.set(1+.04*r,1+.05*r,1+.07*r); h.cab.rotation.x=.28; [h.bE,h.bD].forEach((b,i)=>{ const a=Math.sin(p)*(i?1:-1); b.rotation.x=a*.5; b.j.rotation.x=.3+.35*Math.max(0,a); });
     if(g.final){ [[h.pE,1],[h.pD,-1]].forEach(d=>{ const a=Math.max(0,Math.sin(p)*d[1]); d[0].rotation.x=a*1.35-.08; d[0].j.rotation.x=-a*1.5-.1; }); h.giro.rotation.z=Math.sin(p)*.09; h.giro.rotation.x=-.3-(g.preso?.25:0); } else h.giro.rotation.z=0; }
   else { h.tronco.scale.set(1,1,1); h.cab.rotation.x=0; }
@@ -426,6 +428,8 @@ function poe(tipo,trilhas,z,extra){
   else if(tipo==='canoa'){ g=fazCanoa(); g.rotation.y=rnd(1.2,1.9); g.msg='Tropeçou na canoa! Pule'; }
   else if(tipo==='varal'){ g=new THREE.Group(); [-2.7,2.7].forEach(px=>pm(GEO.tron,M.casca,.08,1.9,.08,px,0,0,g)); pm(GEO.cil,M.casca,.02,5.4,.02,0,1.75,0,g).rotation.z=Math.PI/2; pm(GEO.cx,M.rede,5.2,.6,.03,0,1.44,0,g); for(let k=0;k<9;k++) esf(M.boia,.07,.07,.07,-2.4+k*.6,1.75,0,g); g.msg='Enroscou na rede de pesca! Role por baixo'; }
   else if(tipo==='pedraRio'){ g=new THREE.Group(); esf(M.pedra,.62,.5,.55,0,.35,0,g); esf(M.pedra,.4,.3,.4,.45,.2,.3,g); esf(M.pedra,.35,.26,.35,-.45,.18,-.25,g); esf(M.lamaSeca,.7,.06,.6,0,.03,0,g); g.msg='Bateu na pedra do rio! Troque de trilha'; }
+  else if(tipo==='pedraCai'){ g=new THREE.Group(); g.rolo=grupo(g,0,.45,0); esf(M.pedra,.5,.42,.46,0,0,0,g.rolo); esf(M.pedra,.28,.24,.28,.3,.2,.1,g.rolo); const s1=new THREE.Sprite(M.poeira); s1.scale.set(1.6,1.2,1); s1.position.set(0,.3,-.8); g.add(s1); g.vz=7; g.msg='Uma pedra caiu em você! Troque de trilha'; }
+  else if(tipo==='apoio'){ g=new THREE.Group(); pm(GEO.cx,M.pedra,1.5,.28,1,0,.14,0,g); esf(M.pedra,.5,.2,.4,-.5,.2,.2,g); for(let i=0;i<4;i++) pm(GEO.cone,M.capimSeco,.03,rnd(.25,.5),.03,rnd(-.6,.6),.28,rnd(-.3,.3),g); pm(GEO.anel,M.brilho,.6,1,.45,0,.32,0,g); }
   else if(tipo==='aguape'){ g=new THREE.Group(); for(let i=0;i<7;i++){ esf(M.folhaVerde,rnd(.2,.32),.05,rnd(.2,.32),rnd(-.5,.5),.5,rnd(-.6,.6),g); pm(GEO.cone,M.capim,.03,rnd(.3,.6),.03,rnd(-.5,.5),.48,rnd(-.6,.6),g); } g.msg='Enroscou no aguapé! Desvie'; }
   else if(tipo==='cantil'){ g=new THREE.Group(); const t=grupo(g,0,0,0); esf(M.vd,.17,.2,.1,0,1.0,0,t); pm(GEO.cil,M.preto,.05,.07,.05,0,1.23,0,t); pm(GEO.anel,M.brilho,.5,1,.5,0,.5,0,g); g.gira=t; }
   else if(tipo==='casaFinal'){ g=fazCasa(1.25); }
@@ -436,7 +440,7 @@ function poe(tipo,trilhas,z,extra){
     const f=fazChamas(1.1,.5,3); f.position.y=.45; g.add(f); g.chamas=f.chamas; g.vz=6; g.msg='Um tronco em chamas rolou em você! Pule ou desvie'; }
   else if(tipo==='poca'){ g=fazPoca(.78); }
   else if(tipo==='salvar'){ g=new THREE.Group(); const b=BICHO[extra.f](); b.scale.setScalar(extra.e); b.rotation.y=rnd(0,6.28); g.add(b); g.bicho=b; g.anel=pm(GEO.anel,M.anel,.62,1,.62,0,.06,0,g); g.luz=esf(M.anel,.07,.1,.07,0,1.15,0,g); }
-  g.position.set(x,0,z); g.bx=x; g.tipo=({cai:'baixo',pedrao:'muro',cerca:'muro',arame:'alto',jacare:'baixo',rolante:'baixo',canoa:'baixo',varal:'alto',pedraRio:'muro',aguape:'muro'})[tipo]||tipo; g.cai=tipo==='cai'; g.trilhas=trilhas; g.extra=extra; g.feito=false; cena.add(g); G.objs.push(g); return g;
+  g.position.set(x,0,z); g.bx=x; g.tipo=({cai:'baixo',pedrao:'muro',cerca:'muro',arame:'alto',jacare:'baixo',rolante:'baixo',canoa:'baixo',varal:'alto',pedraRio:'muro',aguape:'muro',pedraCai:'muro'})[tipo]||tipo; g.cai=tipo==='cai'; g.trilhas=trilhas; g.extra=extra; g.feito=false; cena.add(g); G.objs.push(g); return g;
 }
 function corredor(z,F){
   const g=G; g.contC++; if(g.contC%6===0){ poe('alto',[0,1,2],z); return; }
@@ -454,6 +458,8 @@ function fileira(z){
   else if(tipo==='baixo'){ if(cara) poe('baixo',[0,1,2],z); else { poe('baixo',[outras[0]],z); poe('baixo',[outras[1]],z); poe('poca',[livre],z-2.5); } }
   else if(tipo==='alto') poe('alto',[0,1,2],z);
   else if(tipo==='cai') poe('cai',[0,1,2],z);
+  else if(tipo==='pedraCai'){ poe('pedraCai',[outras[0]],z); if(cara) poe('pedraCai',[outras[1]],z-9); }
+  else if(tipo==='apoio'){ poe('apoio',[livre],z); }
   else if(tipo==='pedrao'){ poe('pedrao',[outras[0]],z); if(cara) poe('pedrao',[outras[1]],z); }
   else if(tipo==='canoa'){ poe('canoa',[outras[0]],z); if(cara) poe('canoa',[outras[1]],z-5); }
   else if(tipo==='varal'){ poe('varal',[0,1,2],z); }
@@ -505,7 +511,7 @@ function colegaAnda(o,g,dt,anda){
   else { o.position.z-=anda*.55; o.bx+=o.sai*4.5*dt; o.rotation.y+=(-o.sai*.9-o.rotation.y)*Math.min(1,dt*4); o.st.passada+=dt*(5+g.vel*.5); }
   mexeBrigadista(o,o.st,dt);
 }
-function tropeca(perda,msg){ if(G.tropeco>0) return; G.tropeco=1.1; if(G.final) G.energia-=perda*5; else G.folga-=perda*.75; G.vel=Math.max(5,G.vel*.6); toast(msg,'#b91c1c'); }
+function tropeca(perda,msg){ if(G.tropeco>0) return; G.tropeco=1.1; if(G.final) G.energia-=perda*5; else G.folga-=perda*(FASES[Math.min(G.fase,N_FASES)].modo==='escalada'?.4:.75); G.vel=Math.max(5,G.vel*.6); toast(msg,'#b91c1c'); }
 let toastT=null, faixaT=null;
 function toast(t,cor){ const a=$('aviso'); a.textContent=t; a.style.color=cor; a.style.borderColor=cor; a.style.opacity=1; clearTimeout(toastT); toastT=setTimeout(()=>a.style.opacity=0,1100); }
 function faixa(a,b,c){ $('fxA').textContent=a; $('fxB').textContent=b; $('fxC').textContent=c||''; $('faixa').style.opacity=1; clearTimeout(faixaT); faixaT=setTimeout(()=>$('faixa').style.opacity=0,c?4200:2600); }
@@ -535,12 +541,12 @@ function passo(dt){
   if(F.modo==='final' && !g.final){ g.final=true; g.energia=100; g.distFinal=g.dist; g.muralha.visible=false; lagoP.visible=true; $('hFt').textContent='Energia'; g.avisos=[]; cena.traverse(c=>{ if((c.isMesh && (c.material===M.f1||c.material===M.f2||c.material===M.f3||c.material===M.brasa)) || (c.isSprite && c.material===M.fum)) c.visible=false; }); }
   FOGO+=((chuvaF?.18:g.final?0:1)-FOGO)*Math.min(1,dt*.7);
   g.cansado=chuvaF||g.final; if(Math.abs((F.sobe||0)-SOBE)>.002) inclina(SOBE+((F.sobe||0)-SOBE)*Math.min(1,dt*.7));
-  g.alvo=g.final?(g.preso?.3:2.3+1.4*Math.max(0,Math.sin(g.passada*2))):chuvaF?3.4:Math.min(18,7.5+g.fase*.2+(g.dist%TAM_FASE)/TAM_FASE*.2)*(F.sobe>.8?.5:F.sobe>.2?.75:F.sobe>0?.9:F.sobe<-.08?1.08:1); g.curvaA+=(F.curva-g.curvaA)*Math.min(1,dt*.5); g.vel+=(g.alvo-g.vel)*Math.min(1,dt*1.2); g.velMax=Math.max(g.velMax,g.vel);
-  const anda=g.vel*dt; g.mundo+=anda; g.dist+=g.final?0:anda*(chuvaF?3:1); if(g.final){ g.distLago=(g.distLago||0)+anda; g.energia-=dt*(g.preso?1.9:.85); if(!g.casa && g.distLago>135) g.casa=poe('casaFinal',[0,1,2],-70);
+  g.alvo=g.final?(g.preso?.3:2.3+1.4*Math.max(0,Math.sin(g.passada*2))):chuvaF?3.4:F.modo==='escalada'?3:Math.min(18,7.5+g.fase*.2+(g.dist%TAM_FASE)/TAM_FASE*.2)*(F.sobe>.8?.5:F.sobe>.2?.75:F.sobe>0?.9:F.sobe<-.08?1.08:1); g.curvaA+=(F.curva-g.curvaA)*Math.min(1,dt*.5); g.vel+=(g.alvo-g.vel)*Math.min(1,dt*1.2); g.velMax=Math.max(g.velMax,g.vel);
+  const anda=g.vel*dt; g.mundo+=anda; g.dist+=g.final?0:anda*(chuvaF?3:F.modo==='escalada'?2.3:1); if(g.final){ g.distLago=(g.distLago||0)+anda; g.energia-=dt*(g.preso?1.9:.85); if(!g.casa && g.distLago>135) g.casa=poe('casaFinal',[0,1,2],-70);
     g.proxAtola-=dt; if(!g.preso && g.proxAtola<=0 && !g.casa){ g.preso=true; toast('Atolou! Deslize para cima para soltar a perna','#7c4a1e'); } } g.pts+=anda*(g.vel/8)*2; g.tropeco=Math.max(0,g.tropeco-dt);
   if(F.modo==='campo'){ g.proxVento-=dt; if(g.proxVento<=0){ g.vento=3.5; g.proxVento=rnd(9,13); toast('Rajada de vento! O fogo acelera','#b45309'); } }
   g.vento=Math.max(0,g.vento-dt); g.cego=Math.max(0,g.cego-dt); g.trinCd=Math.max(0,g.trinCd-dt); g.cava=Math.max(0,g.cava-dt);
-  g.folga=Math.min(6,g.folga+dt*(g.vento>0?-.3:F.modo==='turfa'?-.17:F.modo==='chuva'?.6:.3));
+  g.folga=Math.min(6,g.folga+dt*(g.vento>0?-.3:F.modo==='turfa'?-.17:F.modo==='chuva'?.6:F.modo==='escalada'?.55:.3));
   // herói
   h.position.x+=(TRILHA[g.trilha]-h.position.x)*Math.min(1,dt*14);
   if(g.y>0||g.vy>0){ g.vy-=26*dt; g.y+=g.vy*dt; if(g.y<=0){ g.y=0; g.vy=0; } }
@@ -548,7 +554,7 @@ function passo(dt){
   mexeBrigadista(h,g,dt); h.rotation.z=(TRILHA[g.trilha]-h.position.x)*-.2; h.rotation.y=(TRILHA[g.trilha]-h.position.x)*-.35;
   h.visible=g.tropeco>0?Math.floor(g.t*18)%2===0:true;
   // fileiras, animais em fuga e fumaça
-  g.prox+=anda; if(g.prox>=0){ fileira(-88); g.prox=-Math.max(F.modo==='corredor'?14:11,g.vel*(F.modo==='corredor'?1.3:1.08)); }
+  g.prox+=anda; if(g.prox>=0){ fileira(-88); g.prox=F.modo==='escalada'?-6.5:-Math.max(F.modo==='corredor'?14:11,g.vel*(F.modo==='corredor'?1.3:1.08)); }
   if(F.colegas){ g.proxColega-=dt; if(g.proxColega<=0){ poeColega(-62,F.vila && Math.random()<.65); g.proxColega=F.vila?rnd(1.8,3.2):rnd(5,9); } }
   g.proxFuga-=dt; if(g.proxFuga<=0 && g.t>8 && F.fuga){ { const tr=Math.random()<.6?g.trilha:Math.floor(Math.random()*3); g.avisos.push({tr,ld:tr===0?-1:tr===2?1:(Math.random()<.5?-1:1),t:1.3,e:sorteia(F.fugas==='boi'?FUGA_BOI:FUGA)}); g.proxFuga=F.fuga*rnd(.7,1.3); } }
   if(F.fum){ g.proxFum-=dt; if(g.proxFum<=0){ g.fumT=4.6; g.proxFum=F.fum*rnd(.8,1.3)+4.6; toast('Fumaça! Pouca visão','#57534e'); } } else g.proxFum=Math.min(g.proxFum,6);
@@ -577,6 +583,7 @@ function passo(dt){
       else if(o.tipo==='brasa'){ if(g.y<.45){ o.feito=true; tropeca(2,'O chão está em brasa por baixo! Pule ou desvie'); } }
       else if(o.tipo==='fagulha'){ if(g.rola<=0 && g.y<.9){ o.feito=true; g.cego=3.4; g.folga-=.4; toast('Fagulha no olho! Visão embaçada','#b45309'); } }
       else if(o.tipo==='corixo'){ o.feito=true; g.pts+=20; }
+      else if(o.tipo==='apoio'){ if(g.y<.4){ o.feito=true; g.folga=Math.min(6,g.folga+1.3); g.pts+=80; toast('Patamar! Deu para respirar +80','#2f6b3a'); } }
       else if(o.tipo==='cantil'){ o.feito=true; g.energia=Math.min(100,g.energia+12); toast('Água! Energia recuperada','#1c7ed6'); cena.remove(o); return false; }
       else if(o.tipo==='agua'){ o.feito=true; g.agua=Math.min(3,g.agua+1); toast('Bomba de água! +1 ÁGUA','#1c7ed6'); botoes(); cena.remove(o); return false; }
       else if(o.tipo==='fuga'){ if(g.y<o.extra.a*.9){ o.feito=true; tropeca(1.8,o.extra.art+' '+o.extra.n+' atropelou você!'); } }
