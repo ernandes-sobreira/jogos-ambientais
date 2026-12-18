@@ -48,6 +48,13 @@ details{font-size:.86rem;color:var(--mu)}details summary{font-weight:800;color:v
 .acao{position:absolute;border:3px solid #fff;border-radius:999px;font:900 .95rem/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;padding:16px 12px;min-width:104px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
 #bBeber{left:12px;bottom:26px;background:rgba(28,126,214,.92)}
 #bObs{right:12px;bottom:26px;background:rgba(47,125,79,.92);min-width:120px;font-size:1.05rem;padding:20px 12px}
+#bFoto{right:12px;bottom:108px;background:rgba(112,72,232,.92);display:flex;align-items:center;justify-content:center;gap:8px;min-width:120px}#bFoto svg{width:26px;height:22px}
+#toque{position:absolute;transform:translate(-50%,-100%);background:rgba(255,255,255,.95);border:3px solid #2f9e44;color:#1f5a38;font-weight:900;font-size:.95rem;border-radius:14px;padding:6px 10px;pointer-events:none;white-space:nowrap;animation:balanca .6s infinite alternate}
+#toque:after{content:'';position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);border:7px solid transparent;border-top-color:#2f9e44}
+@keyframes balanca{to{margin-top:-6px}}
+#jogo.modoAprox #bFoto,#jogo.modoAprox #toque{display:none}
+#aprox.soFoto #apBotoes,#aprox.soFoto #aAnota{display:none}
+.op.c3{background:#fff;color:#1f2937;border-color:#1f2937}
 #bSom{position:absolute;left:10px;top:156px;border:2px solid var(--tx);background:rgba(255,255,255,.9);border-radius:12px;padding:5px 10px;font-weight:800;font-size:.75rem}
 #jogo.modoAprox .hud,#jogo.modoAprox #bObs,#jogo.modoAprox #bBeber,#jogo.modoAprox #sair,#jogo.modoAprox #bSom,#jogo.modoAprox #dica,#jogo.modoAprox #faixa{display:none}
 #jogo.modoAprox #barras{top:auto;bottom:228px;width:min(260px,64vw)}#jogo.modoAprox #aviso{top:118px}
@@ -107,10 +114,11 @@ details{font-size:.86rem;color:var(--mu)}details summary{font-weight:800;color:v
       <div class="g1"><b>Deslize para os lados</b>Troca de trilha</div>
       <div class="g2"><b>Deslize para cima</b>Pula raiz, pedra e tronco</div>
       <div class="g3"><b>Deslize para baixo</b>Abaixa sob galho e cipó</div>
-      <div class="g4"><b>Botões na tela</b>Observar e Beber</div>
+      <div class="g4"><b>Toque na descoberta</b>Ou use Observar, Foto e Beber</div>
     </div>
     <ul class="regras">
-      <li>Perto de uma descoberta, toque em <b>Observar</b>. A caminhada para e você chega perto dela.</li>
+      <li>Toque no bicho, na planta, no rastro ou na água da trilha. Você escolhe: observar de perto, tirar foto daqui ou seguir caminhando.</li>
+      <li>O botão <b>OBSERVAR</b> leva até a descoberta mais próxima. O botão <b>FOTO</b> fotografa de onde você está.</li>
       <li>Arraste o dedo na tela para mirar a câmera até a descoberta entrar no quadro.</li>
       <li>Abaixe, esconda-se atrás do arbusto e afaste o galho que tapa a visão.</li>
       <li>Bicho percebe quem chega em pé. Se a barra de atenção encher, ele vai embora.</li>
@@ -122,7 +130,7 @@ details{font-size:.86rem;color:var(--mu)}details summary{font-weight:800;color:v
       <li>A água baixa com o tempo. Beba quando a barra estiver pela metade.</li>
       <li>Antes de cada fase, escolha 3 itens para a mochila conforme o tempo.</li>
       <li>Chuva: capa. Vento: corta-vento. Frio: agasalho. Calor: água extra e chapéu. Sol: protetor e boné.</li>
-      <li>Teclado: setas ou A, W, S, D; E observa; B bebe. Perto da descoberta: setas miram, X abaixa, C chega perto, H esconde, G afasta o galho, F fotografa, E anota.</li>
+      <li>Teclado: setas ou A, W, S, D; E observa; F fotografa; B bebe. Perto da descoberta: setas miram, X abaixa, C chega perto, H esconde, G afasta o galho, F fotografa, E anota.</li>
     
 </ul>
   </div>
@@ -147,6 +155,8 @@ details{font-size:.86rem;color:var(--mu)}details summary{font-weight:800;color:v
   <div id="pts"></div>
   <div id="quadro"><img id="qImg" alt=""><b id="qNome"></b></div>
   <button id="bBeber" class="acao">BEBER 3</button>
+  <div id="toque" class="oculto">Toque aqui</div>
+  <button id="bFoto" class="acao"><svg viewBox="0 0 26 22"><rect x="1" y="5" width="24" height="16" rx="3" fill="#fff"/><rect x="8" y="1" width="10" height="6" rx="2" fill="#fff"/><circle cx="13" cy="13" r="5" fill="#7048e8"/></svg>FOTO</button>
   <button id="bObs" class="acao apagado">OBSERVAR</button>
   <button id="sair">Sair</button><button id="bSom">SOM LIGADO</button>
   <div id="aprox" class="oculto">
@@ -606,31 +616,59 @@ function fileira(z){
   else if(g.enxPend>0&&Math.random()<.7){ g.enxPend--; poeEnx(z); }
   else if(Math.random()<.45+f*.03+(g.fechada?.2:0)) poeObst(z);
 }
-function alcance(){ const g=G; return (g.fechada?5.2:9-g.fase*.35)*(g.mochila.includes('binoculo')?1.35:1); }
+function alcance(){ const g=G; return (g.fechada?7:10-g.fase*.3)*(g.mochila.includes('binoculo')?1.3:1); }
 function pode(o){ const it=D[o.desc], d=Math.abs(G.trilha-o.trilhas[0]); return it.longe?d>=1:it.chao?d<=1:d===0; }
 
 /* ---------- aproximação: mudar de posição, abaixar, esconder, afastar galho, mirar a câmera ---------- */
 const FOTO_PTS=[15,60,120], FOTO_NOME=['Foto fraca','Foto boa','Foto ótima'];
 function observar(){
   const g=G; if(!g||g.fim||g.parado||g.ap) return; const o=g.alvo;
-  if(!o){ aviso('Nada por perto para observar. Fique do lado da descoberta','#6b7280'); return; }
-  entraAprox(o);
+  if(!o){ aviso('Nada por perto para observar. Toque no bicho ou na planta quando aparecer','#6b7280'); return; }
+  entraAprox(o,'obs');
 }
-function entraAprox(o){
+function maisPerto(){ let b=null; G.objs.forEach(o=>{ if(o.tipo==='desc'&&!o.fugiu&&o.position.z<1.2&&o.position.z>-16&&(!b||o.position.z>b.position.z)) b=o; }); return b; }
+function fotoTrilha(){ const g=G; if(!g||g.fim||g.parado||g.ap) return; const o=maisPerto();
+  if(!o){ aviso('Nada para fotografar por perto. Toque no bicho ou na planta','#6b7280'); return; } entraAprox(o,'foto'); }
+function tipoDesc(it){ return it.cat==='rastro'?'Um rastro no chão':it.cat==='rocha'?'Uma paisagem de rocha':it.cat==='fruto'?'Algo caído no chão':it.cat==='fungo'?'Algo no tronco':it.cat==='planta'?'Uma planta diferente':it.longe?'Um bicho para ver de longe':'Um bicho!'; }
+function escolha(o){
+  const g=G, it=D[o.desc], c=abre(true); el('h3',tipoDesc(it),null,c);
+  el('p',it.longe?'Este bicho se observa de longe, sem chegar perto.':o.bicho?'Chegue abaixado e devagar para ele não fugir.':'O que você quer fazer?',null,c);
+  if(it.longe||o.bicho) el('p','O que você quer fazer?',null,c);
+  const op=(id,t,cls,f)=>{ const b=el('button',t,'op '+cls,c); b.id=id; b.onclick=f; return b; };
+  if(!o.visto) op('eObs',it.longe?'Observar de longe':'Observar de perto','c0',()=>{ fecha(); entraAprox(o,'obs'); });
+  else el('p','Você já anotou esta descoberta.','fonte',c);
+  op('eFoto','Tirar foto daqui','c2',()=>{ fecha(); entraAprox(o,'foto'); });
+  op('eSegue','Seguir caminhando','c3',()=>fecha());
+}
+function toque(x,y){
+  const g=G; if(!g||g.fim||g.parado||g.ap||!R) return false; let melhor=null, md=1e9; const W=window.innerWidth, H=window.innerHeight, v=new THREE.Vector3();
+  const tela=(px,py,pz)=>{ v.set(px,py,pz).project(cam); return [(v.x+1)/2*W,(1-v.y)/2*H,v.z]; };
+  g.objs.forEach(o=>{ if(o.position.z>1.2||o.position.z<-22) return; let alt;
+    if(o.tipo==='desc'&&!o.fugiu){ const it=D[o.desc]; alt=it.alt; } else if(o.tipo==='enx') alt=.3; else return;
+    const a=tela(o.position.x,alt*.45,o.position.z), b=tela(o.position.x,alt,o.position.z); if(a[2]>1) return;
+    const r=Math.max(58,Math.abs(b[1]-a[1])*1.2), d=Math.hypot(x-a[0],y-a[1]); if(d<r&&d<md){ md=d; melhor=o; } });
+  if(!melhor) return false;
+  if(melhor.tipo==='enx') cartaoEnx(); else escolha(melhor); return true;
+}
+function bolha(){ const g=G, b=$('toque'); if(!g||g.ap||g.parado||!g.alvo){ b.classList.add('oculto'); return; }
+  const o=g.alvo, v=new THREE.Vector3(o.position.x,D[o.desc].alt+.75,o.position.z).project(cam); if(v.z>1){ b.classList.add('oculto'); return; }
+  b.classList.remove('oculto'); b.style.left=Math.max(60,Math.min(window.innerWidth-60,(v.x+1)/2*window.innerWidth))+'px'; b.style.top=Math.max(150,(1-v.y)/2*window.innerHeight)+'px'; }
+function entraAprox(o,modo){
   const g=G, it=D[o.desc], h=g.heroi, cy=it.cy!==undefined?it.cy:it.alt*.45;
   const T=new THREE.Vector3(o.position.x,cy,o.position.z), sx=h.position.x, dx=T.x-sx, dz=T.z, d0=Math.max(.6,Math.hypot(dx,dz)), u=new THREE.Vector3(dx/d0,0,dz/d0);
   const dObs=it.longe?Math.max(4.5,it.r*2+2):it.r*1.25+1.4, ap={o,it,T,u,d0,d:Math.max(d0,dObs),dObs,abaixado:false,escondido:false,alerta:0,fuga:0,fotoQ:-1,t:0,
-    yaw:(Math.random()<.5?-1:1)*rnd(g.fechada?.38:.22,g.fechada?.62:.42),pitch:rnd(-.12,.12),bicho:o.bicho,extras:[]};
+    yaw:(Math.random()<.5?-1:1)*rnd(g.fechada?.38:.22,g.fechada?.62:.42),pitch:rnd(-.12,.12),bicho:o.bicho,extras:[],modo:modo||'obs'};
   if(it.longe) ap.d=Math.max(d0,ap.dObs+1.4);
+  if(ap.modo==='foto'){ ap.d=Math.max(d0,it.longe?ap.dObs:it.r*1.1+.9); ap.yaw*=.5; }
   const perp=new THREE.Vector3(u.z,0,-u.x), ponto=k=>new THREE.Vector3(T.x-u.x*k,0,T.z-u.z*k);
-  if(!it.chao&&!it.longe&&Math.random()<(g.fechada?.75:.4)){ ap.gd=it.r*.55+.45; const b=new THREE.Group(), p=ponto(ap.gd); b.position.set(p.x,0,p.z); b.rotation.y=Math.atan2(u.x,u.z);
+  if(ap.modo==='obs'&&!it.chao&&!it.longe&&Math.random()<(g.fechada?.75:.4)){ ap.gd=it.r*.55+.45; const b=new THREE.Group(), p=ponto(ap.gd); b.position.set(p.x,0,p.z); b.rotation.y=Math.atan2(u.x,u.z);
     const ramo=grupo(b,-.9,cy,0); pm(GEO.cil,M.casca,.035,2.2,.035,.9,0,0,ramo).rotation.z=Math.PI/2; for(let i=0;i<16;i++){ const f=esf(i%2?M.folha:M.folha2,.15+it.r*.05,.08+it.r*.03,.03,.1+i*.12,rnd(-.22,.22)*(1+it.r*.2),rnd(-.04,.04),ramo); f.rotation.z=rnd(-.8,.8); } for(let i=0;i<4;i++){ const t=pm(GEO.cil,M.casca,.015,.5,.015,.4+i*.4,0,0,ramo); t.rotation.z=(i%2?1:-1)*.9; }
     ramo.scale.setScalar(Math.max(1,it.r*.55)); ap.galho=b; ap.ramo=ramo; cena.add(b); ap.extras.push(b); }
-  if(!it.longe&&Math.random()<(g.fechada?.9:.5)){ ap.bd=Math.max(.9,ap.dObs-.6); if(ap.d>ap.bd+.9){ ap.lb=Math.random()<.5?-1:1; const p=ponto(ap.bd).add(perp.clone().multiplyScalar(.75*ap.lb)), b=new THREE.Group(); b.position.copy(p);
+  if(ap.modo==='obs'&&!it.longe&&Math.random()<(g.fechada?.9:.5)){ ap.bd=Math.max(.9,ap.dObs-.6); if(ap.d>ap.bd+.9){ ap.lb=Math.random()<.5?-1:1; const p=ponto(ap.bd).add(perp.clone().multiplyScalar(.75*ap.lb)), b=new THREE.Group(); b.position.copy(p);
       for(let i=0;i<6;i++) esf(i%2?M.folha:M.folha2,rnd(.32,.42),rnd(.26,.34),rnd(.3,.4),rnd(-.45,.45),.26,rnd(-.25,.25),b); ap.arbusto=b; cena.add(b); ap.extras.push(b); } else ap.bd=null; }
   g.ap=ap; g.alvo=null; h.visible=false; o.marca.visible=false;
   $('jogo').classList.add('modoAprox'); $('aprox').classList.remove('oculto'); $('apNome').textContent=it.cat==='rastro'?'Rastro na trilha':it.cat==='planta'||it.cat==='fruto'||it.cat==='fungo'||it.cat==='rocha'?'Algo interessante aqui':it.longe?'Bicho para ver de longe':'Um bicho por perto';
-  $('apAlerta').classList.toggle('oculto',!ap.bicho); cam.fov=window.innerWidth<window.innerHeight?62:48; cam.updateProjectionMatrix(); somPasso(.5); apBotoes(); posCam(0);
+  $('apAlerta').classList.toggle('oculto',!ap.bicho); $('aprox').classList.toggle('soFoto',ap.modo==='foto'); cam.fov=window.innerWidth<window.innerHeight?62:48; cam.updateProjectionMatrix(); somPasso(.5); apBotoes(); posCam(0);
 }
 function posCam(dt){
   const g=G, ap=g.ap, T=ap.T, u=ap.u, eye=ap.escondido?.78:ap.abaixado?.72:1.38, p=new THREE.Vector3(T.x-u.x*ap.d,eye,T.z-u.z*ap.d);
@@ -655,7 +693,8 @@ function apBotoes(){
   $('aEsconde').classList.toggle('oculto',!ap.arbusto); $('aGalho').classList.toggle('oculto',!ap.galho);
   const ok=pode1&&e.dentro&&perto()&&!ap.galho; $('aAnota').classList.toggle('apagado',!ok); $('aAnota').classList.toggle('pisca',ok);
   $('visor').classList.toggle('mira',e.centro&&!ap.galho); $('visor').classList.toggle('dentro',e.dentro&&!e.centro);
-  let dica; if(ap.fuga) dica='O bicho foi embora'; else if(!e.dentro) dica='Arraste o dedo na tela para mirar a câmera'; else if(ap.galho&&ap.d-ap.gd>alcGalho(ap)) dica='Um galho tapa a visão. Chegue mais perto para afastar'; else if(ap.galho) dica='Afaste o galho com cuidado';
+  let dica; if(ap.modo==='foto'){ $('apDica').textContent=ap.fuga?'O bicho foi embora':ap.tirou?'Foto tirada!':!e.dentro?'Arraste o dedo para mirar e toque na câmera':'Toque na câmera para fotografar'; $('uAl').style.width=ap.alerta+'%'; $('uAl').style.background=ap.alerta>70?'#c92a2a':ap.alerta>40?'#e8a100':'#2f9e44'; return; }
+  if(ap.fuga) dica='O bicho foi embora'; else if(!e.dentro) dica='Arraste o dedo na tela para mirar a câmera'; else if(ap.galho&&ap.d-ap.gd>alcGalho(ap)) dica='Um galho tapa a visão. Chegue mais perto para afastar'; else if(ap.galho) dica='Afaste o galho com cuidado';
   else if(ap.bicho&&ap.alerta>65) dica='Ele está desconfiado. Fique quieto e abaixado'; else if(ap.it.longe&&perto()) dica='Daqui já dá para ver. Este bicho se observa de longe'; else if(!perto()) dica=podeEsc?'Dá para chegar escondido atrás do arbusto':'Chegue mais perto, de preferência abaixado';
   else if(!e.centro) dica='Centralize no quadro para a foto sair ótima'; else dica='Pronto! Tire a foto e toque em ANOTAR';
   $('apDica').textContent=dica; $('uAl').style.width=ap.alerta+'%'; $('uAl').style.background=ap.alerta>70?'#c92a2a':ap.alerta>40?'#e8a100':'#2f9e44';
@@ -679,6 +718,7 @@ function aproxPasso(dt){
   if(ap.bicho&&!ap.fuga){ const quieto=ap.escondido?-20:ap.abaixado?-11:(ap.d<ap.dObs+1.3?3:-2); ap.alerta=Math.max(0,Math.min(100,ap.alerta+quieto*dt)); if(ap.alerta>=100) fogeAprox(); }
   const o=ap.o; if(o.mod.anim) o.mod.anim(g.t);
   if(ap.fuga){ ap.fuga-=dt; o.fT+=dt; const l=o.lado||(ap.u.x>0?1:-1), m=o.mod; m.position.x+=l*6*dt; if(ap.it.cat==='ave') m.position.y+=5*dt; else if(ap.it.cat==='aquatico') m.position.y-=1.2*dt; else m.position.y=Math.abs(Math.sin(o.fT*14))*.25; if(ap.fuga<=0) saiAprox(false); }
+  if(ap.sair){ ap.sair-=dt; if(ap.sair<=0){ saiAprox(false); return; } }
   if(g.ap){ posCam(dt); if(++quadro%4===0) apBotoes(); }
 }
 function saiAprox(anotou){
@@ -697,14 +737,15 @@ function anotar(){
 }
 function fotoAprox(){
   const g=G, ap=g.ap; if(!ap||ap.fuga||g.parado||ap.disp) return; ap.disp=true; $('visor').classList.add('clique'); setTimeout(()=>{ ap.disp=false; $('visor').classList.remove('clique'); },380);
-  const e=enquadre(), id=ap.o.desc, nome=ap.it.n, q=ap.galho?0:!e.dentro?0:e.centro&&perto()?2:1;
+  if(ap.modo==='foto'&&ap.tirou) return;
+  const e=enquadre(), id=ap.o.desc, nome=ap.it.n, q=ap.galho?0:!e.dentro?0:e.centro&&perto()?2:1; if(ap.modo==='foto'){ ap.tirou=true; ap.sair=1.3; }
   $('flash').classList.remove('vai'); void $('flash').offsetWidth; $('flash').classList.add('vai'); clique(); alarma(7); if(ap.fuga) return;
   const url=captura(q); ap.o.fotoOk=true; const ant=g.fotos[id]; let ganho=0;
   if(!ant){ g.fotos[id]={url,q}; g.album.push({id,n:nome,url,q}); ganho=FOTO_PTS[q]; }
   else if(q>ant.q){ ganho=FOTO_PTS[q]-FOTO_PTS[ant.q]; ant.url=url; ant.q=q; const a=g.album.find(f=>f.id===id); a.url=url; a.q=q; }
   $('hF').textContent=g.album.length; soma(ganho);
   if(ant&&!ganho) aviso('Você já tem foto igual ou melhor: '+nome,'#6b7280');
-  else aviso(q===2?'Foto ótima!':ap.galho?'Foto fraca: o galho tapou':!e.dentro?'Foto fraca: ficou fora do quadro':!perto()?'Foto boa. Mais perto ela fica ótima':'Foto boa. Centralize para ficar ótima',q===2?'#2f7d4f':q===1?'#7048e8':'#b45309');
+  else aviso(q===2?'Foto ótima!':ap.galho?'Foto fraca: o galho tapou':!e.dentro?'Foto fraca: ficou fora do quadro':!perto()?(ap.modo==='foto'?'Foto boa. Para ficar ótima, observe de perto':'Foto boa. Mais perto ela fica ótima'):'Foto boa. Centralize para ficar ótima',q===2?'#2f7d4f':q===1?'#7048e8':'#b45309');
   $('qImg').src=url; $('qNome').textContent=nome+' · '+FOTO_NOME[q]; $('quadro').style.opacity=1; clearTimeout(g.qT); g.qT=setTimeout(()=>$('quadro').style.opacity=0,2600);
 }
 function captura(q){
@@ -778,7 +819,7 @@ function passo(dt){
     if(o.tipo==='desc'&&o.fugiu){ o.fT+=dt; const l=o.lado||(o.bx<0?-1:1), m=o.mod; m.position.x+=l*6*dt; if(D[o.desc].cat==='ave') m.position.y+=5*dt; else if(D[o.desc].cat==='aquatico') m.position.y-=1.2*dt; else m.position.y=Math.abs(Math.sin(o.fT*14))*.25; }
     else if(o.tipo==='desc'){ const z=o.position.z, it=D[o.desc]; if(o.mod.anim) o.mod.anim(g.t+o.bx);
       if(o.bicho&&!o.visto&&z<1&&((g.trilha===o.trilhas[0]&&z>-2.2&&g.abaixa<=0)||(g.y>.25&&z>-5&&Math.abs(g.trilha-o.trilhas[0])<=1))) fogem.push(o);
-      const naJanela=z>-W&&z<1.2; if(!o.visto){ const ok=naJanela&&pode(o); o.marca.visible=!g.fechada||z>-W; o.marca.material=ok?M.marcaOn:M.marca; o.marca.rotation.y=g.t*3; o.marca.position.y=it.alt+.35+Math.sin(g.t*4)*.08; if(ok&&(!alvo||z>alvo.position.z)) alvo=o; }
+      const naJanela=z>-W&&z<1.2; if(!o.visto){ const ok=naJanela; o.marca.visible=!g.fechada||z>-W-2; o.marca.material=ok?M.marcaOn:M.marca; o.marca.rotation.y=g.t*3; o.marca.position.y=it.alt+.35+Math.sin(g.t*4)*.08; if(ok&&(!alvo||z>alvo.position.z)) alvo=o; }
       if(it.longe&&!o.feito&&Math.abs(z)<.7&&g.trilha===o.trilhas[0]){ o.feito=true; g.energia=Math.max(0,g.energia-6); soma(-60); aviso('Perto demais! '+it.n+': observe de longe, não toque','#c92a2a'); }
       if(!o.visto&&!o.fotoOk&&!o.perdido&&z>1.6){ o.perdido=true; g.perdidos[o.desc]=(g.perdidos[o.desc]||0)+1; g.fasePerd.push(it.n); soma(-40); aviso('Ficou para trás: '+it.n,'#b45309'); } }
     else if(o.tipo==='enx'){ o.fl.material.opacity=.62+.12*Math.sin(g.t*6); const hw=o.trilhas.length*.8+.1; o.children.forEach((f,k)=>{ if(k){ f.position.x+=dt*2.2; if(f.position.x>hw) f.position.x=-hw; } });
@@ -817,7 +858,7 @@ function laco(ms){
   if(!G||G.fim) return; requestAnimationFrame(laco);
   const dt=Math.max(0,Math.min(.05,(ms-ultimo)/1000||0)); ultimo=ms;
   if(!G.pausa){ if(G.parado){ G.t+=dt; if(G.sedeNoCartao){ sedePasso(dt); if(++quadro%6===0){ const a=$('uA'); a.style.width=G.agua+'%'; a.style.background=G.agua<20?'#c92a2a':'#1c7ed6'; } } if(!G.ap) mexeCrianca(G.heroi,G,true); } else passo(dt); somAmb(dt); }
-  if(!G.fim) R.render(cena,cam);
+  if(!G.fim){ R.render(cena,cam); bolha(); }
 }
 function comecar(fi){
   if(!window.THREE){ $('erro3d').textContent='O motor 3D não carregou. Verifique a internet e recarregue a página.'; return; }
@@ -846,20 +887,23 @@ function acao(a){
   else if(a==='abaixa'){ if(G.y>0) G.vy=-12; G.abaixa=Math.max(.75,G.rajada>0?G.rajada+.2:0); }
 }
 let t0=null;
-$('jogo').addEventListener('touchstart',e=>{ if(e.target.closest('button')||e.target.closest('#veu')) return; const t=e.changedTouches[0]; t0={x:t.clientX,y:t.clientY}; e.preventDefault(); },{passive:false});
+let tq=null;
+$('jogo').addEventListener('touchstart',e=>{ if(e.target.closest('button')||e.target.closest('#veu')) return; const t=e.changedTouches[0]; t0={x:t.clientX,y:t.clientY}; tq={x:t.clientX,y:t.clientY,t:performance.now()}; e.preventDefault(); },{passive:false});
 function mira(dx,dy){ const ap=G&&G.ap; if(!ap) return; ap.yaw=Math.max(-1.1,Math.min(1.1,ap.yaw-dx*.0055)); ap.pitch=Math.max(-.8,Math.min(.8,ap.pitch-dy*.0045)); }
 $('jogo').addEventListener('touchmove',e=>{ if(e.target.closest('#veu')) return; e.preventDefault(); if(!t0) return; const t=e.changedTouches[0], dx=t.clientX-t0.x, dy=t.clientY-t0.y;
+  if(tq&&Math.hypot(t.clientX-tq.x,t.clientY-tq.y)>14) tq=null;
   if(G&&G.ap){ mira(dx,dy); t0={x:t.clientX,y:t.clientY}; return; }
   if(Math.max(Math.abs(dx),Math.abs(dy))<26) return; acao(Math.abs(dx)>Math.abs(dy)?(dx>0?'dir':'esq'):(dy<0?'pula':'abaixa')); t0=null; },{passive:false});
-$('jogo').addEventListener('touchend',()=>{ t0=null; });
+$('jogo').addEventListener('touchend',e=>{ t0=null; if(tq&&performance.now()-tq.t<450&&G&&!G.ap){ const t=e.changedTouches[0]; toque(t.clientX,t.clientY); } tq=null; });
+$('cena').addEventListener('click',e=>{ if(G&&!G.ap) toque(e.clientX,e.clientY); });
 let m0=null; $('jogo').addEventListener('mousedown',e=>{ if(G&&G.ap&&!e.target.closest('button')) m0={x:e.clientX,y:e.clientY}; }); window.addEventListener('mousemove',e=>{ if(!m0) return; mira(e.clientX-m0.x,e.clientY-m0.y); m0={x:e.clientX,y:e.clientY}; }); window.addEventListener('mouseup',()=>{ m0=null; });
 window.addEventListener('keydown',e=>{ if(!G||G.fim) return;
   if(G.parado){ const bs=$('cartao').querySelectorAll('.op'); if(bs.length&&!G.respondeu&&['1','2','3'].includes(e.key)&&bs[+e.key-1]) bs[+e.key-1].click(); else if(e.key==='Enter'){ const s=$('bSeguir')||$('bPronto'); if(s) s.click(); } return; }
   if(G.ap){ const q={ArrowLeft:[-40,0],ArrowRight:[40,0],ArrowUp:[0,-35],ArrowDown:[0,35]}[e.key]; if(q){ mira(q[0],q[1]); e.preventDefault(); return; }
     const f={x:()=>apAcao('abaixa'),X:()=>apAcao('abaixa'),c:()=>apAcao('perto'),C:()=>apAcao('perto'),h:()=>apAcao('esconde'),H:()=>apAcao('esconde'),g:()=>apAcao('galho'),G:()=>apAcao('galho'),f:fotoAprox,F:fotoAprox,e:anotar,E:anotar,Escape:()=>saiAprox(false)}[e.key]; if(f) f(); return; }
   const k={ArrowLeft:'esq',a:'esq',A:'esq',ArrowRight:'dir',d:'dir',D:'dir',ArrowUp:'pula',w:'pula',W:'pula',' ':'pula',ArrowDown:'abaixa',s:'abaixa',S:'abaixa'}[e.key];
-  if(k){ acao(k); e.preventDefault(); } else if(e.key==='e'||e.key==='E') observar(); else if(e.key==='b'||e.key==='B') beber(); });
-$('bObs').onclick=observar; $('bBeber').onclick=beber;
+  if(k){ acao(k); e.preventDefault(); } else if(e.key==='e'||e.key==='E') observar(); else if(e.key==='f'||e.key==='F') fotoTrilha(); else if(e.key==='b'||e.key==='B') beber(); });
+$('bObs').onclick=observar; $('bFoto').onclick=fotoTrilha; $('bBeber').onclick=beber;
 $('aAbaixa').onclick=()=>apAcao('abaixa'); $('aPerto').onclick=()=>apAcao('perto'); $('aEsconde').onclick=()=>apAcao('esconde'); $('aGalho').onclick=()=>apAcao('galho');
 $('aFoto').onclick=fotoAprox; $('aAnota').onclick=anotar; $('aVolta').onclick=()=>saiAprox(false);
 $('bSom').onclick=()=>{ SOM.on=!SOM.on; try{ localStorage.setItem('td_som',SOM.on?'1':'0'); }catch(e){} somIni(); somTom(); }; somTom();
