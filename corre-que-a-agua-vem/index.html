@@ -127,7 +127,7 @@ input{width:100%;border:2px solid var(--az);border-radius:12px;padding:12px;font
       <li>A régua no canto de baixo mostra quantos milímetros já choveu no jogo e o nível de aviso do INMET: amarelo, laranja e vermelho. Quanto mais chuva, mais rápido a água sobe.</li>
       <li>A rua é reta e larga, com casas dos dois lados. A altura da água muda tudo: em poças, na canela, no joelho, na cintura ou acima do capô dos carros.</li>
       <li>Com pouca água os carros ainda passam devagar. Com mais água eles param e enchem. Com muita água boiam e rodam na correnteza. A canoa só aparece quando a água chega perto do teto dos carros.</li>
-      <li>Os vizinhos que ajudam idosos e crianças caminham para a frente, para longe da água que vem por trás, mais devagar que você. No telhado, quem espera socorro acena.</li>
+      <li>Os vizinhos aflitos que ajudam idosos e crianças andam depressa para a frente, para longe da água que vem por trás, mais devagar que você. No telhado, quem espera socorro acena.</li>
       <li>A pessoa que você resgata corre um pouco com você e depois fica na lateral da calçada alta.</li>
       <li>Pegue as peças do kit de emergência pelo caminho: documentos no saco plástico, remédios, água potável, lanterna e roupas. Com as cinco, o kit fica completo. Algumas estão no alto: pule para pegar. As árvores da calçada são sólidas: desvie.</li>
       <li>No mercado, entre no anel para ajudar quem puxa a água com o rodo ou sobe as mercadorias. Na rotatória, desvie da ilha e do carro que contorna.</li>
@@ -479,19 +479,21 @@ function fazLado(F,dAt){
 /* ---------- quadra: casas dos dois lados, coladas na calçada ---------- */
 const quadraLado=(F,l)=>!['casa','ponte'].includes(F.modo) && !(F.corrego && l<0);
 const QPASSO=4.8, QN=16;
-function fazGente(f,esc){ const o=GENTE[f](), p=fazPessoa(o); p.sombra.visible=false; p.scale.setScalar(esc||o.e||.92); return p; }
+function fazGente(f,esc){ const o=GENTE[f](), p=fazPessoa(o); p.sombra.visible=false; esf(M.preto,.038,.046,.02,0,-.088,-.152,p.cab); [-1,1].forEach(l=>{ esf(M.preto,.05,.012,.012,l*.065,.062,-.152,p.cab).rotation.z=l*.4; }); p.fase=Math.random()*6; p.scale.setScalar(esc||o.e||.92); return p; }
 function fazAjuda(){ const g=new THREE.Group(), k=sorteia(['idoso','crianca','sacos']); g.npcs=[];
   if(k==='idoso'){ const a=fazGente('morador'), b=fazGente(sorteia(['idoso','idosa'])); a.position.x=-.32; b.position.x=.3; a.bD.rotation.z=-1.1; a.bD.rotation.x=-.3; b.bD.rotation.x=-.5; const bg=pm(GEO.cil,M.tronco,.025,.95,.025,.42,.47,-.15,b); bg.rotation.x=.15; a.anim='guia'; b.anim='anda'; g.add(a,b); g.npcs.push(a,b); }
   else if(k==='crianca'){ const a=fazGente('moradora'), c=fazGente('crianca',.55); c.position.set(0,1.45,.05); c.pE.rotation.x=c.pD.rotation.x=-1.3; c.pE.rotation.z=.5; c.pD.rotation.z=-.5; a.bE.rotation.x=a.bD.rotation.x=-2.5; a.anim='carrega'; a.add(c); g.add(a); g.npcs.push(a); }
   else { const a=fazGente('morador'), b=fazGente('moradora'); a.position.x=-.4; b.position.x=.4; [a,b].forEach(p=>{ p.anim='saco'; p.tronco.rotation.x=.5; p.bE.rotation.x=p.bD.rotation.x=-1.2; }); esf(M.saco,.3,.15,.2,-.4,.75,-.45,g); for(let i=0;i<3;i++) esf(M.saco,.3,.15,.2,-.6+i*.6,.12,-.95,g); g.add(a,b); g.npcs.push(a,b); }
   return g; }
-function animaGente(lista,t){ lista.forEach((p,j)=>{ const f=t*6+(p.fase||j*1.7), w=Math.sin(f);
-  if(p.anim==='acena'){ p.bE.rotation.x=-2.7; p.bE.rotation.z=.35+.35*Math.sin(t*7+(p.fase||j)); p.bD.rotation.x=-2.6+.25*Math.sin(t*7+1.5+(p.fase||j)); }
-  else if(p.anim==='saco'){ p.tronco.rotation.x=.45+.2*Math.sin(t*3+j); p.bE.rotation.x=p.bD.rotation.x=-1.1-.3*Math.sin(t*3+j); }
-  else { p.pE.rotation.x=w*.5; p.pD.rotation.x=-w*.5; if(p.anim==='anda') { p.bE.rotation.x=-w*.4; } if(p.anim==='guia') p.bE.rotation.x=-w*.4; p.tronco.position.y=(p.tronco.y0??(p.tronco.y0=p.tronco.position.y))+Math.abs(w)*.03; } }); }
+function animaGente(lista,t){ lista.forEach((p,j)=>{ const ph=p.fase||j*1.7, w=Math.sin(t*9+ph);
+  if(p.y0==null) p.y0=p.position.y;
+  if(p.anim==='acena'){ p.bE.rotation.x=-2.8; p.bD.rotation.x=-2.8; p.bE.rotation.z=.5*Math.sin(t*11+ph); p.bD.rotation.z=-.5*Math.sin(t*11+ph+1); p.position.y=p.y0+Math.abs(Math.sin(t*5+ph))*.09; p.cab.rotation.y=.5*Math.sin(t*2+ph); }
+  else if(p.anim==='saco'){ p.tronco.rotation.x=.45+.25*Math.sin(t*5+ph); p.bE.rotation.x=p.bD.rotation.x=-1.1-.35*Math.sin(t*5+ph); p.cab.rotation.y=Math.sin(t*1.3+ph)>.7?1.1:0; }
+  else { p.pE.rotation.x=w*.65; p.pD.rotation.x=-w*.65; if(p.anim==='anda') p.bE.rotation.x=-w*.5; if(p.anim==='guia'){ p.bE.rotation.x=-1.7+.6*Math.sin(t*9+ph); }
+    p.cab.rotation.y+=((Math.sin(t*1.4+ph)>.65?2.4:0)-p.cab.rotation.y)*.15; p.tronco.position.y=(p.tronco.y0??(p.tronco.y0=p.tronco.position.y))+Math.abs(w)*.04; } }); }
 function fazQuadra(l){ const larg=rnd(3.9,4.5), pf=2.8, loja=Math.random()<.35, r=new THREE.Group(), c=fazCasa(larg,loja,pf,true); c.rotation.y=l<0?Math.PI/2:-Math.PI/2; r.add(c);
   cx(M.concreto,.7,.12,larg*1.04,-l*(pf/2+.35),0,0,r);
-  if(Math.random()<((G&&G.prof>.5)?.1:.32)){ const a=fazAjuda(); a.position.set(-l*(pf/2+.42),.12,rnd(-.9,.9)); const anda=a.npcs.some(p=>p.anim!=='saco'); if(anda){ a.rotation.y=0; a.vz=-rnd(.9,1.3); a.position.x=-l*(pf/2+.55); } else a.rotation.y=-l*Math.PI/2*.7; r.add(a); r.npcs=a.npcs; r.ajuda=a; }
+  if(Math.random()<((G&&G.prof>.5)?.1:.32)){ const a=fazAjuda(); a.position.set(-l*(pf/2+.42),.12,rnd(-.9,.9)); const anda=a.npcs.some(p=>p.anim!=='saco'); if(anda){ a.rotation.y=0; a.vz=-rnd(1.5,2.1); a.position.x=-l*(pf/2+.55); } else a.rotation.y=-l*Math.PI/2*.7; r.add(a); r.npcs=a.npcs; r.ajuda=a; }
   const pr=G?G.prof:0, chance=pr>.5?.5:pr>.25?.25:.08;
   if(Math.random()<chance){ const n=1+Math.floor(Math.random()*(pr>.5?3:2)), topo=c.alt-.12+.558*c.alt-.03; r.npcs=r.npcs||[];
     for(let i=0;i<n;i++){ const p=fazGente(sorteia(['morador','moradora','idoso','moradora','morador']),.8); p.position.set(0,topo,-c.pf*.3+i*(c.pf*.6/Math.max(1,n-1||1))); p.rotation.y=Math.PI; p.anim='acena'; p.fase=Math.random()*6;
@@ -767,9 +769,9 @@ function passo(dt){
   g.lentoN=false; const tx=h.position.x, temCalc0=!['casa','ponte','prep'].includes(F.modo), naCalcada=temCalc0 && Math.abs(h.position.x)>MEIO+.1; g.piso=naCalcada?CALC:0; if(g.canoa>0) g.piso=Math.max(g.piso,g.prof-.22); if(F.modo==='casa' && pd>118){ g.piso=Math.min(2.66,(pd-118)/18.2*2.66); if(!g.subiuCasa && pd>136){ g.subiuCasa=true; g.pts+=300; toast('Você subiu para o andar de cima, longe da água +300','#2f9e44'); } }
   g.objs=g.objs.filter(o=>{
     o.position.z+=anda+(o.vz||0)*dt; o.position.x=o.bx+curva(o.position.z);
-    if(o.rod) o.rod.position.y=Math.max(.06,g.prof+.02-o.position.y); if(o.roda) o.carro.rotation.y+=o.roda*dt; if(o.npcs && o.position.z>-45) o.npcs.forEach((p,i)=>{ if(p.bx0==null) p.bx0=p.position.x; const l=Math.sign(p.bx0), a=g.t*1.3+i*1.3, v=Math.cos(a);
-      if(p.rodo){ p.position.x=p.bx0-l*.22*(1+Math.sin(a)); const w=Math.sin(g.t*5.2+i)*Math.abs(v); p.pE.rotation.x=w*.45; p.pD.rotation.x=-w*.45; p.tronco.rotation.x=.4+.12*Math.abs(v); }
-      else { p.position.x=p.bx0+l*.45*(1+Math.sin(a)); p.rotation.y=(v>0?-l:l)*Math.PI/2; const w=Math.sin(g.t*7+i)*Math.min(1,Math.abs(v)*1.5); p.pE.rotation.x=w*.55; p.pD.rotation.x=-w*.55; p.position.y=.12+.03*Math.abs(w); } });
+    if(o.rod) o.rod.position.y=Math.max(.06,g.prof+.02-o.position.y); if(o.roda) o.carro.rotation.y+=o.roda*dt; if(o.npcs && o.position.z>-45) o.npcs.forEach((p,i)=>{ if(p.bx0==null) p.bx0=p.position.x; const l=Math.sign(p.bx0), a=g.t*2+i*1.3, v=Math.cos(a);
+      if(p.rodo){ p.position.x=p.bx0-l*.22*(1+Math.sin(a)); const w=Math.sin(g.t*8+i)*Math.abs(v); p.pE.rotation.x=w*.45; p.pD.rotation.x=-w*.45; p.tronco.rotation.x=.4+.12*Math.abs(v); }
+      else { p.position.x=p.bx0+l*.45*(1+Math.sin(a)); p.rotation.y=(v>0?-l:l)*Math.PI/2; const w=Math.sin(g.t*10+i)*Math.min(1,Math.abs(v)*1.5); p.pE.rotation.x=w*.55; p.pD.rotation.x=-w*.55; p.position.y=.12+.03*Math.abs(w); } });
     if(o.orb){ o.orb.rotation.y+=o.orbW*dt; const a=o.orb.rotation.y, cxw=o.position.x+2.2*Math.cos(a), czw=o.position.z-2.2*Math.sin(a); if(!o.orbBateu && g.canoa<=0 && Math.abs(czw)<1.5 && Math.abs(tx-cxw)<.95 && g.y<1.1){ o.orbBateu=true; tropeca(2,'O carro estava contornando a rotatória! Olhe antes de passar'); } }
     if(o.gira){ o.gira.rotation.y+=dt*3; o.gira.position.y=(o.ky!=null?o.ky:.9)+.08*Math.sin(g.t*4); } if(o.rod) o.rod.rotation.y+=dt*5;
     if(o.bolhas) o.bolhas.forEach(e=>{ e.scale.x=.1+.05*Math.sin(g.t*4+e.f); });
