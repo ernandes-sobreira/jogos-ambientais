@@ -127,6 +127,7 @@ input{width:100%;border:2px solid var(--az);border-radius:12px;padding:12px;font
       <li>A régua no canto de baixo mostra quantos milímetros já choveu no jogo e o nível de aviso do INMET: amarelo, laranja e vermelho. Quanto mais chuva, mais rápido a água sobe.</li>
       <li>A rua é reta e larga, com casas dos dois lados. A altura da água muda tudo: em poças, na canela, no joelho, na cintura ou acima do capô dos carros.</li>
       <li>Com pouca água os carros ainda passam devagar. Com mais água eles param e enchem. Com muita água boiam e rodam na correnteza. A canoa só aparece quando a água chega perto do teto dos carros.</li>
+      <li>Os vizinhos que ajudam idosos e crianças caminham para a frente, para longe da água que vem por trás, mais devagar que você. No telhado, quem espera socorro acena.</li>
       <li>A pessoa que você resgata corre um pouco com você e depois fica na lateral da calçada alta.</li>
       <li>Pegue as peças do kit de emergência pelo caminho: documentos no saco plástico, remédios, água potável, lanterna e roupas. Com as cinco, o kit fica completo. Algumas estão no alto: pule para pegar. As árvores da calçada são sólidas: desvie.</li>
       <li>No mercado, entre no anel para ajudar quem puxa a água com o rodo ou sobe as mercadorias. Na rotatória, desvie da ilha e do carro que contorna.</li>
@@ -490,7 +491,7 @@ function animaGente(lista,t){ lista.forEach((p,j)=>{ const f=t*6+(p.fase||j*1.7)
   else { p.pE.rotation.x=w*.5; p.pD.rotation.x=-w*.5; if(p.anim==='anda') { p.bE.rotation.x=-w*.4; } if(p.anim==='guia') p.bE.rotation.x=-w*.4; p.tronco.position.y=(p.tronco.y0??(p.tronco.y0=p.tronco.position.y))+Math.abs(w)*.03; } }); }
 function fazQuadra(l){ const larg=rnd(3.9,4.5), pf=2.8, loja=Math.random()<.35, r=new THREE.Group(), c=fazCasa(larg,loja,pf,true); c.rotation.y=l<0?Math.PI/2:-Math.PI/2; r.add(c);
   cx(M.concreto,.7,.12,larg*1.04,-l*(pf/2+.35),0,0,r);
-  if(Math.random()<((G&&G.prof>.5)?.1:.32)){ const a=fazAjuda(); a.position.set(-l*(pf/2+.42),.12,rnd(-.9,.9)); a.rotation.y=-l*Math.PI/2*.7; r.add(a); r.npcs=a.npcs; }
+  if(Math.random()<((G&&G.prof>.5)?.1:.32)){ const a=fazAjuda(); a.position.set(-l*(pf/2+.42),.12,rnd(-.9,.9)); const anda=a.npcs.some(p=>p.anim!=='saco'); if(anda){ a.rotation.y=0; a.vz=-rnd(.9,1.3); a.position.x=-l*(pf/2+.55); } else a.rotation.y=-l*Math.PI/2*.7; r.add(a); r.npcs=a.npcs; r.ajuda=a; }
   const pr=G?G.prof:0, chance=pr>.5?.5:pr>.25?.25:.08;
   if(Math.random()<chance){ const n=1+Math.floor(Math.random()*(pr>.5?3:2)), topo=c.alt-.12+.558*c.alt-.03; r.npcs=r.npcs||[];
     for(let i=0;i<n;i++){ const p=fazGente(sorteia(['morador','moradora','idoso','moradora','morador']),.8); p.position.set(0,topo,-c.pf*.3+i*(c.pf*.6/Math.max(1,n-1||1))); p.rotation.y=Math.PI; p.anim='acena'; p.fase=Math.random()*6;
@@ -766,7 +767,9 @@ function passo(dt){
   g.lentoN=false; const tx=h.position.x, temCalc0=!['casa','ponte','prep'].includes(F.modo), naCalcada=temCalc0 && Math.abs(h.position.x)>MEIO+.1; g.piso=naCalcada?CALC:0; if(g.canoa>0) g.piso=Math.max(g.piso,g.prof-.22); if(F.modo==='casa' && pd>118){ g.piso=Math.min(2.66,(pd-118)/18.2*2.66); if(!g.subiuCasa && pd>136){ g.subiuCasa=true; g.pts+=300; toast('Você subiu para o andar de cima, longe da água +300','#2f9e44'); } }
   g.objs=g.objs.filter(o=>{
     o.position.z+=anda+(o.vz||0)*dt; o.position.x=o.bx+curva(o.position.z);
-    if(o.rod) o.rod.position.y=Math.max(.06,g.prof+.02-o.position.y); if(o.roda) o.carro.rotation.y+=o.roda*dt; if(o.npcs && o.position.z>-45) o.npcs.forEach((p,i)=>{ if(p.rodo){ p.tronco.rotation.x=.4+.15*Math.sin(g.t*3+i); const w=Math.sin(g.t*3+i); p.pE.rotation.x=w*.3; p.pD.rotation.x=-w*.3; } else { const w=Math.sin(g.t*6+i); p.pE.rotation.x=w*.5; p.pD.rotation.x=-w*.5; p.position.y=.12+.03*Math.abs(w); } });
+    if(o.rod) o.rod.position.y=Math.max(.06,g.prof+.02-o.position.y); if(o.roda) o.carro.rotation.y+=o.roda*dt; if(o.npcs && o.position.z>-45) o.npcs.forEach((p,i)=>{ if(p.bx0==null) p.bx0=p.position.x; const l=Math.sign(p.bx0), a=g.t*1.3+i*1.3, v=Math.cos(a);
+      if(p.rodo){ p.position.x=p.bx0-l*.22*(1+Math.sin(a)); const w=Math.sin(g.t*5.2+i)*Math.abs(v); p.pE.rotation.x=w*.45; p.pD.rotation.x=-w*.45; p.tronco.rotation.x=.4+.12*Math.abs(v); }
+      else { p.position.x=p.bx0+l*.45*(1+Math.sin(a)); p.rotation.y=(v>0?-l:l)*Math.PI/2; const w=Math.sin(g.t*7+i)*Math.min(1,Math.abs(v)*1.5); p.pE.rotation.x=w*.55; p.pD.rotation.x=-w*.55; p.position.y=.12+.03*Math.abs(w); } });
     if(o.orb){ o.orb.rotation.y+=o.orbW*dt; const a=o.orb.rotation.y, cxw=o.position.x+2.2*Math.cos(a), czw=o.position.z-2.2*Math.sin(a); if(!o.orbBateu && g.canoa<=0 && Math.abs(czw)<1.5 && Math.abs(tx-cxw)<.95 && g.y<1.1){ o.orbBateu=true; tropeca(2,'O carro estava contornando a rotatória! Olhe antes de passar'); } }
     if(o.gira){ o.gira.rotation.y+=dt*3; o.gira.position.y=(o.ky!=null?o.ky:.9)+.08*Math.sin(g.t*4); } if(o.rod) o.rod.rotation.y+=dt*5;
     if(o.bolhas) o.bolhas.forEach(e=>{ e.scale.x=.1+.05*Math.sin(g.t*4+e.f); });
@@ -811,7 +814,7 @@ function passo(dt){
   });
   if(g.lentoN && !g.lento && !g.avisouLento){ g.avisouLento=true; toast('Bueiro entupido de lixo: a água acumula e você anda devagar','#8a5a2b'); } g.lento=g.lentoN;
   const blocos=g.objs.filter(o=>(o.tipo==='seguro'&&F.modo!=='casa')||o.ori==='mercado').map(o=>({z:o.position.z,l:Math.sign(o.bx),r:o.ori==='mercado'?5:3.1}));
-  for(let i=0;i<g.quadra.length;i++){ let q=g.quadra[i]; q.position.z+=anda; if(q.position.z>9){ mundo.remove(q); const n=fazQuadra(q.lado); n.position.z=q.position.z-QN*QPASSO; mundo.add(n); g.quadra[i]=q=n; } q.visible=quadraLado(F,q.lado) && !blocos.some(b=>b.l===q.lado && Math.abs(b.z-q.position.z)<b.r+2.2); if(q.npcs && q.visible && q.position.z>-50) animaGente(q.npcs,g.t); }
+  for(let i=0;i<g.quadra.length;i++){ let q=g.quadra[i]; q.position.z+=anda; if(q.position.z>9){ mundo.remove(q); const n=fazQuadra(q.lado); n.position.z=q.position.z-QN*QPASSO; mundo.add(n); g.quadra[i]=q=n; } q.visible=quadraLado(F,q.lado) && !blocos.some(b=>b.l===q.lado && Math.abs(b.z-q.position.z)<b.r+2.2); if(q.ajuda && q.ajuda.vz) q.ajuda.position.z+=q.ajuda.vz*dt; if(q.npcs && q.visible && q.position.z>-50) animaGente(q.npcs,g.t); }
   for(let i=0;i<g.cenario.length;i++){ const o=g.cenario[i]; o.position.z+=anda; o.position.x=o.bx+curva(o.position.z); o.visible=!(Math.abs(o.bx)<7 && blocos.some(b=>b.l===Math.sign(o.bx) && Math.abs(b.z-o.position.z)<b.r));
     if(o.position.z>8 || (F.modo==='casa') !== !!o.casa){ mundo.remove(o); const nz=o.position.z>8?o.position.z-93:o.position.z, n=fazLado(F,F.modo==='casa'?pd-nz:undefined); n.position.z=nz; mundo.add(n); g.cenario[i]=n; } }
   g.parts=g.parts.filter(p=>{ p.vida-=dt; p.v[1]-=14*dt; p.position.x+=p.v[0]*dt; p.position.y+=p.v[1]*dt; p.position.z+=(p.v[2]+g.vel)*dt; if(p.vida<=0||p.position.y<0){ mundo.remove(p); return false; } return true; });
