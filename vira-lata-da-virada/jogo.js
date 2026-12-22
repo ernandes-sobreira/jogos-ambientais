@@ -106,7 +106,7 @@ function pause(quiet=false){
  silence()
  $('lembrete').textContent=game.aim?'Arraste a mira até o balde de fogos e solte para lançar confete. Use as setas e F no teclado.':'ATRÁS (A) acerta o agente na van. FRENTE (D) acerta o perseguidor à frente ou intercepta o rojão. LATIR (F) acalma o gato e a raiva. MORTAL (R) salta alto. M derruba a moto. Se cair no bueiro, procure a escada.'
  if(game.special)$('lembrete').textContent=game.special.kind==='resgate'?
-   'Toque para andar ou use as setas. Reúna cães e gatos. Use LATIR perto do abrigo para liberar a saída. A terceira captura encerra o resgate.':
+   'Toque nos bichos ou use BUSCAR para ir até a chave e depois até cada animal. LATIR afasta os agentes. Com todos reunidos, toque em ABRIGO. Os cães liberam a entrada. Evite a terceira captura.':
    'Use LATIR para abrir a guarda, deter o puçá ou devolver um foguete. A mordida na canela abre a guarda. Combine soco, chute e voadeira. Teclado · F late, espaço soca, R morde, A chuta e D dá voadeira.'
  if(game.special?.kind==='esgoto')txt($('lembrete'),'Pule duas vezes para dar um mortal. Atire nos ratos e na comporta. Chegue à escada antes que a água suba. No teclado, use espaço e F.')
  txt($('reiniciar'),game.quick?'RECOMEÇAR':game.practice?'NOVO TREINO':'REINICIAR FASE')
@@ -450,7 +450,7 @@ function jump(){
  if(active()&&game.special){
    const d=game.special
    if(d.kind==='esgoto')Esgoto.jump(d,specialEvent)
-   else if(d.kind==='resgate')A.route(d,d.home.x,d.home.y-12)
+   else if(d.kind==='resgate')A.guide(d)
    else A.action(d,'punch',specialEvent)
    return
  }
@@ -560,7 +560,7 @@ function hud(){
 }
 function update(dt){
  const a=game,r=a.run,m=a.aim
- a.age+=dt;if(!m?.apology)a.elapsed+=dt
+ a.age+=dt;if(!m?.apology&&!(a.special?.kind==='resgate'&&!a.special.started))a.elapsed+=dt
  a.shake=max(0,a.shake-dt)
  if(a.special){
   if(a.special.kind==='resgate'){
@@ -1024,7 +1024,7 @@ function miniResults(){
  const result=drain?(won?'Você abriu a comporta!':'Pule os buracos e atire nos ratos.'):save?(won?d.pups.length+' bichos no abrigo!':'Reúna cães e gatos e volte ao abrigo.'):
    (won?d.name+' se rendeu!':'Use a mordida para abrir a guarda.')
  const goal=drain?'Travessia em '+floor(d.duration-d.left)+' s':save?'Resgate em '+floor(d.duration-d.left)+' s':'Sequência máxima de '+d.best+(d.best===1?' golpe':' golpes')
- $('resumo').innerHTML=result+'<b>'+format(a.score)+' pts</b>'+(won&&a.score>record?'<div class="novo">NOVO RECORDE!</div>':'')+'<span>'+(won?goal:drain?'Atire na comporta para subir.':save?'Toque no mapa para andar.':'Espere a guarda abrir.')+'</span>'
+ $('resumo').innerHTML=result+'<b>'+format(a.score)+' pts</b>'+(won&&a.score>record?'<div class="novo">NOVO RECORDE!</div>':'')+'<span>'+(won?goal:drain?'Atire na comporta para subir.':save?d.catches>=3?'Use LATIR quando o agente chegar perto.':'Use BUSCAR até aparecer ABRIGO.':'Espere a guarda abrir.')+'</span>'
  txt($('retorno'),'')
  txt($('repetir'),drain?'TENTAR DE NOVO':won?save?'OUTRO RESGATE':'OUTRA LUTA':'TENTAR DE NOVO')
  $('repetir').onclick=won&&!drain?()=>{home();choose(save?'resgate':'luta')}:restart
@@ -1056,7 +1056,7 @@ function specialEvent(key,obj){
    add(100);break
  }
  case 'bump':
-   Som.play('hit');flash(obj?'Soltou '+A.petNames[obj.id]+'! -2 s':'Puçá! -2 s',.66);a.shake=zoom.matches?0:.16;break
+   Som.play('hit');flash('Puçá! Você está protegido!',1.12);a.shake=zoom.matches?0:.16;break
  case 'win':{
    if(drain){add(350+floor(d.left)*10);Som.play('win');break}
    const n=save?d.pups.length:1
@@ -1094,20 +1094,21 @@ function miniHUD(a,d){
    }
    $('lance').classList.toggle('pronto',d.delay<=0);return
  }
- const left=save?'ABRIGO':'SOCO'
+ const ready=save&&d.followers.length===d.pups.length
+ const left=save?(ready?'ABRIGO':'BUSCAR'):'SOCO'
  txt(clock,(save?'RESGATE ':portrait?'LUTA ':'')+ceil(d.left)+' s')
  if(a.tag!==left){
    const p=$('pulo'),b=$('lance')
    $('esquerda').firstChild.data=left
-   Icons.put(p.querySelector('img'),save?'casinha':'luva')
-   p.title=save?'Voltar ao abrigo (espaço)':'Soco (espaço)'
-   p.setAttribute('aria-label',save?'Abrigo':'Soco')
+   Icons.put(p.querySelector('img'),save?(ready?'casinha':'heart'):'luva')
+   p.title=save?(ready?'Voltar ao abrigo (espaço)':'Buscar a chave ou o próximo bicho (espaço)'):'Soco (espaço)'
+   p.setAttribute('aria-label',save?(ready?'Abrigo':'Buscar'):'Soco')
    b.title='Latir (F)';Icons.put(b.querySelector('img'),'paw')
    $('acao').firstChild.data='LATIR';visible('estoque',false)
    a.tag=left
  }
- $('pulo').classList.toggle('pronto',!!(save?d.followers.length===d.pups.length:hot))
- $('lance').classList.toggle('pronto',!d.barkCD&&!hot)
+ $('pulo').classList.toggle('pronto',!!(save?ready||!d.route.length:hot))
+ $('lance').classList.toggle('pronto',!d.barkCD&&(save?A.danger(d):!hot))
  $('lance').classList.toggle('espera',d.barkCD>0)
  $('lance').style.setProperty('--folego',round(100*(1-d.barkCD/1.2))+'%')
  const help=save?A.rescueGoal(d):A.coach(d)
@@ -1262,8 +1263,13 @@ function board(){
  const sx=w/300,sy=h/216
  return {x:(W-w)*.5,y:(H-h)*.5+H*(portrait?.033:.015),sx,sy,s:min(sx,sy*1.4),w,h}
 }
+function rescueMarker(r,b){
+ const goal=A.objective(r),s=b.s
+ const lift=goal===r.home?59:goal===r.key?37:36
+ return {goal,gx:b.x+goal.x*b.sx,gy:max(b.y+5*s,b.y+goal.y*b.sy-lift*s-(zoom.matches?0:sin(r.t*5)*2*s))}
+}
 function renderRescue(r){
- const {x,y,w,h,sx,sy,s}=board(),t=r.t
+ const b=board(),{x,y,w,h,sx,sy,s}=b,t=r.t
  const px=n=>x+n*sx,py=n=>y+n*sy
  const dot=(p,c,m=18)=>{
   g.lineWidth=1.58*s;g.strokeStyle=c
@@ -1281,7 +1287,8 @@ function renderRescue(r){
  function layer(z,fn){sprites.push({z,fn})}
  for(const b of r.blocks)layer(b.y+b.h,()=>Praca.block(g,px(b.x),py(b.y),b.w*sx,b.h*sy,s,t,r.theme))
  const ready=r.followers.length===r.pups.length
- if(ready)dot(r.home,r.blocked?pink:mint,30+sin(t*6)*3)
+ const {goal,gx,gy}=rescueMarker(r,b)
+ if(ready)dot(r.home,mint,30+sin(t*6)*3)
  layer(r.home.y-3,()=>Socorro.house(g,px(r.home.x),py(r.home.y),s*.88,t))
  if(r.key){
   const k=r.key
@@ -1296,7 +1303,7 @@ function renderRescue(r){
  }
  for(const p of r.pups){
    const here=p.joined!==null,xx=px(p.x),yy=py(p.y)
-   if(!here&&(!p.locked||!r.key))dot(p,'#ffef55',17+2*sin(t*5))
+   if(!here&&(!p.locked||!r.key))dot(p,gold,17+2*sin(t*5))
    layer(p.y,()=>{
     const caged=p.locked&&!!r.key
     shadow(xx,yy,15*s,3*s)
@@ -1308,7 +1315,7 @@ function renderRescue(r){
     g.restore()
     if(caged)Socorro.crate(g,xx,yy,.92*s,t,0)
     else if(here)icon('heart',xx,yy-28*s,8*s)
-    else lettering('!',xx,yy-(33+sin(t*5)*2)*s,14*s,gold,3*s)
+    else if(p!==goal)lettering('!',xx,yy-(33+sin(t*5)*2)*s,14*s,gold,3*s)
    })
  }
  for(const o of r.guards)layer(o.y,()=>{
@@ -1330,9 +1337,18 @@ function renderRescue(r){
   g.save();g.translate(xx,yy);g.scale(r.dir,1)
   Pets.dog(g,0,0,.87*s,r.moving?t:.04,r.bump?'hurt':'run')
   g.restore()
-  if(r.wave)bubble('AU!',xx,yy-48*s,mint,10*s)
+  if(r.shield>.05)dot(r,mint,22)
+  if(r.wave)bubble(r.chorus?'AU AU!':'AU!',xx,yy-48*s,mint,10*s)
  })
  sprites.sort((a,b)=>a.z-b.z).forEach(v=>v.fn())
+ if(!r.ending&&!r.done){
+  // Marca o destino do botão sem esconder a próxima escolha no celular.
+  for(let i=0;i<4;i++){
+   const n=(8-2*i)*s
+   rect(gx-n-1.5*s,gy+(i*2-1.5)*s,2*n+3*s,5*s,dark)
+  }
+  for(let i=0;i<4;i++)rect(gx-(8-2*i)*s,gy+2*i*s,(16-4*i)*s,2.1*s,ready?mint:gold)
+ }
  particles()
  const audience=portrait?H*.128:H*.066
  const helper=portrait?min(y-23*s,H*.205):H*.153
@@ -1340,7 +1356,10 @@ function renderRescue(r){
  lettering(count+' bichos',portrait?W*.3:W*.278,audience,portrait?12:10*unit,mint,3)
  lettering('Puçá '+r.catches+'/3',portrait?W*.7:W*.695,audience,portrait?12:10*unit,r.catches>1?pink:gold,3)
  ribbon(A.rescueGoal(r),W*.5,helper,portrait?12.8:11.8*unit,ready?mint:gold)
- if(r.ending||r.done){
+ if(r.chorus>.5&&(!r.ending||r.ending>1.42)){
+  for(const p of r.followers)if(!p.cat)bubble('AU!',px(p.x),py(p.y)-38*s,mint,9*s)
+ }
+ if(r.done||r.ending>0&&r.ending<=1.42){
   const n=r.pups.length
   g.fillStyle='#12072899';g.fillRect(x,y,w,h)
   for(let i=0;i<n;i++){
@@ -1349,12 +1368,15 @@ function renderRescue(r){
    else Socorro.pup(g,xx,H*.54,s*1.25,t,r.pups[i].id,r.won?'safe':'scared')
    if(r.won)icon('heart',xx,H*.54-43*s,13*s)
   }
-  lettering(r.won?'UAU!':'Quase lá!',W*.5,H*.54+20*s,17*s,gold,4)
+  lettering(r.won?'TODOS A SALVO!':'Quase lá!',W*.5,H*.54+20*s,16*s,r.won?mint:gold,4)
  }
 }
 function pickDestination(e){
  const box=draw.getBoundingClientRect(),b=board()
- A.route(game.special,((e.clientX-box.left)*W/box.width-b.x)/b.sx,((e.clientY-box.top)*H/box.height-b.y)/b.sy)
+ const x=(e.clientX-box.left)*W/box.width,y=(e.clientY-box.top)*H/box.height
+ const {gx,gy}=rescueMarker(game.special,b)
+ if(Math.hypot(x-gx,y-gy-4*b.s)<18*b.s)A.guide(game.special)
+ else A.route(game.special,(x-b.x)/b.sx,(y-b.y)/b.sy)
 }
 
 function extra(dir,choice){

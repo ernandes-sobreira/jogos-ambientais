@@ -30,10 +30,10 @@ const lessons=[
   ['LATIR','F','Use LATIR quando o foguete vier para devolvê-lo.'],
   ['SOCO','Espaço','Aproveite a abertura para acertar um soco.'],
   ['COMBO','','Emende outro soco ou chute antes que o rival se defenda.']]],
- ['resgate','Escolta até o abrigo','casinha','O puçá tira dois segundos e pode soltar um bicho. Três capturas encerram o resgate.',[
-  ['MOVER','Setas','Toque onde quer ir. Se houver gaiola, pegue a chave.'],
-  ['REUNIR','','Chegue perto dos cães e gatos para que sigam você.'],
-  ['LATIR','F','Volte com ABRIGO. Use LATIR na porta para liberar a entrada.']]],
+ ['resgate','Escolta até o abrigo','casinha','LATIR afasta os agentes. Você mantém os animais reunidos se for pego. A terceira captura encerra o resgate.',[
+  ['BUSCAR','Espaço','Toque na chave ou use BUSCAR para abrir a gaiola.'],
+  ['REUNIR','Setas','Toque em cada bicho ou use BUSCAR de novo. Siga a seta amarela.'],
+  ['ABRIGO','Espaço','Com todos juntos, toque em ABRIGO. Os cães vão latir e abrir caminho.']]],
  ['esgoto','Fuga do esgoto','bueiro','Caiu no bueiro? Encontre a escada em 16 segundos para voltar à rua sem perder vida.',[
   ['PULAR','Espaço','Salte sobre os buracos e os canos. Dois toques dão um mortal.'],
   ['ATIRAR','F','Dispare contra os ratos que vêm pelo túnel.'],

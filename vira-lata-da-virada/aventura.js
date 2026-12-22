@@ -161,11 +161,11 @@ function guard(p,i,gate=false){
 }
 function rescue(level){
  const [theme,places,blocks,key,guards]=maps[level]||maps[0]
- const duration=level===0?24:level===7?32:28
- let r={kind:'resgate',level,theme,t:0,duration,left:duration,home:{x:37,y:185},x:65,y:182,dir:1,
+ const duration=level===0?32:level===7?40:36
+ let r={kind:'resgate',level,theme,t:0,started:false,lead:level<5?2:1.5,chorus:0,duration,left:duration,home:{x:37,y:185},x:65,y:182,dir:1,
    pups:places.map((p,i)=>{
     const cat=i===places.length-1
-    return {...pt(p),start:pt(p),cat,id:cat?4:(i+level)%4,locked:!!key&&!i,joined:null,rewarded:false,plan:[],refresh:0}
+    return {...pt(p),cat,id:cat?4:(i+level)%4,locked:!!key&&!i,joined:null,plan:[],refresh:0}
    }),
    blocks:blocks.map(([x,y,w,h])=>({x,y,w,h})),key:key&&pt(key),route:[],guards:guards.map((p,i)=>guard(pt(p),i)),
    followers:[],barkCD:0,wave:0,catches:0,blocked:false,gate:null,
@@ -213,6 +213,17 @@ function path(r,end,boxes){
  if(cost[1]<Infinity)for(let i=1;i;i=prev[i])plan.unshift(nodes[i])
  return plan
 }
+// Um toque em BUSCAR escolhe só o próximo destino. O jogador pode mudar o rumo.
+function objective(r){
+ if(r.key)return r.key
+ let next=null
+ for(const p of r.pups)if(p.joined==null&&(!next||dist(p,r)<dist(next,r)))next=p
+ return next||r.home
+}
+function guide(r){
+ const target=objective(r)
+ route(r,target.x,target.y,false)
+}
 function route(r,x,y,snap=true){
  if(r.ending||r.done)return
  let end={x:clamp(x,12,288),y:clamp(y,24,202)}
@@ -220,8 +231,11 @@ function route(r,x,y,snap=true){
   const touch={x,y:y+12}
   // Preferir o mais próximo, mesmo que o dedo toque a borda de dois alvos.
   const near=[r.key,...r.pups.filter(q=>q.joined==null),r.home].filter(Boolean)
-    .filter(q=>dist(q,touch)<25).sort((a,b)=>dist(a,touch)-dist(b,touch))[0]
-  if(near)end={x:near.x,y:near.y}
+    .filter(q=>dist(q,touch)<30).sort((a,b)=>dist(a,touch)-dist(b,touch))[0]
+  if(near){
+   const q=near.locked&&r.key?r.key:near
+   end={x:q.x,y:q.y}
+  }
  }
  const o=r.boxes.find(b=>inside(end,b))
  if(o){
@@ -244,7 +258,7 @@ function advance(p,target,step){
 function movePlayer(r,dt,dx,dy){
  r.moving=false
  if(r.bump)return
- const before={x:r.x,y:r.y},step=dt*102
+ const before={x:r.x,y:r.y},step=dt*116
  if(dx||dy){
   r.route=[]
   const x=clamp(r.x+dx*step,12,288),y=clamp(r.y+dy*step,24,202)
@@ -268,36 +282,44 @@ function pursue(r,p,goal,step,gap){
  }
  if(p.plan.length&&advance(p,p.plan[0],step))p.plan.shift()
 }
-function rescueBark(r,emit){
- if(r.barkCD>0||r.ending||r.done)return
- r.barkCD=1.2;r.wave=.48;r.shield=max(r.shield,.69)
- for(const o of r.guards)if(dist(r,o)<88)o.frozen=o.gate?2.7:r.level===0?2.75:r.level<5?2.2:1.75
+function voice(r,emit,team){
+ r.wave=.48;r.shield=max(r.shield,team?1.7:1.08)
+ for(const o of r.guards)if(dist(r,o)<96){
+  o.frozen=o.gate?4:r.level<5?3:2.45
+  o.tell=0
+ }
  if(r.gate?.frozen)r.blocked=false
  emit('bark')
 }
+function rescueBark(r,emit){
+ if(r.barkCD>0||r.ending||r.done)return
+ r.started=true;r.barkCD=1.2
+ voice(r,emit,false)
+}
+function danger(r){
+ return !r.shield&&r.guards.some(o=>!o.frozen&&!o.gate&&dist(o,r)<70)
+}
 function rescueGoal(r){
  if(r.ending||r.done)return r.won?'Todos no abrigo!':r.catches===3?'Puçá te pegou!':'Fim do tempo!'
- if(r.t<r.until&&r.bump)return r.flash
- const danger=r.guards.some(o=>!o.frozen&&dist(o,r)<64)
- if(r.blocked&&dist(r,r.gate)<88)return 'LATIR libera o abrigo!'
- if(danger&&!r.shield)return r.barkCD?'Fuja do puçá!':'Puçá! Use LATIR!'
- if(r.followers.length===r.pups.length)return r.blocked?'Vá ao abrigo e use LATIR!':'Entre no abrigo!'
+ if(!r.started)return r.key?'Toque na chave ou em BUSCAR':'Toque num bicho ou em BUSCAR'
+ if(r.t<r.until&&r.shield>1.5&&r.catches)return r.flash
+ if(r.followers.length===r.pups.length){
+  if(!r.route.length||dist(r.route.at(-1),r.home)>26)return 'Todos juntos! Toque em ABRIGO'
+  if(r.chorus>0)return 'A turma abriu o caminho!'
+  if(dist(r,r.home)<62&&!r.blocked)return 'Caminho livre!'
+  return danger(r)?'Defenda a turma com LATIR!':'Rumo ao abrigo!'
+ }
+ if(danger(r))return r.barkCD?'Fuja do puçá!':'Puçá! Use LATIR!'
  if(r.t<r.until)return r.flash
  if(r.key)return 'Pegue a chave da gaiola!'
- return 'Toque nos cães e gatos!'
+ return r.route.length?'Siga os círculos amarelos':'Toque num bicho ou em BUSCAR'
 }
 function bump(r,emit){
- r.left=max(0,r.left-2);r.shield=1.64;r.bump=.22;r.catches++
- const last=r.followers.pop()
- if(last){
-  // O bicho assustado volta ao esconderijo e pode ser recrutado outra vez.
-  last.x=last.start.x;last.y=last.start.y;last.joined=null;last.plan=[];last.waitUntil=r.t+.7
- }
- if(r.gate){
-  r.guards.pop();r.gate=null;r.blocked=false
- }
- if(r.catches===3)r.left=0
- emit('bump',last||null)
+ r.shield=2.65;r.bump=.2;r.catches++
+ // Pausa a perseguição enquanto o jogador escolhe a próxima rota.
+ for(const o of r.guards){o.tell=0;if(!o.gate)o.frozen=max(o.frozen,1.65)}
+ if(r.catches>=3)r.left=0
+ emit('bump')
 }
 function rescueStep(r,dt,emit,dx=0,dy=0){
  if(r.done)return
@@ -307,29 +329,38 @@ function rescueStep(r,dt,emit,dx=0,dy=0){
    if(!r.ending){r.done=true;emit('end')}
    return
  }
+ // O mapa pode ser estudado antes do primeiro movimento, inclusive na campanha.
+ if(!r.started){
+  if(!r.route.length&&!dx&&!dy)return
+  r.started=true
+ }
  r.left=max(0,r.left-dt)
- for(const k of ['barkCD','shield','wave','bump'])r[k]=max(0,r[k]-dt)
+ for(const k of ['barkCD','shield','wave','bump','lead','chorus'])r[k]=max(0,r[k]-dt)
  movePlayer(r,dt,dx,dy)
- if(r.key&&dist(r,r.key)<17){r.key=null;emit('key')}
+ if(r.key&&dist(r,r.key)<21){r.key=null;emit('key')}
  for(const p of r.pups){
-  if(p.joined!=null||p.waitUntil>r.t||p.locked&&r.key)continue
-  if(dist(p,r)<(r.wave?47:22)&&visible(p,r,r.boxes)){
+  if(p.joined!=null||p.locked&&r.key)continue
+  if(dist(p,r)<(r.wave?47:25)&&visible(p,r,r.boxes)){
     p.joined=r.t;r.followers.push(p)
-    if(!p.rewarded){emit('join',p);p.rewarded=true}
-    else {r.flash=petNames[p.id]+' voltou!';r.until=r.t+.6}
+    emit('join',p)
   }
  }
  let leader=r
  for(const p of r.followers){
-  pursue(r,p,leader,dt*115,leader===r?34:28)
+  pursue(r,p,leader,dt*129,leader===r?34:28)
   leader=p
  }
- // Ao juntar o grupo, um vigia surge na porta. Ele barra a saída até ser atordoado.
+ // O grupo enfrenta o vigia na volta, mesmo quando o latido do jogador está recarregando.
  if(r.followers.length===r.pups.length&&!r.gate){
   r.gate=guard({x:r.home.x+7,y:r.home.y+1},r.guards.length,true)
   r.gate.dir=1;r.guards.push(r.gate)
  }
+ if(r.gate&&!r.gate.frozen&&dist(r,r.home)<56){
+  r.chorus=1.25
+  voice(r,emit,true)
+ }
  for(const o of r.guards){
+  if(r.lead&&!o.gate)continue
   o.frozen=max(0,o.frozen-dt)
   if(o.frozen){o.tell=0;continue}
   if(o.gate){
@@ -340,22 +371,22 @@ function rescueStep(r,dt,emit,dx=0,dy=0){
     // O segundo agente tenta interceptar o jogador adiante na trajetória.
     let target=r
     if(o.i&&r.route.length&&dist(r,o)>48){
-     const f=min(1,42/(dist(r,r.route[0])||1))
+     const f=min(1,24/(dist(r,r.route[0])||1))
      target={x:r.x+(r.route[0].x-r.x)*f,y:r.y+(r.route[0].y-r.y)*f}
     }
-    const pace=r.level===0?35:r.level<5?50:r.level===7?69:60
+    const pace=r.level===0?29:r.level<5?41:r.level===7?55:49
     pursue(r,o,target,dt*(pace-o.i*3),0)
   }
   // A rede só cai depois do aviso. Dá tempo de desviar ou usar o latido.
   if(!r.shield&&dist(r,o)<23&&visible(r,o,r.boxes)){
-   o.tell+=dt/(o.gate?.65:r.level===0?.47:.32)
+   o.tell+=dt/(r.level===0?1.08:r.level<5?.87:.73)
    if(o.tell>=1){o.tell=0;bump(r,emit);break}
   }else o.tell=0
  }
  r.blocked=!!r.gate&&!r.gate.frozen
  r.won=r.left>0&&!!r.gate&&!r.blocked&&dist(r,r.home)<27
- if(r.won||!r.left){r.ending=1.42;r.route=[];emit(r.won?'win':'lost')}
+ if(r.won||!r.left){r.ending=r.won?1.95:1.42;r.route=[];emit(r.won?'win':'lost')}
 }
-return {maps,petNames,fila,camera,duel,action,fightStep,coach,rescue,route,rescueStep,rescueBark,rescueGoal}
+return {maps,petNames,fila,camera,duel,action,fightStep,coach,rescue,objective,guide,danger,route,rescueStep,rescueBark,rescueGoal}
 })()
 if(typeof module!=='undefined')module.exports=Aventura
