@@ -74,16 +74,17 @@ function chair(){
  line(K,-26,-54,-20,-31,4);line(R,-26,-54,-20,-31,2);line(P,-28,-54,-22,-32);
  cut(K,-30,-61,16,9,3);cut(R,-28,-59,14,6,2);box(P,-26,-59,10,2)
 }
-function legs(shock,tan){
+function legs(tuck,tan){
  for(let i=0;i<2;i++){
-  const kx=11+i*8,ky=-29+(i?-2:0),ax=kx+(i?2:-3)+(shock?(i?4:8):0),ay=-6-(shock?(i?8:3):0)
+  const kx=11+i*8-round(tuck*(i?5:10)),ky=-29+(i?-2:0)-round(tuck*(i?7:4))
+  const ax=kx+(i?2:-3)-round(tuck*(i?4:11)),ay=-6-round(tuck*(i?5:10))
   line(K,kx,ky,ax,ay,5);line(tan[1],kx,ky,ax,ay,3);line(tan[0],kx+1,ky,ax+1,ay,2)
   line(K,-5+i*4,-34,kx,ky,7);line(G,-5+i*4,-34,kx,ky,5);
-  line(F,-6+i*4,-37,kx,-34,2);box(M,kx-3,-33,4);
+  line(F,-6+i*4,-37,kx,-34-round(tuck*4),2);box(M,kx-3,-33-round(tuck*4),4);
   cut(K,ax-6,ay-4,14,9,2);cut(K,ax-3,ay-2,17,8,2);cut(W,ax-5,ay-3,11,6);cut(M,ax-4,ay,16,5);box(W,ax-3,ay,13,3);box(K,ax-3,ay+3,15);box(R,ax-2,ay-2,3,3);box(R,ax+3,ay-1,2,2)
  }
 }
-function face(h,tan,panic,settled,blink,sip){
+function face(h,tan,panic,settled,blink,sip,speech=0){
  const [skin,shade,glow,cheek]=tan, hair=[K,'#5b2532','#8e8196',K,'#833522','#412442'][h], hi=['#714047','#c54740','#f3e7d6','#644469','#fb8c38','#a74943'][h];
  const lady=h===1||h===3;
  if(lady){
@@ -115,10 +116,16 @@ function face(h,tan,panic,settled,blink,sip){
  for(const x of [-5,6]){
   let y=panic?-3:-2;
   if(panic){cut(K,x-1,y-1,8,9,2);cut(wh,x,y,6,7,2);box(K,x+2,y+2,3,4);box(wh,x+2,y+2)}
+  else if(settled&&!blink){
+   cut(W,x,y+1,6,6);box(K,x+2,y+2,4,5);box(wh,x+3,y+2,2)
+  }
   else if(blink||settled||sip){box(K,x,1,6,2);box(K,x+1,0,4,2);if(lady)box(K,x-1,0,2)}
   else{cut(W,x,y,6,7,1);box(K,x+2,y,4,7);box(wh,x+3,y+1,2,2);box(K,x,y-1,6);if(lady)box(K,x-1,-3,3)}
   const ey=panic?-7:-6;
-  box(K,x,ey,5,2);box(K,x-1,ey+1,2);box(K,x+4,ey+1,2);
+  if(settled){
+   const a=x<0?-1:1
+   line(K,x,ey-a,x+5,ey+a);line(K,x,ey+1-a,x+5,ey+1+a)
+  }else{box(K,x,ey,5,2);box(K,x-1,ey+1,2);box(K,x+4,ey+1,2)}
   box(cheek,x-1,5,5,2)
  }
  box(shade,3,3,2,4);box(shade,4,6,4);box(glow,5,4,2,2);
@@ -129,6 +136,13 @@ function face(h,tan,panic,settled,blink,sip){
   cut(hair,-4,7,15,4);box(hair,-5,9,3,3);box(hair,10,8,2,4);box(hi,-3,8,5);box(hi,6,8,3)
  }
  if(panic){cut(K,0,8,9,9,3);box(W,2,9,5,2);box(R,2,14,5,2);box(P,3,14,3)}
+ else if(settled){
+  if(speech){
+   const w=speech===2?10:7
+   cut(K,4-floor(w/2),9,w,4+speech,2)
+   box(W,2,10,5);box(speech===2?P:R,3,11+speech,4)
+  }else{box(K,1,10,7,2);box(K,0,11,2,2);box(K,7,11,2,2)}
+ }
  else if(sip){box(K,3,10,6,3)}
  else{cut(K,-2,9,12,6,2);box(K,-3,8,2,4);box(K,8,8,3,4);box(W,-1,9,10,2);if(!settled)box(P,1,13,6);if(lady)box('#bf2449',0,15,7)}
  if(panic){box(L,-15,-8,2,4);box(W,-15,-8);box(W,-19,-4,2,2)}
@@ -143,36 +157,76 @@ function arm(x,y,bx,by,ex,ey,tan,shirt,hand=true){
 function fist(x,y,tan){
  cut(K,x-4,y-4,9,10,2);cut(tan[1],x-3,y-3,7,8);cut(tan[0],x-3,y-3,6,6);box(tan[2],x-2,y-3,4,2);box(tan[1],x+1,y,2);box(tan[1],x+1,y+2,2)
 }
+// A mão espalmada fica à frente da camisa depois do susto.
+function palm(x,y,tan){
+ cut(K,x-5,y-3,11,9,2);cut(tan[1],x-4,y-2,9,7)
+ for(let i=0;i<4;i++){
+  const yy=y-2+2*i,tx=x+4+(i<2?1:0)
+  line(K,x,yy,tx,yy-3,1)
+ }
+ for(let i=0;i<4;i++){
+  const yy=y-2+2*i,tx=x+4+(i<2?1:0)
+  line(i?tan[0]:tan[2],x,yy,tx,yy-3)
+ }
+ line(K,x-4,y,x-4,y-5,1);line(tan[0],x-4,y,x-4,y-5)
+ cut(tan[0],x-4,y-2,6,6);box(tan[2],x-4,y-2,3)
+}
 function guest(x,dir,style,f,reaction,drinks){
  const [hair,c,skin]=style,tan=palettes[skin],shirt=tops[c];
- const shocked=reaction>=0&&reaction<7,settled=reaction>=7, leap=shocked?[0,2,5,7,7,5,2][reaction]:0;
- const sip=!shocked&&!settled&&drinks&&f>=5&&f<=9;
- g.save();g.translate(x,0);g.scale(dir,1);chair();
- g.translate(shocked?-3:0,-leap);legs(shocked,tan);
- const bob=reaction<0?round(sin(f*PI/6)):0;g.translate(0,bob);
- const hx=shocked?22:drinks?(sip?9:24):24, hy=shocked?-87:drinks?(sip?-65:-53+round(2*sin(f*.53))):settled?-47:-68+round(2*sin(f*.53));
- arm(9,-54,17,shocked?-64:-47,hx,hy,tan,shirt,false)
+ const idle=reaction<0,shocked=!idle&&reaction<.755,settled=reaction>=.755
+ // Partidas defasadas, trajetória parabólica e amortecimento após a queda.
+ const delay=drinks?.045:.109
+ const p=max(0,min(1,(reaction-delay)/.63)),curve=4*p*(1-p)
+ const leap=round((drinks?36:33)*curve)
+ const tuck=min(1,curve*1.35)
+ const land=max(0,min(1,(reaction-delay-.63)/.15))
+ const load=idle?0:round(3*sin(land*PI)+(reaction<delay?2:0))
+ const bow=settled?round(4*sin(PI*min(1,(reaction-.755)/.48))):0
+ const speech=settled&&reaction<3.4?[1,2,1,0,1,2,0,2,1,0,0,0][(floor(reaction*12)+(drinks?0:3))%12]:0
+ const blink=settled?(bow>2||abs(reaction-(drinks?2.4:2.67))<.09):f===3
+ const sip=idle&&drinks&&f>=5&&f<=9
+ g.save();g.translate(x,0);g.scale(dir,1);chair()
+ g.translate(-round(6*curve),-leap);legs(tuck,tan)
+ const bob=idle?round(sin(f*PI/6)):load+round(bow/2)
+ g.translate(0,bob)
+ const raise=shocked?round(16*tuck):0
+ const hx=shocked?24:drinks?(sip?9:24):24
+ const hy=shocked?-67-raise:drinks?(sip?-65:-53+round(2*sin(f*.53))):settled?-47:-68+round(2*sin(f*.53))
+ if(settled)arm(9,-54,16,-44,13,-38,tan,shirt)
+ else arm(9,-54,17,shocked?-51-raise:-47,hx,hy,tan,shirt,false)
  cut(K,-15,-60,31,31,5);cut(shirt[1],-13,-58,27,27,4);cut(shirt[0],-9,-59,21,26,3);
  box(shirt[2],10,-53,2,15);box(shirt[2],-7,-38,14,2);box(shirt[1],-12,-36,16,2);
  cut(K,-7,-64,15,11,3);cut(tan[1],-6,-62,13,8,3);box(tan[0],-2,-58,7,4);box(shirt[1],-3,-53,9);box(shirt[2],-1,-52,7)
  if(hair%2){line(Y,-6,-56,2,-47);line(Y,3,-47,8,-54);box(H,1,-47,3,2);box(shirt[1],-10,-44,18,2);box(shirt[2],-10,-42,20)}
  else{box(shirt[2],-12,-45,24,3);box(shirt[1],-11,-42,22);cut(shirt[1],3,-52,6,7);box(Y,4,-51,4,4);box(K,-11,-31,16,2)}
- g.save();g.translate(shocked?-1:0,-75-(shocked?2:0));face(hair,tan,shocked,settled,f===3,sip);g.restore();
- if(drinks){
-   mug(hx+5,hy+6,f,!shocked);
-   if(shocked)for(let i=0;i<7;i++){
-     const xx=hx+3+i*2,yy=hy-10-i-(i%3)*reaction+floor(reaction*reaction*.33)
-     dot(i%2?W:Y,xx,yy,1+(i%2))
-   }
+ g.save()
+ g.translate(shocked?-1:settled?1+round(bow/2):0,-75-(shocked?2:0)+bow)
+ face(hair,tan,shocked,settled,blink,sip,speech)
+ g.restore()
+ if(settled){
+  arm(-11,-54,-19,-39,-3,-48,tan,shirt,false)
+  palm(-3,-48,tan)
  }else{
-   if(!settled){
-    line(K,hx,hy,hx+10,hy-17,1);line(M,hx,hy-2,hx+10,hy-17)
-    if(!shocked)spark(hx+10,hy-17,f)
+  if(drinks){
+   mug(hx+5,hy+6,f,!shocked)
+   if(shocked)for(let i=0;i<7;i++){
+    const xx=hx+4+i*3,yy=hy-9-i-round(3*curve)+round(42*p*p)
+    dot(i%2?W:Y,xx,yy,1+(i%2))
    }
+  }else if(idle){
+   line(K,hx,hy,hx+10,hy-17,1);line(M,hx,hy-2,hx+10,hy-17)
+   spark(hx+10,hy-17,f)
+  }
+  if(shocked){
+   const drop=round(30*max(0,(p-.77)/.23))
+   arm(-11,-54,-23,-54-round(tuck*6),-24,-63-raise+drop,tan,shirt,false)
+   palm(-24,-63-raise+drop,tan)
+   if(drinks)fist(hx,hy,tan)
+   else palm(hx,hy,tan)
+  }else{
+   fist(hx,hy,tan);arm(-11,-54,-14,-38,5,-33,tan,shirt)
+  }
  }
- fist(hx,hy,tan)
- if(shocked)arm(-11,-54,-19,-61,-20,-78,tan,shirt)
- else arm(-11,-54,-14,-38,5,-33,tan,shirt)
  g.restore()
 }
 function table(v){
@@ -214,16 +268,18 @@ function bucket(f,off){
  else{box(K,-6,-46,3,2);box(K,4,-46,3,2);box(K,-3,-43,7);box(K,-4,-44);box(K,4,-44)}
 }
 function mesa(ctx,x,y,s=1,t=0,reacao=-1,variant=0){
- const v=((variant|0)%3+3)%3,rf=reacao<0?-1:min(7,floor(reacao*12)),f=rf<0?floor(abs(t)*8)%12:0;
+ // Mais quadros no salto, menos na fala. A partir de 3,4 s há um só quadro em repouso.
+ const v=((variant|0)%3+3)%3,f=reacao<0?floor(abs(t)*8)%12:0
+ const rf=reacao<0?-1:reacao>=3.4?3.4:reacao<1.25?floor(reacao*24)/24:floor(reacao*12)/12
  const key='b'+v+':'+rf+':'+f;
  let tile=cache.get(key);
  if(!tile){
-  tile=cv(174,118);g=tile.getContext('2d');g.translate(87,116);
+  tile=cv(174,142);g=tile.getContext('2d');g.translate(87,140);
   guest(-48,1,looks[v][0],f,rf,true);guest(48,-1,looks[v][1],(f+4)%12,rf,false);
   table(v);bucket(f,rf>=0);
   cache.set(key,tile)
  }
- ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(tile,round(x-s*87),round(y-s*116),round(174*s),round(118*s));ctx.restore()
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(tile,round(x-s*87),round(y-s*140),round(174*s),round(142*s));ctx.restore()
 }
 function barrel(){
  const teal='#04968d',green='#016579',cyan='#36e4c0',dark='#123358',blue='#256086',purple='#514980';

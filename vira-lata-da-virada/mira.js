@@ -3,9 +3,11 @@
 const Mira=(()=>{
  const {cos,sin,min,max,round,abs,PI,hypot,atan2}=Math
  const clamp=(x,a,b)=>min(b,max(a,x))
+ const promise='Desculpa, Caramelo! A gente não vai mais soltar fogos!'
+ const talkAt=.76, minScene=1.15, duration=4.70
  function reset(kind,level){
   const practice=kind==='treino',duration=practice?30:kind==='final'?13:kind==='bar2'?9:level===0?10:7
-  const a={kind,practice,level,t:0,left:duration,duration,u:.52,v:.65,shots:0,hits:0,streak:0,wave:0,shot:null,delay:0,
+  const a={kind,practice,level,t:0,left:duration,duration,u:.52,v:.65,shots:0,hits:0,streak:0,wave:0,apology:null,shot:null,delay:0,
    reload:0,complete:0,start:.58,flash:'',flashUntil:0,won:false,done:false}
   wave(a)
   return a
@@ -21,7 +23,7 @@ const Mira=(()=>{
   const base=H*.998
   const sGun=min(H*.00352,W*.00397)
   const aimX=a.u*W,aimY=a.v*H,angle=clamp(atan2(aimX-floorW,base-aimY),-1.25,1.25)
-  const active=!a.done&&!a.complete,drift=a.practice?min(1,a.wave*.19):a.level/7
+  const active=!a.done&&!a.complete&&!a.apology,drift=a.practice?min(1,a.wave*.19):a.level/7
   const tables=a.tables.map((obj,i)=>{
    let x,y,s
    if(num===1){
@@ -49,6 +51,7 @@ const Mira=(()=>{
   return {tables,angle,base,floorW,sGun,aimX,aimY}
  }
  function point(a,u,v){
+  if(a.apology)return
   a.u=clamp(u,.012,.988);a.v=clamp(v,.06,.92)
  }
  function target(a,scene){
@@ -61,7 +64,7 @@ const Mira=(()=>{
   return closest
  }
  function fire(a,W,H,bag,emit){
-  if(!a||a.shot||a.done||a.complete||a.delay>0||a.start>.38||a.reload>0)return false
+  if(!a||a.apology||a.shot||a.done||a.complete||a.delay>0||a.start>.38||a.reload>0)return false
   if(!bag.ammo){a.reload=.78;return false}
   const scene=layout(a,W,H),pick=target(a,scene)
   const {angle,sGun,floorW,base}=scene
@@ -73,8 +76,24 @@ const Mira=(()=>{
   emit('launch')
   return true
  }
+ function advance(a){
+  if(!a?.apology||a.apology.age<minScene)return false
+  a.apology.skip=true
+  return true
+ }
  function step(a,dt,bag,emit){
   if(a.done)return
+  // Mantém o tempo dos alvos, a mira e o relógio parados durante a fala.
+  if(a.apology){
+   const d=a.apology
+   d.age+=dt
+   if(!d.speaking&&d.age>=talkAt){d.speaking=true;emit('sorry',d)}
+   if(d.age>=duration||d.skip){
+    a.apology=null;a.delay=0;a.flashUntil=0
+    emit('back',d)
+   }
+   return
+  }
   a.t+=dt
   if(a.start>0)a.start=max(0,a.start-dt)
   else if(!a.complete||a.practice)a.left=max(0,a.left-dt)
@@ -89,11 +108,12 @@ const Mira=(()=>{
     if(q.pick){
      const b=q.pick.b.obj;b.hit=a.t;b.locked=false
      a.hits++;a.streak++;const bonus=round((1-q.pick.distance)*150)
-     b.quote=['Chega de rojão!','Meu ouvido!','Só luz agora!','Foi mal, Rex!','Eu, hein!','Que susto!'][(a.wave+a.hits+a.level)%6]
+     b.quote=promise
      const value=250+bonus+min(a.streak-1,5)*40
+     a.apology={age:0,speaking:false,skip:false,i:b.i,style:b.style,quote:b.quote,value,bonus}
      emit('strike',{q,bonus,value})
      a.flash='+'+value+(bonus>=112?'  Na mosca!':'  Bicho em paz!')
-     if(a.tables.every(o=>o.hit!==null))a.complete=.94
+     if(a.tables.every(o=>o.hit!==null))a.complete=.001
     }else{
      a.streak=0;emit('wide',q);a.flash='Errou! Mire no balde.'
     }
@@ -101,6 +121,7 @@ const Mira=(()=>{
     if(!bag.ammo&&!a.complete)a.reload=1.02
    }
   }
+  if(a.apology)return
   if(a.complete){
    a.complete=max(0,a.complete-dt)
    if(!a.complete){
@@ -112,6 +133,6 @@ const Mira=(()=>{
    a.done=true;a.won=a.practice&&a.hits>=6;emit('exit',a)
   }
  }
- return {reset,point,layout,target,fire,step}
+ return {reset,point,layout,target,fire,step,advance,promise,talkAt,minScene,duration}
 })()
 if(typeof module!=='undefined')module.exports=Mira
