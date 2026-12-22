@@ -48,7 +48,22 @@ function badge(icon){
  const cv=document.createElement('canvas');cv.width=64;cv.height=56
  const g=cv.getContext('2d');g.imageSmoothingEnabled=false
  if(icon==='moto')Vila.moto(g,32,51,1,.25)
- if(icon==='bueiro')Perigos.draw(g,32,35,1.12,.1,1)
+ if(icon==='bueiro'){
+  // Escada dourada e seta da saída, como no quadro da comporta.
+  const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+  const ink='#180f3a'
+  for(const y of [9,23,37]){
+   box(14,y,36,11,ink);box(14,y+2,36,6,'#e78235');box(14,y+2,36,3,'#ffd257')
+  }
+  for(const x of [9,47]){
+   box(x-3,1,14,54,ink);box(x,4,8,48,'#e77c20');box(x,4,4,48,'#ffdd63')
+  }
+  for(const edge of [true,false]){
+   const d=edge?3:0,c=edge?ink:'#56ffdb'
+   box(29-d,22-d,6+2*d,17+2*d,c)
+   for(let i=0;i<4;i++)for(const side of [-1,1])box(29+3*i*side-d,16+3*i-d,6+2*d,6+2*d,c)
+  }
+ }
  if(icon==='escudo'){
   const rows=['...22222...','.221111122.','21222222212','21222322212','21223332212','21233333212','21223332212','.212232212.','.212222212.','..2111112..','...21112...','....222....']
   rows.forEach((row,y)=>[...row].forEach((n,x)=>{if(n!=='.'){g.fillStyle=['','#68feeb','#2463ba','#fff77b'][+n];g.fillRect(10+x*4,4+y*4,4,4)}}))
