@@ -10,7 +10,15 @@ function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(see
 const color=h=>[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255];const C={bark:color("65523a"),branch:color("80704a"),leaf:["325c3a","416e3b","548144","6c9148","839d4e","2f624a","427c55"].map(color),sand:color("b4a270"),ground:color("637e43"),river:color("448c9a"),black:color("292f32"),grey:color("899596"),white:color("e3e5ce"),bill:color("6c6d61"),talon:color("c3a35c"),gold:color("f7d673"),red:color("bd5942")};
 function matmul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o}
 function perspective(fov,aspect,near,far){let f=1/Math.tan(fov/2);return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0])}
-function lookAt(eye,at){let z=norm(sub(eye,at)),x=norm(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1])}
+const reduceBank=window.matchMedia?.("(prefers-reduced-motion: reduce)");
+function horizonRoll(){
+ return camera===1&&p&&state!=="home"&&!reduceBank?.matches?p.bank*(focus?.055:.155):0;
+}
+function lookAt(eye,at,roll=0){
+ const z=norm(sub(eye,at)),r=norm(cross([0,1,0],z)),u=cross(z,r);
+ const c=Math.cos(roll),s=Math.sin(roll);
+ const x=roll?sub(mul(r,c),mul(u,s)):r,y=roll?add(mul(r,s),mul(u,c)):u;
+ return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1])}
 function transform(m,p){const [x,y,z]=p;return [m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14],m[3]*x+m[7]*y+m[11]*z+m[15]]}
 class Mesh{
  constructor(skip=false){this.a=[];this.skip=skip}
@@ -76,16 +84,16 @@ const missions=[
  ["Primeiro voo","Rota de aprendizagem","gate",4,"claro",null,0,0,"Atravesse os anéis dourados. Arraste o controle para mudar de direção e altitude."],
  ["Entre as embaúbas","Copas densas","gate",5,"claro",null,0,1,"Desça até a copa e atravesse os anéis sem tocar nos galhos."],
  ["Olhos de caçadora","Reconhecimento","scan",2,"claro","preg",0,0,"Toque em cada preguiça ou mantenha a mira sobre ela com Foco."],
- ["O primeiro alimento","Caça de precisão","hunt",1,"claro","preg",0,0,"Toque na preguiça para acompanhá-la. Use Garras a menos de 11 m."],
+ ["O primeiro alimento","Caça de precisão","hunt",1,"claro","preg",0,0,"Toque em Buscar e depois em Seguir. Quando ficar verde, toque em Capturar."],
  ["Refeição fugidia","Caça em movimento","hunt",1,"claro","igu",0,1,"Iguanas correm para se esconder. Aproxime-se planando antes de atacar."],
  ["Caça aérea","Perseguição","hunt",1,"claro","ara",0,0,"Persiga uma arara em voo; antecipe a curva, economize energia e acione as garras."],
  ["O bando em alerta","Defesa coletiva","hunt",1,"claro","mac",0,1,"O grupo de macacos emite alertas e foge. Ataque um animal isolado."],
  ["Carga preciosa","Transporte","deliver",1,"claro","preg",0,0,"Capture uma presa e leve-a ao ninho. Voe com cuidado: o peso reduz a velocidade e a subida."],
  ["A chuva chega","Voo na chuva","gate",6,"chuva",null,0,1,"Ventos deslocam o voo. Cruze os anéis da rota em segurança."],
  ["Caçada ao entardecer","Visibilidade reduzida","hunt",1,"tarde","qua",0,1,"Busque um quati entre as árvores; cuide de sua energia."],
- ["Território de caça","Mapeamento","scan",4,"claro",null,0,0,"Identifique quatro animais. Se precisar, use Pista."],
- ["Invasores do território","Defesa do ninho","defend",3,"claro",null,0,0,"Afaste bandos de aves que se aproximam do ninho. Use GARRAS perto delas para intimidá-las."],
- ["Material para o ninho","Construção","build",3,"claro",null,0,1,"Pegue gravetos nos galhos marcados em verde e transporte-os até o ninho."],
+ ["Território de caça","Mapeamento","scan",4,"claro",null,0,0,"Toque em Buscar e em Seguir para identificar quatro animais diferentes."],
+ ["Invasores do território","Defesa do ninho","defend",3,"claro",null,0,0,"Afaste bandos de aves que se aproximam do ninho. Toque em Perseguir e, de perto, em Afastar."],
+ ["Material para o ninho","Construção","build",3,"claro",null,0,1,"Use Buscar graveto e Pegar. Depois toque em Voltar ao ninho."],
  ["Guardiã do ovo","Proteção","defend",5,"chuva",null,0,0,"Proteja o território contra aves intrusas, mesmo sob ventos. Não precisa capturar."],
  ["O filhote espera","Alimentação parental","deliver",2,"claro",null,0,0,"Leve duas presas ao ninho. O filhote depende do seu sucesso."],
  ["Floresta silenciosa","Escassez","survive",105,"tarde",null,0,0,"Sobreviva e encontre alimento. As presas são mais raras e a saciedade diminui."],
@@ -187,7 +195,7 @@ function eligible(q){
  return q.alive&&(!mission.species||q.key===mission.species)&&(mission.type!=="scan"||!seen.has(q.id));
 }
 function suggested(){
- if(carry||!["scan","hunt","deliver","final","survive"].includes(mission.type))return null;
+ if(carry||!["scan","hunt","deliver","final","survive","free"].includes(mission.type))return null;
  if(locked&&eligible(locked))return locked;
  if(guide&&eligible(guide)&&time<guideUntil&&distance(p.pos,guide.pos)>3.2)return guide;
  let best=null,min=Infinity;
@@ -207,20 +215,252 @@ function aimAt(q){
  p.yaw+=delta;p.pitch=lookPitch=clamp(elev,-1.08,.92);
 }
 function releaseLock(){locked=null;tracking=false}
-function giveHint(){
- if(!flying())return;
- const q=suggested();
- if(!q){showNotice("Procure movimento nas copas.");return}
- guide=q;guideUntil=time+9;releaseLock();
- // An explicit hint turns the pilot toward a useful branch. It never awards
- // observation or capture. Selecting the animal or aiming is still required.
- focus=false;setActive("focus",false);focusTime=0;focusCandidate=null;
- input.brake=true;cancelPower();p.speed=Math.min(p.speed,4.2);aimAt(q);
- p.yaw+=.038;lookPitch=p.pitch;
- showNotice(mission.type==="scan"?"Toque na preguiça ou mire com Foco.":"Aproxime-se e toque em Garras.",2.4);
- if(!isSloth()&&mission.type==="scan")showNotice("Toque no animal ou mire com Foco.",2.4);
- tone(525,.09);syncActions();
+// Flight practice keeps the player in clear air and only advances after
+// the requested gesture has produced the expected effect on the bird.
+let flightSchool=false,lessonStage=0,heldTurn=0,turnSign=1,stageTime=0,turnImpulse=0;
+function trainFlight(){
+ start(25);flightSchool=true;lessonStage=heldTurn=stageTime=turnImpulse=0;
+ turnSign=1;input.brake=false;p.pos[1]=92;p.speed=11;
+ write("mission","Treino de voo");write("objective","Experimente os botões de voo.");
+ updateHud()
 }
+function finishFlight(){
+ state="result";paused=true;resetControls();
+ openModal("Treino de voo concluído",'<p>Você fez curvas para os dois lados, ganhou velocidade e voltou a planar. Na campanha, use Alinhar para apontar ao próximo anel.</p><div class="dialogactions"><button id="playNow" class="primary">'+(records.unlock?"Continuar campanha":"Iniciar campanha")+'</button><button id="retry" class="secondary">Repetir</button><button class="secondary" id="backhome">Menu</button></div>',"result");
+ $("playNow").onclick=()=>start(records.unlock);$("retry").onclick=trainFlight;$("backhome").onclick=home;tone(870,.28)
+}
+function tickFlight(dt){
+ let x=clamp(input.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),-1,1);
+ const prev=lessonStage;
+ stageTime+=dt;worldTime+=dt;time+=dt;
+ if(lessonStage<2){
+   if(turnImpulse!==0&&Math.abs(x)<.17)x=turnImpulse;
+   const direction=lessonStage===0?turnSign:-turnSign;
+   if(lessonStage===0&&heldTurn===0&&Math.abs(x)>.18)turnSign=Math.sign(x);
+   if(x*direction>.16)heldTurn+=dt;
+   p.yaw+=x*dt*1.55;
+   if(heldTurn>=.32){lessonStage++;heldTurn=0;turnImpulse=0}
+ }else{
+   if(lessonStage===2&&isFlapping())lessonStage++;
+   if(lessonStage===3&&input.brake)lessonStage++;
+ }
+ if(prev!==lessonStage){stageTime=0;tone(420+lessonStage*94,.12)}
+ const flap=isFlapping();p.flapAnim=Math.max(0,p.flapAnim-dt);
+ p.speed=mix(p.speed,flap?27:input.brake?6:11,1-Math.exp(-dt*4));
+ p.pitch=mix(p.pitch,flap?.21:0,1-Math.exp(-dt*5));
+ if(stageTime<1.2||Math.abs(x)>.16||flap){
+   p.pos=add(p.pos,mul(forward(p.yaw,p.pitch),dt*p.speed));
+   p.pos[1]=clamp(p.pos[1],86,108);
+   if(Math.abs(p.pos[0])>435||Math.abs(p.pos[2])>435)p.pos=[0,92,-280];
+ }
+ updateBank(dt);
+ if(lessonStage===4&&stageTime>.92)finishFlight()
+}
+function flightScreen(){
+ const ui=$("playui"),nextRight=lessonStage===0||turnSign<0;
+ ui.dataset.mode="school";ui.dataset.stage=String(lessonStage);ui.dataset.turn=nextRight?"right":"left";
+ ui.dataset.extra="no";ui.dataset.state="lesson";
+ write("mission",["Faça uma curva","Inverta a curva","Ganhe velocidade","Reduza a velocidade","Voo controlado"][lessonStage]);
+ write("chapter","Treino de voo");write("progresslabel",Math.min(4,lessonStage+1)+" / 4");
+ $("progress").style.width=25*(lessonStage+heldTurn/.32)+"%";
+ write("nextStep",lessonStage<2?"Arraste o círculo para a "+(nextRight?"direita.":"esquerda."):lessonStage===2?"Toque em Bater asas para acelerar.":lessonStage===3?"Agora toque em Planar para frear.":"Muito bem! A harpia desacelerou.");
+ write("teachNote","");$("flap").classList.toggle("teach",lessonStage===2);$("brake").classList.toggle("teach",lessonStage===3);
+}
+// One contextual action for touch and keyboard. The same state decides the
+// prompt, the action, the target highlight and the slow-motion timing.
+let previewPrey=null,route=null,attack=null,hadChance=false,slowFor=0,seekTime=0,extraButtons=false;
+let tutorMsg="",msgLife=0,still=0,prep=0;
+const scanOnly=()=>mission.type==="scan";
+const huntMode=()=>["scan","hunt","deliver","survive","final","free"].includes(mission.type)&&!carry;
+function resetGuide(){
+ flightSchool=false;
+ previewPrey=route=attack=null;slowFor=seekTime=msgLife=still=prep=0;hadChance=false;tutorMsg="";
+}
+function specificHint(msg,seconds=2.5){tutorMsg=msg;msgLife=seconds}
+function endAssist(){
+ previewPrey=route=null;releaseLock();guide=null;guideUntil=0;focus=false;focusCandidate=null;focusTime=0;
+ p.focusId=-1;lookPitch=p.pitch;seekTime=0;slowFor=0;hadChance=false;
+}
+function homeIn(pos,dt){
+ const [turn,elev]=aimAngles(pos);
+ p.yaw+=clamp(turn,-dt*2.55,dt*2.55);
+ p.pitch=lookPitch=mix(p.pitch,clamp(elev,-1.28,1.23),1-Math.exp(-dt*9));
+}
+function findPrey(){
+ const q=suggested();
+ if(!q){specificHint("Voe até outra parte da floresta.");return}
+ endAssist();cancelPower();input.brake=true;
+ previewPrey=guide=q;guideUntil=time+90;prep=distance(p.pos,q.pos);
+ p.speed=Math.min(8,p.speed);msgLife=0;tone(550,.12);
+}
+function lockPrey(q){
+ if(!q||!eligible(q))return;
+ input.x=input.y=0;previewPrey=null;route=null;hadChance=false;slowFor=seekTime=msgLife=0;
+ prep=distance(p.pos,q.pos);chooseAnimal(q);p.speed=Math.min(p.speed,11);
+}
+function preferredTarget(items,ok,range=0,dotMin=.45){
+ let choice=null,low=Infinity;
+ for(const q of items){
+  if(!ok(q)||range&&!isAligned(q.pos,range,dotMin))continue;
+  const rank=distance(q.pos,p.pos)+Math.abs(bearing(q.pos))*7;
+  if(rank<low){low=rank;choice=q}
+ }
+ return choice
+}
+function readyPrey(){
+ if(!huntMode()||scanOnly())return null;
+ if(locked&&eligible(locked))return isAligned(locked.pos,11,.45)?locked:null;
+ if(training||previewPrey)return null;
+ return preferredTarget(prey,eligible,11);
+}
+function localTarget(){
+ const t=mission.type;
+ if(carry)return{pos:nest,mode:"home"};
+ if(t==="gate")return{pos:gates[progress],mode:"gate"};
+ if(t==="build"||t==="defend"){
+  const build=t==="build",items=build?sticks:intruders,ok=build?q=>!q.used:q=>q.active;
+  const next=preferredTarget(items,ok,build?11:16,build?.1:.15);
+  const obj=next||(route?.obj&&ok(route.obj)?route.obj:preferredTarget(items,ok));
+  if(obj)return{obj,pos:obj.pos,mode:t,ready:!!next}
+ }
+ return null
+}
+function goTo(goal){
+ if(!goal?.pos)return;
+ endAssist();cancelPower();input.brake=false;route=goal;prep=distance(p.pos,goal.pos);msgLife=0;p.speed=Math.min(p.speed,14);tone(460,.095)
+}
+function routePoint(){
+ return route?.obj?route.obj.pos:route?.pos
+}
+function approaching(){
+ return tracking&&locked&&eligible(locked)
+}
+function currentAction(){
+ if(attack)return "strike";
+ const dest=localTarget();
+ if(dest){
+   if(dest.ready)return dest.mode==="build"?"pick":"repel";
+   if(route)return "sailing";
+   return dest.mode;
+ }
+ if(readyPrey())return "catch";
+ if(approaching())return "follow";
+ if(previewPrey&&eligible(previewPrey))return "track";
+ return "search"
+}
+function activateSkill(){
+ if(!flying()||attack||flightSchool)return;
+ const k=currentAction();
+ if(!["follow","sailing"].includes(k)){const glideOn=input.brake;resetControls();input.brake=glideOn;}
+ if(k==="catch"){
+   const q=readyPrey();
+   if(q){
+    attack={q,elapsed:0,origin:p.pos.slice(),pitch:p.pitch};
+    cancelPower();focus=false;focusCandidate=null;input.brake=true;p.grabAnim=.8;
+    p.grabCd=0;msgLife=0;tone(315,.17)
+   }
+ }else if(k==="search")findPrey();
+ else if(k==="track")lockPrey(previewPrey);
+ else if(k==="follow")specificHint(scanOnly()?"Mantenha a presa à vista.":"Espere o botão ficar verde.",1.3);
+ else if(k==="repel"||k==="pick"){route=null;grab();if(carry){input.brake=true;focus=false}}
+ else if(k==="sailing")specificHint("Arraste para pilotar por conta própria.",1.6);
+ else goTo(localTarget());
+ updateHud()
+}
+function cleanMiss(){
+ endAssist();input.brake=true;slowFor=0;hadChance=false;
+ specificHint("A presa escapou. Toque em Buscar para tentar de novo.",3.2)
+}
+function tickWorld(dt){
+ if(!flying())return;
+ if(flightSchool){tickFlight(dt);return}
+ msgLife=Math.max(0,msgLife-dt);
+ still+=dt;
+ // Commit only a strike the player explicitly launched in reach. Approach
+ // from above, stretch the feet, then transfer the animal or show the result.
+ if(attack){
+   const a=attack;a.elapsed+=dt;worldTime+=dt;
+   const t=clamp(a.elapsed/.59,0,1),u=t*t*(3-2*t);
+   const end=add(sub(a.q.pos,mul(forward(p.yaw,0),.83)),[0,1.54,0]);
+   p.pos=mixVec(a.origin,end,u);p.pos[1]+=.38*Math.sin(PI*t);p.pitch=mix(a.pitch,-.12,u);
+   p.grabAnim=.82-t*.4;p.bank*=Math.exp(-dt*9);
+   if(t===1){
+      attack=null;endAssist();p.speed=6;input.brake=true;
+      grab(a.q);if(flying()&&carry)specificHint("Presa segura. Toque em Voltar ao ninho.",3);
+   }
+   return
+ }
+ const manual=!training&&(Math.abs(input.x)>.08||Math.abs(input.y)>.08||keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.KeyW||keys.KeyA||keys.KeyD||keys.KeyS);
+ if(manual){
+   if(route||previewPrey||locked)endAssist();
+   still=0
+ }
+ if(previewPrey&&eligible(previewPrey)){
+   const aim=aimAngles(previewPrey.pos);aim[1]=clamp(aim[1],-1.28,1.23);
+   if(Math.abs(aim[0])>.02||Math.abs(aim[1]-p.pitch)>.03){
+      homeIn(previewPrey.pos,dt*1.55);worldTime+=dt;updateBank(dt);return
+   }
+ }
+ if(training){
+   // While a lesson is waiting for input, no airborne timers, energy,
+   // animals or distance advance. The bird remains alive in the scene.
+   if(!approaching()||readyPrey()){
+      worldTime+=dt*.24;updateBank(dt);return
+   }
+ }
+ if(previewPrey){
+   if(!eligible(previewPrey)){previewPrey=null}
+   else{aimAt(previewPrey);dt*=.23}
+ }
+ if(approaching()){
+    seekTime+=dt;
+    if(seekTime>45&&!training){cleanMiss();return}
+ }
+ if(route){
+   const dest=localTarget();
+   if(!dest||dest.mode!==route.mode||!dest.obj&&route.pos!==dest.pos){route=null}
+   else if(dest.ready){dt*=.15}
+ }
+ const can=readyPrey();
+ if(can&&approaching()){
+   if(!hadChance){hadChance=true;slowFor=mission.i<=7?4.8:3.25;tone(690,.12)}
+   if(slowFor>0){
+      slowFor=Math.max(0,slowFor-dt);
+      dt*=.036
+   }
+ }else if(hadChance&&!can){cleanMiss();return}
+ const prev=progress,wasCarrying=!!carry,wasFollowing=!!locked,prevRoute=route;
+ update(dt);
+ if(!flying())return;
+ if(prev!==progress||wasCarrying!==!!carry){
+   if(mission.type!=="survive"){
+    endAssist();input.brake=true;msgLife=0;
+    if(scanOnly())specificHint("Identificação feita. Busque outro animal.",2.6);
+    if(mission.type==="gate")specificHint("Anel atravessado. Alinhe o próximo.",1.6);
+    if(wasCarrying)specificHint(mission.type==="build"?"Graveto entregue. Busque o próximo.":"Alimento entregue. Busque outra presa.",2.3);
+   }
+ }else if(wasFollowing&&!locked&&!manual)cleanMiss();
+ if(prevRoute&&route&&route.obj&&(route.obj.used||route.obj.active===false))route=null
+}
+function triggerAt(x,y){
+ if(attack||!flying()||flightSchool)return;
+ if(readyPrey()){
+  const q=readyPrey(),v=project(q.pos);
+  if(v&&Math.hypot(x-(v[0]+1)*cv.clientWidth/2,y-(1-v[1])*cv.clientHeight/2)<Math.max(58,.115*cv.clientHeight)){
+    activateSkill();return
+  }
+ }
+ if(training&&!previewPrey)return;
+ if(locked&&approaching())return;
+ if(previewPrey){
+  const xy=project(previewPrey.pos);
+  if(xy&&Math.hypot(x-(xy[0]+1)*cv.clientWidth/2,y-(1-xy[1])*cv.clientHeight/2)<Math.max(54,cv.clientHeight*.095)){
+    lockPrey(previewPrey);updateHud();return
+  }
+ }
+ if(!training)selectInScene(x,y)
+}
+
 function chooseAnimal(q){
  if(!q||!q.alive||!flying())return;
  if(mission.type==="scan"&&seen.has(q.id)){showNotice("Já observada. Procure outra.",1.8);return}
@@ -232,52 +472,45 @@ function selectInScene(x,y){
  if(!flying()||carry||!viewproj||["gate","build","defend"].includes(mission.type))return;
  const b=cv.getBoundingClientRect();let pick=null,min=Infinity;
  for(const q of prey){
-   if(!q.alive||distance(q.pos,p.pos)>112)continue;
+   if(!eligible(q)||distance(q.pos,p.pos)>125)continue;
    const xy=project(q.pos);if(!xy||Math.abs(xy[0])>1.05||Math.abs(xy[1])>1.05)continue;
    const d=Math.hypot(x-b.left-(xy[0]+1)*b.width/2,y-b.top-(1-xy[1])*b.height/2);
    const radius=clamp(b.height*1.6/Math.max(7,distance(eye,q.pos)),isSloth()?33:24,75);
    if(d<=radius&&d<min){pick=q;min=d}
  }
- if(pick)chooseAnimal(pick);
+ if(pick)lockPrey(pick);
 }
 function start(index,practice=false){
- training=practice;mission=index===25?FREE:missions[clamp(index,0,24)];const r=rng(151+index*97);
+ resetGuide();training=practice;mission=index===25?FREE:missions[clamp(index,0,24)];const r=rng(151+index*97);
  resetControls();releaseLock();guide=null;guideUntil=0;lookPitch=0;camFlash=0;
  makeWorld(609+Math.floor(index/3)*19,mission.weather,mission.fragment,mission.extra);
  initPrey(mission,r);prepareLesson();initGates(mission);initSticks(r);if(mission.type==="defend")initIntruders(r);else intruders=[];
- p={pos:mission.type==="build"||mission.type==="defend"?add(nest,[0,14,-40]):[0,["hunt","scan","deliver"].includes(mission.type)?68:77,-280],yaw:0,pitch:0,speed:isLesson()?4.2:18,health:mission.i===20?64:100,energy:100,food:mission.type==="survive"?44:85,wing:mission.i===20?.57:1,collisionCd:0,grabCd:0,grabAnim:0,flapAnim:0,diveAnim:0,focusId:-1};
+ p={pos:mission.type==="build"||mission.type==="defend"?add(nest,[0,14,-40]):[0,["hunt","scan","deliver"].includes(mission.type)?68:77,-280],yaw:0,pitch:0,bank:0,lastYaw:0,speed:isLesson()?4.2:18,health:mission.i===20?64:100,energy:100,food:mission.type==="survive"?44:85,wing:mission.i===20?.57:1,collisionCd:0,grabCd:0,grabAnim:0,flapAnim:0,diveAnim:0,focusId:-1};
  progress=0;time=0;score=0;carry=null;attempts=0;successful=0;collisions=0;seen.clear();particles=[];
  focus=false;focusTime=0;focusCandidate=null;currentTarget=null;camera=0;paused=false;modalKind="";state="play";
  closeModal();$("home").hidden=true;$("playui").hidden=false;$("effects").style.opacity=mission.weather==="chuva"?.6:0;
  $("chapter").textContent=training?"Treino "+(index-1)+" de 2":index===25?"Exploração":"Missão "+(index+1)+" de 25";
  $("mission").textContent=index===2?"Observe 2 preguiças":index===3?"Capture a preguiça":mission.title;
  $("objective").textContent=mission.desc;
- input.brake=isLesson();hitFlash=0;last=0;
- if(isLesson()){
-   // Start gliding, with time to read and spot the dark shape on the branch.
-   guide=prey[0];guideUntil=training?13:7;
-   showNotice(index===2?"Toque na preguiça para observar.":"Toque na preguiça. Perto dela, use Garras.",4);
- }else if(mission.type==="gate")showNotice("Passe pelo anel dourado.",2.4);
- else if(mission.type==="build")showNotice("Pegue os gravetos verdes com as garras.",3);
- else if(mission.type==="defend")showNotice("Aproxime-se das aves e use Garras.",3);
- else showNotice(mission.type==="free"?"Arraste na tela para pilotar.":mission.desc,4);
+ input.brake=isLesson()||huntMode()||training;hitFlash=0;last=0;
+ $("notice").classList.remove("visible");noticeUntil=0;
  syncActions();updateHud()
 }
 
-function showNotice(msg,seconds=2){$("notice").textContent=msg;$("notice").classList.add("visible");noticeUntil=time+seconds}
+function showNotice(msg,seconds=2){if(flying()&&!training)specificHint(msg,seconds);$("notice").textContent=msg;$("notice").classList.add("visible");noticeUntil=time+seconds}
 function tone(f=350,d=.08,v=.045,type="triangle"){if(!soundOn)return;try{audio=audio||new (AudioContext||webkitAudioContext)();if(audio.state==="suspended")audio.resume();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(50,f*.58),audio.currentTime+d);g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d+.01)}catch{}}
 function hurt(n,why){if(p.collisionCd>0)return;p.collisionCd=1.3;p.health=Math.max(0,p.health-n);p.energy=Math.max(0,p.energy-n*.7);p.speed*=.65;p.wing=Math.max(.42,p.wing-n*.004);p.pitch=Math.max(p.pitch,.08);collisions++;hitFlash=1;showNotice(why);tone(115,.2,.11,"sawtooth");if(navigator.vibrate)navigator.vibrate(70);if(p.health<=0)finish(false,"A harpia se feriu demais.")}
 function spawnBits(pos,kind,count=12){for(let i=0;i<count;i++)particles.push({pos:pos.slice(),v:[(Math.random()-.5)*12,Math.random()*6,(Math.random()-.5)*12],life:.5+Math.random()*.6,kind})}
 function food(q){p.food=clamp(p.food+q.sp.food,0,100);p.energy=clamp(p.energy+9,0,100)}
 function isAligned(q,distLimit=10,dotLimit=.67){let d=sub(q,p.pos);return len(d)<distLimit&&dot(norm(d),forward(p.yaw,p.pitch))>dotLimit}
-function grab(){
- if(state!=="play"||paused||p.grabCd>0)return;
- if(mission.type==="scan")return;
+function grab(picked=null){
+ if(state!=="play"||paused||p.grabCd>0&&!picked)return;
+ if(mission.type==="scan"||training&&!picked)return;
  p.grabCd=.52;p.grabAnim=.48;tone(210,.13,.04);if(carry){showNotice("Já está transportando algo. Volte ao ninho ou solte.");return}
  if(mission.type==="defend"){let q=intruders.filter(x=>x.active&&isAligned(x.pos,16,.15)).sort((a,b)=>distance(a.pos,p.pos)-distance(b.pos,p.pos))[0];attempts++;if(q){q.active=false;successful++;score+=260;progress++;spawnBits(q.pos,"feather");showNotice("Bando afastado!",2);tone(650,.14);checkWin()}else showNotice("Aproxime-se da ave intrusa.");return}
  if(mission.type==="build"){let q=sticks.filter(x=>!x.used&&isAligned(x.pos,11,.1)).sort((a,b)=>distance(a.pos,p.pos)-distance(b.pos,p.pos))[0];attempts++;if(q){q.used=true;carry={stick:true,mass:1.3};successful++;score+=95;showNotice("Graveto coletado. Retorne ao ninho.");tone(550,.1)}else showNotice("Chegue mais perto do graveto.");return}
  attempts++;
- let q=prey.filter(q=>q.alive&&isAligned(q.pos,11,.45)).sort((a,b)=>Number(eligible(b))-Number(eligible(a))||distance(a.pos,p.pos)-distance(b.pos,p.pos))[0];
+ let q=picked||prey.filter(q=>q.alive&&isAligned(q.pos,11,.45)).sort((a,b)=>Number(eligible(b))-Number(eligible(a))||distance(a.pos,p.pos)-distance(b.pos,p.pos))[0];
  if(!q){p.energy=Math.max(0,p.energy-2);showNotice("Garras no vazio. Aproxime-se mais da presa.");return}
  if(q.key==="our"&&(p.speed>29||q.alert>.7)){hurt(13,"Os espinhos feriram suas garras.");q.flee=4;return}
  if(q.key==="mac"&&q.alert>.8&&p.speed>23){hurt(8,"O bando reagiu. Tente uma aproximação discreta.");q.flee=4;return}
@@ -286,16 +519,37 @@ function grab(){
  if(mission.type==="deliver"||mission.type==="final"){carry={q,mass:q.sp.mass};showNotice(q.sp.name+" · Leve ao ninho.",3)}
  else{food(q);if(mission.type==="hunt"&&(!mission.species||q.key===mission.species))progress++;showNotice(q.sp.name+" · +"+q.sp.points+" pontos",3);checkWin()}
 }
-function drop(){if(!carry||state!=="play"||paused)return;if(carry.q){food(carry.q);showNotice("Presa consumida. Não conta como entrega.");}else showNotice("Graveto solto.");carry=null}
+function drop(){if(!carry||state!=="play"||paused||training)return;endAssist();if(carry.q){food(carry.q);showNotice("Presa consumida. Não conta como entrega.");}else showNotice("Graveto solto.");carry=null}
 function checkWin(){if(progress>=mission.goal&&mission.type!=="free")finish(true)}
 function finish(win,reason=""){
  if(state!=="play")return;state="result";paused=true;let final=Math.max(0,Math.round(score+(win?250:0)+p.health*3+p.energy+Math.min(300,p.food*2)-collisions*25));const acc=attempts?Math.round(successful/attempts*100):null;
+ if(training&&win){
+  const name=mission.species==="igu"?"a iguana":"a preguiça";
+  openModal("Você capturou "+name+"!",`<div class="prize"><span>Treino concluído</span><strong>+ ${final.toLocaleString("pt-BR")} pontos</strong></div>
+  <p>Na campanha, use a mesma sequência. Busque a presa, siga o animal e capture quando o botão ficar verde.</p>
+  <div class="dialogactions"><button id="playNow" class="primary">${records.unlock?"Continuar campanha":"Iniciar campanha"}</button><button id="again" class="secondary">${mission.i===3?"Treinar com iguana":"Treinar com preguiça"}</button><button class="secondary" id="practiceFly">Treinar voo</button><button class="secondary" id="retry">Repetir</button><button class="secondary" id="backhome">Menu</button></div>`,"result");
+  $("practiceFly").onclick=trainFlight;$("playNow").onclick=()=>start(records.unlock);$("again").onclick=()=>start(mission.i===3?4:3,true);
+  $("retry").onclick=()=>start(mission.i,true);$("backhome").onclick=home;tone(850,.25);return
+ }
  if(!training){if(win&&mission.i<25)records.unlock=Math.max(records.unlock,Math.min(24,mission.i+1));
  if(mission.i===25)records.free=Math.max(records.free,final);else if(win)records.scores[mission.i]=Math.max(records.scores[mission.i]||0,final);save()}
  const ecology=["Uma harpia utiliza árvores altas e uma área de floresta extensa para se manter.","Galhos e copas formam um ambiente tridimensional: postura e trajetória importam.","Preguiças podem permanecer discretas entre a folhagem.","Capturar presas exige aproximação, precisão e energia.","Presas móveis tornam a abordagem mais difícil.","Aves podem mudar rapidamente de direção.","Alguns primatas emitem vocalizações de alerta ao detectar predadores.","O peso da presa aumenta o esforço durante o transporte.","O vento e a chuva alteram as condições de voo.","A disponibilidade de presas varia entre ambientes.","Florestas diversas oferecem vários nichos de caça.","O comportamento territorial pode proteger recursos e áreas de reprodução.","A harpia utiliza grandes galhos para nidificar.","A reprodução exige investimento contínuo dos adultos.","O filhote depende do alimento levado pelos pais.","A escassez de presas pode comprometer a condição corporal.","O manejo equivocado de presas defensivas traz risco.","A fumaça e a perda de vegetação afetam o habitat.","A fragmentação separa áreas importantes de floresta.","A perda de habitat afeta a disponibilidade de alimento.","Ferimentos podem reduzir a capacidade de voo.","Conectividade florestal facilita o deslocamento.","Árvores maduras são importantes para a reprodução.","Criar um filhote depende do sucesso repetido de caça.","A conservação de grandes extensões florestais ajuda a manter a espécie."][mission.i]||"A floresta é um habitat complexo e dinâmico.";
- openModal(win?(training?"Treino concluído":"Missão concluída"):mission.type==="free"?"Fim do voo":"Missão não concluída",`<p>${reason|| (win?"Você completou "+mission.title+".":"Tente novamente com outra trajetória.")}</p><div class="results"><div class="metric"><small>Pontuação</small><b>${final.toLocaleString("pt-BR")}</b></div><div class="metric"><small>Precisão das garras</small><b>${acc===null?"—":acc+"%"}</b></div><div class="metric"><small>Tempo</small><b>${Math.floor(time/60)}m ${Math.floor(time%60)}s</b></div><div class="metric"><small>Colisões / danos</small><b>${collisions}</b></div></div><p><b>Ecologia:</b> ${ecology}</p><div class="dialogactions">${win&&(training?mission.i===2:mission.i<24)?'<button class="primary" id="nextMission">'+(training?"Treinar captura":"Próxima missão")+'</button>':""}<button class="secondary" id="retry">Repetir</button><button class="secondary" id="backhome">Menu</button></div>`,"result");
+ openModal(win?(training?"Treino concluído":"Missão concluída"):mission.type==="free"?"Fim do voo":"Missão não concluída",`<p>${reason|| (win?"Você completou "+mission.title+".":"Tente novamente com outra trajetória.")}</p><div class="results"><div class="metric"><small>Pontuação</small><b>${final.toLocaleString("pt-BR")}</b></div><div class="metric"><small>Precisão das garras</small><b>${acc===null?"—":acc+"%"}</b></div><div class="metric"><small>Tempo</small><b>${Math.floor(time/60)}m ${Math.floor(time%60)}s</b></div><div class="metric"><small>Colisões / danos</small><b>${collisions}</b></div></div><p><b>Ecologia:</b> ${ecology}</p><div class="dialogactions">${win&&(training?mission.i===2:mission.i<24)?'<button class="primary" id="nextMission">'+(training?"Praticar captura":"Próxima missão")+'</button>':""}<button class="secondary" id="retry">Repetir</button><button class="secondary" id="backhome">Menu</button></div>`,"result");
  if($("nextMission"))$("nextMission").onclick=()=>start(mission.i+1,training);$("retry").onclick=()=>start(mission.i,training);$("backhome").onclick=home;
  tone(win?850:180,.35,.09); 
+}
+// Roll follows the measured turn, including turns toward a moving target.
+// It is purely visual, so releasing the stick stops steering immediately.
+function updateBank(dt){
+ const delta=p.yaw-p.lastYaw;
+ p.lastYaw=p.yaw;
+ if(!(dt>0))return;
+ const rate=clamp(Math.atan2(Math.sin(delta),Math.cos(delta))/dt,-2.5,2.5);
+ const speed=p.speed*Math.cos(p.pitch);
+ const desired=clamp(.68*Math.atan2(rate*speed,9.81),-.78,.78);
+ const response=Math.abs(desired)>.01?10.4:7.8;
+ p.bank=mix(p.bank,desired,1-Math.exp(-dt*response));
+ if(Math.abs(p.bank)<.0001)p.bank=0;
 }
 function update(dt){
  time+=dt;worldTime+=dt;p.collisionCd=Math.max(0,p.collisionCd-dt);p.grabCd=Math.max(0,p.grabCd-dt);p.grabAnim=Math.max(0,p.grabAnim-dt);hitFlash=Math.max(0,hitFlash-dt*2);
@@ -304,8 +558,9 @@ function update(dt){
  p.flapAnim=Math.max(0,p.flapAnim-dt);p.diveAnim=Math.max(0,p.diveAnim-dt);
  const load=carry?carry.mass:0,wing=p.wing,fatigue=p.energy<18?.65:1;
  if(sx||sy||dive||flap||!locked?.alive)releaseLock();
- if(tracking&&locked&&distance(locked.pos,p.pos)<3.8){releaseLock();guideUntil=0}
+ if(tracking&&locked&&distance(locked.pos,p.pos)<2.4&&!scanOnly()){releaseLock();guideUntil=0}
  if(locked&&tracking)aimAt(locked);
+ else if(route)homeIn(routePoint(),dt);
  else{
    const sensitivity=focus?1.04:brake?1.86:1.44;
    p.yaw+=sx*dt*sensitivity*fatigue;
@@ -321,7 +576,16 @@ function update(dt){
  if(focus)speedTarget=brake?2.2:4.3;
  if(isSloth()&&!carry&&near&&(brake||focus))speedTarget=Math.min(speedTarget,mission.type==="scan"?1.1:2.65);
  if(isSloth()&&near&&mission.type!=="scan"&&(focus||brake)&&distance(approach.pos,p.pos)<11)speedTarget=1.15;
- if(isLesson()&&tracking&&locked&&!near)speedTarget=4.4;
+ if(locked&&tracking){
+   const gap=distance(locked.pos,p.pos);
+   speedTarget=scanOnly()?(gap>95?19:2.5):gap>65?23:gap>27?15:gap>14?9:gap>10?5:2.8;
+   if(locked.key==="ara"&&gap>11)speedTarget=gap>24?29:21;
+   if(locked.key==="mac"&&gap<32)speedTarget=12;
+ }
+ if(route){
+   const toward=routePoint(),off=Math.abs(bearing(toward)),dist=distance(toward,p.pos);
+   speedTarget=off>.5?4:route.mode==="defend"?20:dist>70?21:dist>24?16:route.mode==="gate"?14:6;
+ }
  if(dive)speedTarget=32;
  if(flap)speedTarget=27;
  speedTarget=Math.max(1,speedTarget*fatigue*(.65+.35*wing)-load*.72);
@@ -334,7 +598,8 @@ function update(dt){
 
  if(p.pos[1]>126){p.pos[1]=126;p.pitch=Math.min(0,p.pitch)}
  if(p.pos[1]<height(p.pos[0],p.pos[2])+4){p.pos[1]=height(p.pos[0],p.pos[2])+4;hurt(15,"Impacto com o solo. Recupere altitude!")}
- let bound=485;if(Math.abs(p.pos[0])>bound||Math.abs(p.pos[2])>bound){p.pos[0]=clamp(p.pos[0],-bound,bound);p.pos[2]=clamp(p.pos[2],-bound,bound);p.yaw+=dt*2.4;showNotice("Limite do território. Faça uma curva.");}
+ let bound=485;if(Math.abs(p.pos[0])>bound||Math.abs(p.pos[2])>bound){p.pos[0]=clamp(p.pos[0],-bound,bound);p.pos[2]=clamp(p.pos[2],-bound,bound);p.yaw+=dt*2.4;if(!route&&!locked)showNotice("Limite do território. Faça uma curva.");}
+ updateBank(dt);
  const effort=(flap&&p.energy>0?6.3:0)+(sy<-.15?Math.abs(sy)*2.1:0)+(dive?.8:0)+load*.13+(mission.weather==="chuva"?.25:0);
  const recover=brake?5.5:(!flap&&Math.abs(sy)<.4?1.3:.4);
  p.energy=clamp(p.energy+(recover-effort)*dt,0,100);
@@ -342,7 +607,7 @@ function update(dt){
  if(p.food<=0)p.health-=dt*1.25;if(p.energy<=0)p.health-=dt*.22;
  if(p.health<=0){finish(false,"Sem condições de continuar. Procure alimento e poupe energia.");return}
  // Trunks are physically solid. Branches and vines have their own collision segment.
- if(p.collisionCd<=0){for(const t of trees){if(Math.abs(t.x-p.pos[0])<6&&Math.abs(t.z-p.pos[2])<6&&p.pos[1]<t.h&&p.pos[1]>0&&Math.hypot(t.x-p.pos[0],t.z-p.pos[2])<t.r+1.15){hurt(13,"Colisão com tronco. Faça uma curva!");spawnBits(p.pos,"feather");break}}
+ if(!training&&p.collisionCd<=0){for(const t of trees){if(Math.abs(t.x-p.pos[0])<6&&Math.abs(t.z-p.pos[2])<6&&p.pos[1]<t.h&&p.pos[1]>0&&Math.hypot(t.x-p.pos[0],t.z-p.pos[2])<t.r+1.15){hurt(13,"Colisão com tronco. Faça uma curva!");spawnBits(p.pos,"feather");break}}
  if(p.collisionCd<=0)for(const o of obstacles){if(o.lesson&&(training||mission.type==="scan"))continue;if(Math.abs(o.a[0]-p.pos[0])>28||Math.abs(o.a[2]-p.pos[2])>28||Math.abs(o.a[1]-p.pos[1])>20)continue;if(closestSegment(p.pos,o.a,o.b)<o.r+1.3){hurt(9,"Galho ou cipó atingiu a asa.");spawnBits(p.pos,"feather");break}}
  }
  if(mission.weather==="fogo"&&p.collisionCd<=0){for(let fz of fires){if(Math.hypot(p.pos[0]-fz[0],p.pos[2]-fz[2])<19&&p.pos[1]<55){hurt(11,"Fumaça intensa. Suba acima das copas!");break}}}
@@ -367,17 +632,17 @@ function update(dt){
  if(mission.type==="survive"){progress=Math.min(time,mission.goal-(successful>0?0:1));if(time>=mission.goal&&successful===0&&Math.floor(time)%8===0)showNotice("Ainda falta conseguir alimento.");checkWin()}
  if(state!=="play")return;
  focusCandidate=null;currentTarget=null;
- const cam=pose(),vp=matmul(perspective(cam.fov,cam.aspect,.3,950),lookAt(cam.eye,cam.at));
+ const cam=pose(),vp=matmul(perspective(cam.fov,cam.aspect,.3,950),lookAt(cam.eye,cam.at,horizonRoll()));
  let min=Infinity,closest=Infinity;
  for(let q of prey){
   if(!q.alive)continue;
   const dist=distance(q.pos,p.pos);
   if(dist<11&&dist<closest&&isAligned(q.pos,11,.45)){currentTarget=q;closest=dist}
-  if(!focus||dist>110||!eligible(q)||carry)continue;
+  if(!focus||dist>110||!eligible(q)||carry||locked&&q!==locked)continue;
   const v=transform(vp,q.pos);if(v[3]<.4)continue;
   const d=Math.hypot(v[0]*cv.clientWidth,v[1]*cv.clientHeight)*.5/v[3];
   const radius=clamp(Math.min(cv.clientWidth,cv.clientHeight)*.08,32,50)+5;
-  if(d<radius&&d<min){focusCandidate=q;min=d}
+  if((d<radius||q===locked)&&d<min){focusCandidate=q;min=d}
  }
  if(focusCandidate){
    const q=focusCandidate;
@@ -415,15 +680,24 @@ function harpy(m,origin,yaw,pitch,flapping,grab,scale=1,hero=false){
  anim.amplitude+=(active-anim.amplitude)*(1-Math.exp(-dt*(active?23:11)));
  anim.beat+=dt*(hero?5.1:8.8);
  const drive=anim.amplitude,beat=anim.beat,bob=Math.sin(clock*1.7)*.014-drive*.055*Math.sin(beat);
- const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const bank=hero?0:(p?.bank||0),lean=Math.sin(bank),level=Math.cos(bank);
+ const heading=yaw+bank*.15;
+ const cy=Math.cos(heading),sy=Math.sin(heading),cp=Math.cos(pitch),sp=Math.sin(pitch);
  function at(x,y,z){
-   y+=bob;
+   const side=x*level+y*lean;
+   y=y*level-x*lean+bob;x=side;
    const d=z*cp-y*sp;
    return [origin[0]-scale*(x*cy+d*sy),origin[1]+scale*(y*cp+z*sp),origin[2]+scale*(d*cy-x*sy)];
  }
  const slate=color("39434e"),deep=color("1c2530"),ink=color("161d24"),cover=color("505e6a"),silver=color("8999a2"),pearl=color("d9e1df"),head=color("b4c2c7"),footColor=color("daa441");
  const scaleTube=(a,b,r,t,col,n=4)=>m.tube(a,b,r*scale,t*scale,col,n);
- const ball=(x,y,z,size,col,lat=4,lon=7)=>m.ball(at(x,y,z),mul(size,scale),col,lat,lon,yaw);
+ // The neck counter-rotates around its base to keep the eyes nearly level.
+ const nc=Math.cos(bank*.88),ns=Math.sin(bank*.88);
+ function face(x,y,z){
+   const h=y-.28;
+   return at(x*nc-h*ns,h*nc+x*ns+.28,z);
+ }
+ const ball=(x,y,z,size,col,lat=4,lon=7)=>m.ball(face(x,y,z),mul(size,scale),col,lat,lon,heading);
  // Continuous back, chest band and pale underside.
  let prev;
  for(const [z,y,w,h] of [[-1.04,.03,.15,.12],[-.58,.05,.4,.34],[.12,.035,.49,.43],[.59,.05,.4,.37],[.87,.14,.26,.25]]){
@@ -441,9 +715,12 @@ function harpy(m,origin,yaw,pitch,flapping,grab,scale=1,hero=false){
        sweep=drive*Math.max(0,Math.cos(beat))*.34;
  const ca=Math.cos(lift),sa=Math.sin(lift),cb=Math.cos(bend),sb=Math.sin(bend),cc=Math.cos(flex),sc=Math.sin(flex);
  for(const side of [-1,1]){
+   // Slightly retract and sweep the inside wrist, keeping both shoulders joined.
+   const inside=Math.max(0,side*lean),trim=side*lean*.065;
    function wing(x,y,z){
      const a=Math.min(x-.2,1.62),b=clamp(x-1.82,0,1.19),c=Math.max(0,x-3.01);
-     return at(side*(.2+a*ca+b*cb+c*cc),.18+y+a*sa+b*sb+c*sc,z-sweep*(b*.4+c));
+     const reach=.2+a*ca+b*cb+c*cc-inside*(.08*b+.16*c);
+     return at(side*reach,.18+y+a*sa+b*sb+c*sc-trim*(b+c),z-(sweep+.23*inside)*(b*.4+c));
    }
    let last;
    // The front edge, arched coverts, secondaries and trailing edge share their seams.
@@ -469,8 +746,8 @@ function harpy(m,origin,yaw,pitch,flapping,grab,scale=1,hero=false){
    }
    // Forked crest, hooked beak and heavy feet folded toward the tail in level flight.
    for(let i=0;i<3;i++){
-     const x=.06+i*.085,tip=at(side*(.19+i*.115),1.22-i*.105,.52+i*.048);
-     const a=at(side*(x-.085),.69,.86),b=at(side*(x+.095),.67,.9),c=at(side*(x+.11),1.025-i*.084,.57);
+     const x=.06+i*.085,tip=face(side*(.19+i*.115),1.22-i*.105,.52+i*.048);
+     const a=face(side*(x-.085),.69,.86),b=face(side*(x+.095),.67,.9),c=face(side*(x+.11),1.025-i*.084,.57);
      m.tri(a,b,c,i===1?cover:silver);m.tri(c,tip,a,i===1?slate:cover);
    }
    const ankle=grab?at(side*.37,-.87,.35):at(side*.24,-.305,-.74);
@@ -483,10 +760,12 @@ function harpy(m,origin,yaw,pitch,flapping,grab,scale=1,hero=false){
    if(grab)scaleTube(ankle,at(side*.33,-1.19,.14),.072,.008,ink,4);
  }
  // Banded tail feathers fan out to support braking and the final approach.
- const fan=grab?.82:.54+.065*Math.sin(clock*1.42);
+ const fan=(grab?.82:.54+.065*Math.sin(clock*1.42))+.23*Math.abs(lean);
  for(let i=-3;i<=3;i++){
    const u=i/3,zEnd=-2.1+.22*u*u;
-   function vane(dx,a){return at((u+dx)*mix(.19,fan,a),.04-a*.08-.085*u*u,-.58+(zEnd+.58)*a)}
+   function vane(dx,a){
+     return at((u+dx)*mix(.19,fan,a)-.29*lean*a,.04-a*.08-.085*u*u+.12*lean*u*a,-.58+(zEnd+.58)*a)
+   }
    let l=vane(-.18,0),r=vane(.18,0);
    for(const [t,c] of [[.28,deep],[.39,silver],[.72,deep],[.84,head],[1,ink]]){
      const L=vane(-.18,t),R=vane(.18,t);m.quad(l,r,R,L,c);l=L;r=R;
@@ -497,10 +776,10 @@ function harpy(m,origin,yaw,pitch,flapping,grab,scale=1,hero=false){
  for(const s of [-1,1]){
    ball(s*.205,.408,1.276,[.069,.06,.057],C.gold,3,5);
    ball(s*.212,.409,1.321,[.034,.04,.031],ink,3,5);
-   m.tri(at(s*.32,.57,1.13),at(s*.082,.43,1.34),at(s*.302,.458,1.255),slate);
+   m.tri(face(s*.32,.57,1.13),face(s*.082,.43,1.34),face(s*.302,.458,1.255),slate);
  }
- scaleTube(at(0,.37,1.29),at(0,.31,1.53),.128,.071,deep,6);
- scaleTube(at(0,.31,1.53),at(0,.149,1.506),.077,.005,ink,5);
+ scaleTube(face(0,.37,1.29),face(0,.31,1.53),.128,.071,deep,6);
+ scaleTube(face(0,.31,1.53),face(0,.149,1.506),.077,.005,ink,5);
 }
 function animal(m,q,origin=q.pos,scale=1){
  const T=oriented(origin,q.yaw||0),at=(x,y,z)=>T(x*scale,y*scale,z*scale),b=(x,y,z,s,c,lat=4,lon=7)=>m.ball(at(x,y,z),mul(s,scale),c,lat,lon,q.yaw||0),col=color(q.sp.color),dark=mul(col,.65),light=mul(col,1.17),k=q.key,step=Math.sin(q.phase*3.4)*.32;
@@ -552,19 +831,19 @@ function project(pos){const v=transform(viewproj,pos);if(v[3]<.01)return null;re
 function pose(){
  const aspect=cv.clientWidth/Math.max(1,cv.clientHeight);
  const f=forward(p.yaw,p.pitch),level=forward(p.yaw,0),up=cross(right(p.yaw),f);
- const follow=locked&&tracking?locked.pos:add(p.pos,mul(f,focus?37:53));
+ const follow=locked&&tracking?locked.pos:previewPrey&&Math.abs(bearing(previewPrey.pos))<.08?previewPrey.pos:add(p.pos,mul(f,focus?37:53));
  // The elevated view actually looks down. Focusing changes its lens, not its position.
  if(camera===2){
   const from=add(p.pos,add(mul(level,-13),[0,36,0]));
-  const toward=focus?follow:add(p.pos,mul(level,18));
+  const toward=focus||previewPrey?follow:add(p.pos,mul(level,18));
   return{eye:from,at:toward,fov:focus?.81:1.23,aspect};
  }
  if(camera===1){
   const from=add(p.pos,add(mul(f,.76),mul(up,.44)));
   return{eye:from,at:follow,fov:focus?.59:1.12,aspect};
  }
- const back=(focus?19:13.4)*clamp(.81/aspect,1,1.72);
- const from=add(p.pos,add(mul(f,-back),mul(up,back*(focus?.205:.29))));
+ const back=(focus?16.4:13.4)*clamp(.81/aspect,1,1.72);
+ const from=add(p.pos,add(mul(f,-back),mul(up,back*(focus?.31:.29))));
  return{eye:from,at:follow,fov:focus?.64:1.01,aspect};
 }
 function render(){
@@ -592,12 +871,12 @@ function render(){
 
   if(carry){let under=add(p.pos,[0,-1.4,0]);if(carry.q)animal(m,carry.q,under,.8);else m.tube(add(under,[-1,0,0]),add(under,[1,0,.5]),.14,.1,C.branch,6)}
   for(let q of prey){
-   if(distance(q.pos,p.pos)>(cpu?145:200))continue;
+   if(q!==locked&&q!==previewPrey&&distance(q.pos,p.pos)>(cpu?145:200))continue;
    if(q.branch)renderPerch(m,q);
    if(!q.alive)continue;
    const xy=sub(q.pos,eye),z=dot(xy,norm(sub(at,eye)));
    if(z<0||!q.branch&&z<len(xy)*.42)continue;
-   animal(m,q,q.pos,q.branch?2.04:1.18)
+   animal(m,q,q.pos,q.branch?2.04:q===locked||q===previewPrey?1.48:1.18)
   }
   for(let q of intruders){if(!q.active)continue;const faked={key:"ara",sp:species.ara,yaw:q.angle+PI/2,phase:q.phase};animal(m,faked,q.pos,1.35)}
   const gate=mission.type==="gate"&&gates[progress];if(gate){const pulse=1+.045*Math.sin(worldTime*3);m.ring(gate,[0,0,1],(mission.i===0?15:12)*pulse,.48,C.gold,48);m.ring(gate,[0,0,1],(mission.i===0?15:12)*pulse+.8,.13,C.white,48)}
@@ -608,7 +887,7 @@ function render(){
   for(let o of particles){m.ball(o.pos,[.2,.055,.4],C.white,2,4)}
   if(worldWeather==="fogo")for(const q of fires){for(let j=0;j<5;j++){const yy=5+j*10+Math.sin(worldTime*1.3+j)*1.5;const dx=Math.sin(worldTime*.7+j)*2+j*.85;m.ball(add(q,[dx,yy,0]),[4+j*1.8,6+j*1.5,4+j*1.8],mul(color("8c8a79"),1-j*.028),3,7)}m.tube(add(q,[0,0,0]),add(q,[Math.sin(worldTime*7)*2,10,0]),5.2,.4,color("bc6c32"),7);m.tube(add(q,[0,1,0]),add(q,[Math.cos(worldTime*9),7,0]),2.9,.12,color("eaba56"),6)}
  }
- viewproj=matmul(perspective(fov,w/h,.3,950),lookAt(eye,at));if(cpu){renderSoftware(m,eye,at,fov,sky);return}gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);gl.uniformMatrix4fv(loc.vp,false,viewproj);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.fog,fog);gl.uniform1f(loc.atmosphere,worldWeather==="chuva"?.0058:worldWeather==="fogo"?.0047:.0036);
+ viewproj=matmul(perspective(fov,w/h,.3,950),lookAt(eye,at,horizonRoll()));if(cpu){renderSoftware(m,eye,at,fov,sky);return}gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);gl.uniformMatrix4fv(loc.vp,false,viewproj);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.fog,fog);gl.uniform1f(loc.atmosphere,worldWeather==="chuva"?.0058:worldWeather==="fogo"?.0047:.0036);
  bindDraw(staticBuffer,staticCount);const direction=norm(sub(at,eye));for(const chunk of staticChunks){const offset=[chunk.x-eye[0],0,chunk.z-eye[2]],dist=len(offset);if(dist<430&&dot(offset,direction)>-95)bindDraw(chunk.buffer,chunk.count)}if(m.a.length){gl.bindBuffer(gl.ARRAY_BUFFER,dynBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.a),gl.DYNAMIC_DRAW);bindDraw(dynBuffer,m.a.length/9)}
 }
 function bearing(target){let d=sub(target,p.pos);let a=Math.atan2(-d[0],d[2])-p.yaw;return Math.atan2(Math.sin(a),Math.cos(a))}
@@ -619,46 +898,113 @@ function drawRadar(){
  rad.strokeStyle="#77b9ca";rad.lineWidth=14;rad.globalAlpha=.65;rad.beginPath();for(let j=-500;j<=500;j+=30){let [x,y]=map([riverX(j),0,j]);if(j===-500)rad.moveTo(x,y);else rad.lineTo(x,y)}rad.stroke();rad.globalAlpha=1;rad.restore();
  function pin(pos,cl,label){let [x,y]=map(pos),dist=Math.hypot(x-cx,y-cy);if(dist>r-12){x=cx+(x-cx)*(r-12)/dist;y=cy+(y-cy)*(r-12)/dist}rad.fillStyle=cl;rad.beginPath();rad.arc(x,y,7,0,TAU);rad.fill();rad.font="bold 13px system-ui";rad.textAlign="center";rad.textBaseline="middle";rad.fillStyle="#183629";rad.fillText(label,x,y)}
  const q=suggested();
- if(q&&(isSloth()||q===guide&&time<guideUntil||q===locked))pin(q.pos,"#ffdb75","?");
+ if(q&&(q===guide&&time<guideUntil||q===locked))pin(q.pos,"#ffdb75","?");
  if(mission.type==="gate"&&gates[progress])pin(gates[progress],"#f9d66c","•");if(carry||["build","defend","deliver","final"].includes(mission.type))pin(nest,"#d5e5a2","N");
  if(mission.type==="defend")for(let q of intruders)if(q.active)pin(q.pos,"#e8a48a","!");if(mission.type==="build")for(let s of sticks)if(!s.used&&distance(s.pos,p.pos)<105)pin(s.pos,"#9fc87f","+");
  rad.fillStyle="#fff";rad.beginPath();rad.moveTo(cx,cy-10);rad.lineTo(cx-7,cy+7);rad.lineTo(cx,cy+3);rad.lineTo(cx+7,cy+7);rad.closePath();rad.fill();rad.strokeStyle="#b8d5a2";rad.lineWidth=2;rad.beginPath();rad.arc(cx,cy,r,0,TAU);rad.stroke()
 }
+const icons={
+ search:"M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M8 10.5h5M10.5 8v5",
+ track:"M3 8V4h5M16 4h5v4M21 16v4h-5M8 20H3v-4M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0",
+ catch:"M3 3q10 3 6 17Q7 10 2 9M10 3q10 3 5 18-1-11-6-13M17 4q9 5 3 15 1-6-4-11",
+ home:"M3 10l9-7 9 7M5 9v11h14V9M9 20v-6h6v6",
+ gate:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 17V7m-4 4 4-4 4 4",
+ follow:"M3 5l7 7-7 7m10-14 7 7-7 7",
+ pick:"M3 21L21 3M10 14V6M14 10h7",
+ repel:"M12 2l9 4v6q-1 6-9 10-8-4-9-10V6z"
+};
+const verbs={search:"Buscar",track:"Seguir",follow:"Aproximando",catch:"Capturar",strike:"Atacando",home:"Voltar ao ninho",gate:"Alinhar",build:"Buscar graveto",defend:"Perseguir",pick:"Pegar",repel:"Afastar",sailing:"A caminho"};
+function write(id,text){const n=$(id);if(n.textContent!==text)n.textContent=text}
+function renderSteps(k){
+ const ui=$("playui"),step=k==="search"?1:k==="track"||k==="follow"?2:3;
+ const reached=k==="catch"||k==="repel"||k==="pick";
+ const wait=k==="follow"||k==="strike"||k==="sailing";
+ ui.dataset.mode=training?"tutorial":"normal";
+ ui.dataset.extra=extraButtons&&!training?"yes":"no";
+ ui.dataset.state=k;
+ const skill=$("skill");
+ skill.classList.toggle("ready",reached);
+ skill.classList.toggle("busy",wait);
+ skill.classList.toggle("pulse",!wait&&(reached||training||still>4));
+ const label=scanOnly()&&k==="follow"?"Observando":verbs[k];
+ write("skillText",label);
+ const icon=icons[k]||icons[k==="strike"?"catch":k==="build"?"pick":k==="defend"?"repel":"follow"];
+ if($("skillIcon").getAttribute("d")!==icon)$("skillIcon").setAttribute("d",icon);
+ const goal=localTarget();
+ const q=previewPrey||locked||readyPrey()||attack?.q;
+ const point=q?.pos||goal?.pos;
+ const range=point?Math.round(distance(p.pos,point)):0;
+ let hint="";
+ if(k==="search")hint=scanOnly()?(progress?"Toque em Buscar para achar outro animal.":"Toque em Buscar para observar um animal."):training?"Toque em Buscar para encontrar a presa.":"Toque em Buscar para localizar a presa.";
+ else if(k==="track")hint="Toque em Seguir ou no animal marcado.";
+ else if(k==="follow")hint=scanOnly()?"Aguarde a identificação.":training?"A harpia se aproxima. Espere o botão verde.":"Solte os controles. Espere o botão verde.";
+ else if(k==="catch")hint="Agora toque em Capturar!";
+ else if(k==="gate")hint=mission.i===0&&!progress?"Arraste o círculo ou toque em Alinhar.":"Passe pelo anel. Alinhar ajuda na curva.";
+ else if(k==="home")hint="Toque em Voltar ao ninho para entregar.";
+ else if(k==="build")hint="Toque em Buscar graveto. Depois, em Pegar.";
+ else if(k==="defend")hint="Toque em Perseguir para defender o ninho.";
+ else if(k==="sailing")hint=route.mode==="gate"?"A harpia está alinhada. Aguarde a passagem.":route.mode==="home"?"A harpia está voltando ao ninho.":"Espere o botão verde.";
+ else if(k==="pick"||k==="repel")hint="Toque em "+label+" agora!";
+ else if(k==="strike")hint="Garras abertas!";
+ if(msgLife>0&&!reached&&k!=="strike")hint=tutorMsg;
+ if(!training&&noticeUntil>time&&hitFlash>0&&!reached)hint=$("notice").textContent;
+ if(!training&&k==="search"&&p.energy<18)hint="Pouca energia. Toque em Planar.";
+ if(!training&&k==="search"&&mission.type==="survive"&&successful&&msgLife<=0)hint="Sobreviva até o fim do tempo. Cace se tiver fome.";
+ write("nextStep",hint);
+ const bar=$("skillFill");
+ const portion=reached||k==="strike"?1:wait?clamp(scanOnly()&&focusCandidate?focusTime/DETECT_TIME:1-Math.max(0,range-11)/Math.max(30,prep-11),.035,1):0;
+ bar.style.width=portion*100+"%";
+ $("skillBar").hidden=!wait&&!reached;
+ $("skillDistance").hidden=!point||k==="strike"||reached;
+ if(point)write("skillDistance",range+" m");
+ if(training){
+  write("chapter","Treino de caça");
+  write("progresslabel",step+" / 3");
+  write("mission",["","Localize a presa","Siga a presa","Use as garras"][step]);
+  $("progress").style.width=step/3*100+"%";
+  write("teachNote",k==="follow"?"Voo assistido":k==="strike"?"Ataque":"O jogo espera seu toque");
+ }
+}
 function syncActions(){
  if(!p)return;
- const scan=mission.type==="scan",help=!!suggested();
- $("grab").hidden=scan||!!carry;$("drop").hidden=!carry;
- $("dropText").textContent=carry?.q?"Comer":"Soltar";
- $("hint").hidden=!help;$("hint").classList.toggle("alt",!scan);
- $("playui").dataset.hint=help&&!scan?"on":"off";
- $("grabText").textContent=mission.type==="build"?"Pegar":mission.type==="defend"?"Afastar":"Garras";
- $("viewName").textContent=views[camera];
+ const k=currentAction();
+ $("grab").hidden=$("hint").hidden=true;
+ $("drop").hidden=!carry||!extraButtons||training;
+ write("dropText",carry?.q?"Comer":"Soltar");
+ $("focus").hidden=!extraButtons||!!carry||training;
+ $("dive").hidden=!extraButtons||training;
+ write("viewName",views[camera]);
  $("view").setAttribute("title","Mudar câmera · "+views[camera]+" (C)");
  $("view").classList.toggle("changing",time<camFlash);
  setActive("brake",input.brake);setActive("flap",isFlapping());setActive("dive",isDiving());setActive("focus",focus);
- $("brakeText").textContent=input.brake?"Planando":"Planar";
- $("focusText").textContent=focus?"Ampliado":"Foco";
- $("flight").textContent=isFlapping()?"Batendo asas":isDiving()?"Mergulho":input.brake?"Planando":focus?"Foco":"Voo";
+ write("brakeText",input.brake?"Planando":"Planar");
+ write("focusText",focus?"Ampliado":"Foco");
+ write("flight",isFlapping()?"Batendo asas":isDiving()?"Mergulho":input.brake?"Planando":focus?"Foco":"Voo");
+ if(flightSchool)flightScreen();else renderSteps(k);
 }
+function updateMarkers(){
+ const mark=$("marker"),q=attack?.q||locked||previewPrey||readyPrey()||(guide&&time<guideUntil&&eligible(guide)?guide:null);
+ const goal=route?.obj?.pos;
+ const point=q?.pos||goal;
+ const xy=point&&viewproj&&project(point);
+ const visible=xy&&Math.abs(xy[0])<.92&&Math.abs(xy[1])<.75&&!attack;
+ mark.hidden=!visible;
+ if(visible){
+   mark.style.left=(50+xy[0]*50)+"%";mark.style.top=(50-xy[1]*50)+"%";
+   const size=clamp(cv.clientHeight*(q?.branch?4:3)/Math.max(3,distance(eye,point)),48,Math.min(186,cv.clientHeight*.35));
+   mark.style.width=mark.style.height=size+"px";mark.classList.toggle("tracked",!!readyPrey()||scanOnly()&&!!focusCandidate);
+   write("markLabel",q?q.sp.name:route?.mode==="build"?"Graveto":"Intruso");
+   $("markLabel").hidden=size>146||xy[1]>.29||(cv.clientHeight<480&&xy[1]>.08);
+ }
+}
+
 function pilotCue(pos,label){
  const [turn,elev]=aimAngles(pos),dist=Math.round(distance(pos,p.pos));
  const horizontal=Math.abs(turn)>2.42?"Atrás":turn>.18?"Direita":turn<-.18?"Esquerda":"À frente";
  const vertical=pos[1]-p.pos[1];
  return label+" · "+dist+" m · "+horizontal+(Math.abs(vertical)>5?(vertical>0?" · Suba":" · Desça"):"");
 }
-function updateMarkers(){
- const mark=$("marker"),q=suggested(),inSight=q&&viewproj&&project(q.pos);
- const indicate=q&&((q===guide&&time<guideUntil)||q===locked||(isLesson()&&training));
- const visible=indicate&&inSight&&Math.abs(inSight[0])<.8&&Math.abs(inSight[1])<.67;
- mark.hidden=!visible;
- if(visible){
-   mark.style.left=(50+inSight[0]*50)+"%";mark.style.top=(50-inSight[1]*50)+"%";
-   const size=clamp(cv.clientHeight*(q.branch?4:3)/Math.max(3,distance(eye,q.pos)),44,Math.min(150,cv.clientHeight*.34));
-   mark.style.width=mark.style.height=size+"px";mark.classList.toggle("tracked",q===locked||q===focusCandidate);
-   $("markLabel").textContent=q.detected?q.sp.name:mission.type==="scan"?"Observar":"Presa";
-   $("markLabel").hidden=!!locked||size>108||inSight[1]>.18||(cv.clientHeight<540&&inSight[1]>-.03);
- }
-}
+
 function updateHud(){
  if(!p||state==="home")return;
  for(let [id,n] of [["health",p.health],["energy",p.energy],["food",p.food]]){$(id+"bar").style.width=clamp(n,0,100)+"%";$(id+"num").textContent=Math.max(0,Math.round(n))}
@@ -667,21 +1013,14 @@ function updateHud(){
  $("clock").textContent=String(Math.floor(time/60)).padStart(2,"0")+":"+String(Math.floor(time%60)).padStart(2,"0");
  $("score").textContent=Math.floor(score).toLocaleString("pt-BR")+" pts";
  $("readout").textContent=Math.round(p.speed*3.6)+" km/h · "+Math.round(p.pos[1])+" m"+(carry?" · "+carry.mass.toFixed(1)+" kg":"");
- const Q=suggested(),dest=carry?nest:mission.type==="gate"?gates[progress]:mission.type==="defend"||mission.type==="build"?nest:null;
- let cue=dest?pilotCue(dest,mission.type==="gate"?"Anel":"Ninho"):"";
- if(Q&&(isSloth()||Q===guide&&time<guideUntil||Q===locked)){
-  cue=pilotCue(Q.pos,mission.species?species[mission.species].name:"Presa");
- }
- const ready=mission.type==="build"?sticks.some(x=>!x.used&&isAligned(x.pos,11,.1)):mission.type==="defend"?intruders.some(x=>x.active&&isAligned(x.pos,16,.15)):
-   prey.some(q=>eligible(q)&&isAligned(q.pos,11,.45))&&mission.type!=="scan";
- if(ready&&!carry&&mission.type!=="gate")cue=mission.type==="build"?"Toque em Pegar":mission.type==="defend"?"Toque em Afastar":"Ao alcance · Toque em Garras";
- $("compass").textContent=cue;$("compass").hidden=!cue;
- $("grab").classList.toggle("ready",ready&&!carry);
- $("cross").classList.toggle("focus",focus);$("cross").classList.toggle("lock",ready||!!focusCandidate);
+ const target=localTarget(),dest=target?.pos;
+ const cue=dest&&!route&&target.mode==="gate"?pilotCue(dest,"Anel"):"";
+ write("compass",cue);$("compass").hidden=!cue;
+ $("cross").classList.toggle("focus",focus);
+ $("cross").hidden=!!(previewPrey||locked||attack||training||route);
+ $("cross").classList.toggle("lock",!!focusCandidate);
  $("aimMeter").style.setProperty("--percent",focus&&focusCandidate?Math.round(focusTime/DETECT_TIME*100)+"%":"0%");
- let q=focusCandidate||currentTarget;
- $("target").hidden=!q||(!focus&&!currentTarget)||!!carry||isSloth();
- if(q)$("target").textContent=(q.detected?q.sp.name:focus?"Observando…":"Presa próxima")+" · "+Math.round(distance(q.pos,p.pos))+" m";
+ $("target").hidden=true;
  $("damage").style.opacity=hitFlash*.7;
  syncActions();drawRadar();updateMarkers();
 }
@@ -689,37 +1028,117 @@ function updateHud(){
 function openModal(title,html,kind){modalKind=kind;$("modalTitle").textContent=title;$("modalBody").innerHTML=html;if(!$("modal").open)$("modal").showModal();$("close").hidden=kind==="result"}
 function closeModal(){if($("modal").open)$("modal").close()}
 function home(){
- state="home";paused=false;training=false;resetControls();closeModal();
+ state="home";paused=false;training=false;resetGuide();resetControls();closeModal();
  $("home").hidden=false;$("playui").hidden=true;makeWorld(609,"claro",false,false);
  $("play").textContent=records.unlock?"Continuar campanha":"Iniciar campanha";
 }
 function showHelp(){
- const inGame=state==="play";if(inGame)paused=true;
- openModal("Como jogar",`<p>Arraste na tela para virar, subir ou descer. Use a outra mão nos botões de voo.</p>
- <div class="instructions"><div><b>Planar · G</b>Um toque reduz a velocidade e recupera energia. Toque de novo para sair.</div>
- <div><b>Bater asas · Espaço</b>Toque para ganhar impulso. Segure para continuar subindo.</div>
- <div><b>Câmera · C</b>Alterne entre Atrás, Olhos e Do alto, mesmo com o foco ligado.</div>
- <div><b>Foco · F</b>Aproxime a imagem e mantenha a mira na presa ou toque no animal.</div>
- <div><b>Pista · P</b>Vire na direção de uma presa. Use a distância e o radar para se aproximar.</div>
- <div><b>Garras · E</b>Toque quando estiver ao alcance. Na observação, só identifique os animais.</div>
- <div><b>Mergulho · Shift</b>Toque para descer. Segure para prolongar o mergulho.</div>
- <div><b>Direção · WASD ou setas</b>Para cima, suba. Para baixo, desça. Com Foco, ajuste a mira devagar.</div></div>
- <p>O treino da preguiça tem duas etapas e não altera o progresso da campanha.</p>
- <button id="helpOk" class="primary">Entendi</button>`,"help");$("helpOk").onclick=()=>{closeModal();if(inGame)paused=false};
+ const playing=state==="play";
+ if(playing){
+  paused=true;
+  const gliding=input.brake;
+  resetControls();input.brake=gliding;
+ }
+ const chapters=[
+  {name:"Caça",pages:[
+   ["find","Encontre a presa","Toque em <b>Buscar</b>. A harpia vira para o animal e mostra onde ele está."],
+   ["lock","Siga o animal","Toque em <b>Seguir</b> ou no animal marcado. Solte o controle e espere a harpia chegar perto."],
+   ["catch","Capture no verde","Quando o botão ficar verde, toque em <b>Capturar</b>. A presa escapou? Use <b>Buscar</b> de novo."],
+   ["look","Só observar?","Em missões de observação, toque em <b>Seguir</b>. Espere a contagem subir e procure outro animal."]
+  ]},
+  {name:"Voo",pages:[
+   ["turn","Faça uma curva","Arraste o círculo da esquerda para o lado. Solte para seguir reto. Arraste para cima ou para baixo para mudar de altura."],
+   ["fly","Ganhe impulso","Toque em <b>Bater asas</b> para acelerar. Segure para subir mais. A barra amarela indica sua energia."],
+   ["glide","Reduza a velocidade","Toque em <b>Planar</b> para recuperar energia. Solte o dedo. A harpia continua planando."],
+   ["gate","Passe pelo anel","Toque em <b>Alinhar</b> para mirar no próximo anel dourado. Voe pelo centro e repita."],
+   ["view","Mude a visão","Toque em <b>Câmera</b> para alternar entre a vista de trás, os olhos da harpia e a vista do alto."],
+   ["more","Explore os comandos","Na pausa, ative <b>Mais botões</b> para usar Foco e Mergulho. Ao carregar algo, você também pode comer a presa ou soltar o graveto."]
+  ]},
+  {name:"Ninho",pages:[
+   ["stick","Recolha gravetos","Toque em <b>Buscar graveto</b>. Quando a harpia se aproximar, toque em <b>Pegar</b>."],
+   ["nest","Faça a entrega","Com a presa ou o graveto, toque em <b>Voltar ao ninho</b>. A entrega acontece quando você chega."],
+   ["guard","Proteja o filhote","Toque em <b>Perseguir</b> e, de perto, em <b>Afastar</b>. Repita até o ninho ficar seguro."]
+  ]}
+ ];
+ let group=0,step=0;
+ if(playing){
+   if(carry||mission.type==="defend"||mission.type==="build"){group=2;step=carry?1:mission.type==="defend"?2:0}
+   else if(flightSchool){group=1;step=lessonStage<2?0:lessonStage===2?1:2}
+   else if(mission.type==="gate"||mission.type==="free"){group=1;step=mission.type==="gate"?3:0}
+   else if(mission.type==="scan")step=3;else if(readyPrey())step=2;else if(previewPrey||locked)step=1;
+ }
+ // Each panel is an original vector scene. The hand shows where the next tap lands.
+ const forest=`<defs><linearGradient id="guideSky" x2="0" y2="1"><stop stop-color="#98d5d9"/><stop offset=".65" stop-color="#fff5c2"/></linearGradient>
+ <g id="guideTree"><path fill="#49754b" d="M-4 102L-1 0H4L6 102M0 36L-19 14L0 30L19 12Z"/><path d="M-29 0L-21-15L-6-24L8-23L26-11L31 1L25 10L6 17L-15 14Z" fill="#739b47"/><path d="M-29 0L-7 4L11-4L26-11L31 1L25 10L6 17L-15 14Z" fill="#427954"/><path d="M-21-15L-6-24L8-23L-1-11Z" fill="#a3bf58"/></g></defs>
+ <path fill="url(#guideSky)" d="M0 0H320V180H0Z"/><circle cx="60" cy="42" r="24" fill="#fff4bd"/><path d="M0 73L46 64L85 68L145 54L184 65L229 50L271 56L320 38V180H0Z" fill="#a3c7a4"/><path d="M0 87L49 79L97 91L154 76L194 89L251 69L291 78L320 67V180H0Z" fill="#7eab84"/>
+ <path d="M0 110L97 95L153 108L222 90L320 103V180H0Z" fill="#4f8667"/><path d="M132 180Q204 159 156 135T189 97Q134 126 196 138T207 180Z" fill="#8bd8d5"/>
+ ${[[7,80,1.2],[74,104,.76],[114,110,.53],[226,100,.79],[266,116,.66],[319,78,1.44],[44,138,1.2],[110,166,1.43],[266,165,1.64],[329,129,1.24]].map(([x,y,s])=>`<use href="#guideTree" transform="translate(${x} ${y}) scale(${s})"/>`).join("")}
+ <path fill="#204e42" d="M0 128L33 132L49 146L51 162L69 157L99 180H0M320 129L291 146L290 166L268 159L213 180H320Z"/>`;
+ function bird(x,y,s=1,bank=false){
+  const wing=`<path d="M0 1L22-10L56-11L83-3L96-1L85 3L96 7L78 8L86 13L63 12L70 18L51 14L43 18L28 13L18 15L0 9Z" fill="#1c2d39"/><path d="M6 1L22-10L56-11L83-3L51-4L26 6Z" fill="#536274"/><path d="M18 6L27 0L56-2L42 8L35 6L30 10Z" fill="#384554"/><path d="M48 6L68-2L62 7L58 5L53 11Z" fill="#f0e8d3"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g ${bank?'class="gf-bank" transform="rotate(21)"':""}><path d="M-6 6L-15 29L0 33L15 29L6 6" fill="#1b2e34"/><path d="M-11 20L0 23L11 20M-14 27L0 30L14 27" stroke="#eeeccf" stroke-width="3"/>${wing}<g transform="scale(-1 1)">${wing}</g><ellipse rx="12" ry="16" cy="3" fill="#34424e"/><path d="M-11-4L-12-18L-5-13L0-20L6-13L12-17L10-2L0 2Z" fill="#505561"/><path d="M-10-9L1-13L10-9L10-3L1 2L-10-3Z" fill="#dbdfd8"/></g></g>`
+ }
+ const hand=(x,y,drag=false)=>`<g transform="translate(${x} ${y})"><g class="${drag?"gf-drag":"gf-tap"}"><circle r="15" stroke="#184339" opacity=".44" stroke-width="6"/><circle r="15" stroke="white" stroke-width="3"/><path transform="rotate(-20)" stroke="#163b31" stroke-linejoin="round" stroke-width="2.3" fill="#fffdf4" d="M-4 19V1a4 4 0 0 1 8 0v11a4 4 0 0 1 8 2a4 4 0 0 1 7 3a4 4 0 0 1 7 3v9q0 8-5 13H3l-17-18q-3-7 3-7l7 5Z"/></g></g>`;
+ function action(label,x=225,y=112,green=false,width=93){
+  return `<g transform="translate(${x} ${y})"><rect x="-3" y="-3" width="${width+6}" height="41" rx="13" stroke="#fff" stroke-width="2" fill="#153c33"/><rect width="${width}" height="35" rx="10" fill="${green?'#c0f680':'#ffda7c'}"/><text x="${width/2}" y="23" font-size="15" fill="#14382d" font-weight="800" text-anchor="middle">${label}</text>${hand(width-21,24)}</g>`
+ }
+ const sloth=`<path d="M338 17L240 33L153 30L106 36" stroke="#654832" stroke-width="10" stroke-linecap="round"/><path d="M322 15L240 31L157 28L114 33" stroke="#bc8855" stroke-width="4"/><path d="M153 30Q126 36 119 10Q145 8 153 30M240 31Q247 7 282 10Q272 31 240 31" fill="#50803f"/>
+ <path d="M136 29Q122 51 150 69Q176 87 201 65Q214 48 207 30" fill="none" stroke="#604836" stroke-width="12" stroke-linecap="round"/><ellipse cx="175" cy="61" rx="28" ry="19" fill="#946f4b"/><path d="M150 60Q149 28 157 29M192 53Q185 32 191 28" stroke="#b89161" stroke-width="10" stroke-linecap="round"/><circle cx="153" cy="65" r="23" fill="#75513d"/><ellipse cx="153" cy="66" rx="19" ry="17" fill="#f3ddae"/><path d="M135 68L145 63M170 68L161 63" stroke="#704834" stroke-linecap="round" stroke-width="8"/><g fill="#21282b"><circle cx="145" cy="63" r="3"/><circle cx="161" cy="63" r="3"/><ellipse cx="153" cy="69" rx="4" ry="3"/></g><path d="M148 74Q153 78 158 74" stroke="#654737" stroke-width="1.5"/>`;
+ const box=(x,y,w,h,color)=>`<path d="M${x+15} ${y}h-15v15m0 ${h-30}v15h15m${w-30} 0h15v-15m0 -${h-30}v-15h-15" fill="none" stroke="${color}" stroke-linecap="round" stroke-width="4"/>`;
+ function frame(code){
+  const track=sloth+box(111,15,112,83,code==="lock"?"#ffe376":"#c1ff83");
+  const path=`<path stroke="#fffcea" stroke-width="4" stroke-dasharray="7 7" d="M145 149Q132 113 170 83"/>`;
+  switch(code){
+   case "find":return '<g transform="translate(138 19) scale(.54)">'+sloth+'</g>'+bird(113,98,.85)+action("Buscar",206);
+   case "lock":return track+bird(103,140,.68)+action("Seguir",206);
+   case "catch":return track+bird(108,129,.86)+action("Capturar",192,111,true,112);
+   case "look":return track+bird(108,129,.72)+hand(164,67)+'<rect x="12" y="12" width="73" height="35" rx="10" fill="#164438"/><text fill="#d7f99a" font-weight="800" font-size="19" x="26" y="36">1 / 2</text>';
+   case "turn":return bird(189,79,1.12,true)+'<path d="M170 46Q199 15 254 35L249 22M254 35L239 41" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="63" cy="122" r="47" fill="#123d37d9" stroke="#fff" stroke-width="2"/><path d="M30 122H92L83 112M92 122L83 132" stroke="#e6f8ac" stroke-width="4"/><circle cx="48" cy="122" r="17" fill="#f8f9eb"/>'+hand(46,122,true);
+   case "fly":return bird(143,58,1.04)+'<path d="M101 90L85 119M130 102L113 143M172 91L157 125" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'+action("Bater asas",192,113,false,112);
+   case "glide":return bird(172,69,1.12)+action("Planar",98,111);
+   case "gate":return '<circle cx="166" cy="70" r="43" stroke="#af7135" stroke-width="11"/><circle cx="166" cy="70" r="43" stroke="#ffda62" stroke-width="8"/>'+path+bird(114,128,.78)+action("Alinhar",208);
+   case "view":return bird(147,104,1.12)+action("Câmera",204,15);
+   case "more":return bird(135,97,1.02)+'<rect x="249" y="15" width="53" height="44" rx="13" fill="#174437"/><path d="M270 26V48M281 26V48" stroke="white" stroke-width="5"/>'+hand(275,46);
+   case "stick":return '<ellipse cx="177" cy="65" rx="44" ry="41" stroke="#bcff89" stroke-width="6"/><path d="M155 77L201 53M179 64L182 48" stroke="#6d482a" stroke-width="8" stroke-linecap="round"/>'+bird(107,118,.76)+action("Pegar",207);
+   case "nest":return '<path d="M112 178L126 86L163 83L157 180" fill="#73563f"/><path d="M75 64L111 112L168 109L202 62" fill="#906944"/><ellipse cx="138" cy="65" rx="64" ry="22" fill="#b48c58"/><ellipse cx="138" cy="64" rx="52" ry="14" fill="#785334"/><ellipse cx="139" cy="56" rx="19" ry="16" fill="#f1eada"/><circle cx="134" cy="39" r="15" fill="#fff8e8"/><circle cx="128" cy="37" r="3" fill="#19232e"/><path d="M126 44L112 48L120 39" fill="#d79729"/>'+action("Voltar ao ninho",148,110,false,155);
+   case "guard":return '<path d="M145 56Q172 29 193 58L235 26L214 61L188 72L157 70L120 50Z" fill="#256591"/><path d="M148 51L179 64L215 54L183 72L165 97L166 73Z" fill="#d95234"/><circle cx="181" cy="57" r="11" fill="#ec5f45"/><path d="M176 59L159 60L170 51Z" fill="#fdd364"/>'+box(115,16,121,86,"#ffdb78")+bird(114,124,.86)+action("Afastar",208);
+  }
+ }
+ openModal("Como jogar",`<section id="guideSheet"><nav aria-label="Temas">${chapters.map((c,i)=>`<button id="gfTab${i}">${c.name}</button>`).join("")}</nav>
+ <div class="gf-page" id="gfPage" aria-live="polite" aria-atomic="true"></div>
+ <div class="gf-actions"><button id="gfBack">Anterior</button><button id="gfNext"></button></div></section>`,"help");
+ function paint(){
+  const pages=chapters[group].pages,[code,head,body]=pages[step],end=step===pages.length-1;
+  chapters.forEach((c,i)=>$("gfTab"+i).setAttribute("aria-pressed",String(i===group)));
+  $("gfPage").innerHTML=`<svg aria-hidden="true" viewBox="0 0 320 180">${forest}${frame(code)}</svg><div><small>Passo ${step+1} de ${pages.length}</small><h3>${head}</h3><p>${body}</p></div>`;
+  $("gfBack").disabled=!step;
+  $("gfNext").textContent=!end?"Próximo →":playing?"Voltar ao jogo":group===0?"Praticar caça":group===1?"Praticar voo":"Entendi";
+  $("gfNext").onclick=()=>{
+    if(!end){step++;paint();return}
+    closeModal();
+    if(playing){last=0;paused=false}
+    else if(group===0)$("training").click();else if(group===1)trainFlight();
+  };
+ }
+ chapters.forEach((c,i)=>$("gfTab"+i).onclick=()=>{group=i;step=0;paint()});
+ $("gfBack").onclick=()=>{if(step){step--;paint()}};
+ paint();
 }
+
 function showStages(){openModal("Campanha · 25 missões",`<p>Complete uma missão para liberar a seguinte.</p><div class="stagegrid">${missions.map((m,i)=>`<button data-stage="${i}" class="stage ${i===records.unlock?"current":""}" ${i>records.unlock?"disabled":""}>${String(i+1).padStart(2,"0")} · ${m.title}<small>${records.scores[i]?"Recorde: "+records.scores[i]+" pts":i>records.unlock?"Bloqueada":m.subtitle}</small></button>`).join("")}</div>`,"stages");document.querySelectorAll("[data-stage]").forEach(b=>b.onclick=()=>start(+b.dataset.stage))}
 function showRanking(){let list=Object.entries(records.scores).sort((a,b)=>b[1]-a[1]);openModal("Seus recordes",`<p>Melhores resultados neste navegador, por missão. ${records.free?"Voo livre: "+records.free+" pontos.":""}</p>${list.length?list.map(([i,v])=>`<div class="rankingrow"><span>${missions[i]?.title||i}</span><b>${v.toLocaleString("pt-BR")} pts</b></div>`).join(""):"<p>Nenhuma missão concluída ainda.</p>"}`,"ranking")}
 function pause(){
  if(!flying())return;
  paused=true;const wasBraking=input.brake;resetControls();input.brake=wasBraking;lookPitch=p.pitch;
- openModal("Voo pausado",`<p><b>${mission.title}</b> · ${score} pontos</p><p>${mission.desc}</p>
- <div class="dialogactions"><button id="resume" class="primary">Continuar voo</button><button id="reset" class="secondary">Reiniciar</button><button id="instructions" class="secondary">Controles</button><button id="audioPause" class="secondary">${soundOn?"Desativar":"Ativar"} som</button><button id="exit" class="secondary">Menu</button></div>`,"pause");
- $("resume").onclick=()=>{paused=false;closeModal();last=0};$("reset").onclick=()=>start(mission.i,training);$("instructions").onclick=showHelp;$("exit").onclick=home;
+ openModal("Voo pausado",`<p><b>${flightSchool?"Treino de voo":mission.title}</b> · ${score} pontos</p><p>${flightSchool||training?$("nextStep").textContent:mission.desc}</p>
+ <div class="dialogactions"><button id="resume" class="primary">Continuar voo</button><button id="reset" class="secondary">Reiniciar</button><button id="instructions" class="secondary">Guia ilustrado</button><button id="moreBtns" class="secondary" ${training||flightSchool?"hidden":""}>${extraButtons?"Menos botões":"Mais botões"}</button><button id="audioPause" class="secondary">${soundOn?"Desativar":"Ativar"} som</button><button id="exit" class="secondary">Menu</button></div>`,"pause");
+ $("resume").onclick=()=>{paused=false;closeModal();last=0};$("reset").onclick=()=>flightSchool?trainFlight():start(mission.i,training);$("instructions").onclick=showHelp;$("exit").onclick=home;
+ $("moreBtns").onclick=()=>{extraButtons=!extraButtons;syncActions();$("moreBtns").textContent=extraButtons?"Menos botões":"Mais botões"};
  $("audioPause").onclick=()=>{toggleSound();$("audioPause").textContent=(soundOn?"Desativar":"Ativar")+" som"};
 }
 function toggleFocus(){
- if(!flying())return;
- releaseLock();focus=!focus;focusTime=0;focusCandidate=null;lookPitch=p.pitch;
+ if(!flying()||training||attack)return;
+ route=previewPrey=null;releaseLock();focus=!focus;focusTime=0;focusCandidate=null;lookPitch=p.pitch;
  if(focus)cancelPower();
  syncActions();tone(450,.07)
 }
@@ -741,13 +1160,16 @@ function cancelPower(){
 function isFlapping(){return !!(p&&(input.flap||p.flapAnim>0)&&p.energy>.5)}
 function isDiving(){return !!(p&&(input.dive||p.diveAnim>0))}
 function glide(){
- if(!flying())return;
- cancelPower();input.brake=!input.brake;
+ if(!flying()||training||attack)return;
+ if(flightSchool&&lessonStage!==3)return;
+ if(route||previewPrey||locked)endAssist();cancelPower();input.brake=!input.brake;
  if(input.brake){lookPitch=p.pitch*.35;p.speed=Math.min(p.speed,13)}
  syncActions();tone(input.brake?310:455,.1)
 }
 function power(id,token){
- if(!flying())return;
+ if(!flying()||training||attack)return;
+ if(route||previewPrey||locked){endAssist();specificHint("Voo manual. Use o botão dourado para retomar.")}
+ if(flightSchool&&(lessonStage!==2||id!=="flap"))return;
  if(id==="flap"&&p.energy<2){showNotice("Use Planar para recuperar energia.");return}
  cancelPower();releaseLock();focus=false;focusCandidate=null;focusTime=0;input.brake=false;
  input[id]=true;holds.set(token,id);
@@ -762,7 +1184,7 @@ function stopPower(token,cancel=false){
  if(cancel)p[id+"Anim"]=0;
  syncActions()
 }
-$("play").onclick=()=>start(records.unlock);$("training").onclick=()=>start(2,true);
+$("play").onclick=()=>start(records.unlock);$("training").onclick=()=>start(3,true);
 $("stages").onclick=showStages;$("free").onclick=()=>start(25);$("ranking").onclick=showRanking;$("help").onclick=showHelp;
 $("close").onclick=()=>{closeModal();if(state==="play")paused=false};
 $("modal").addEventListener("cancel",e=>{if(modalKind==="result"){e.preventDefault();return}if(state==="play")paused=false});
@@ -786,12 +1208,13 @@ function bindButton(id,action,held=false){
   action("assist");if(held)stopPower("assist")
  });
 }
-for(const [id,fn] of Object.entries({view:toggleView,sound:toggleSound,focus:toggleFocus,brake:glide,hint:giveHint,grab,drop})){
+for(const [id,fn] of Object.entries({view:toggleView,sound:toggleSound,focus:toggleFocus,brake:glide,hint:findPrey,grab:activateSkill,skill:activateSkill,drop})){
  bindButton(id,fn)
 }
-$("pause").onclick=pause;
+$("pause").onclick=pause;$("quickHelp").onclick=showHelp;
 for(const id of ["flap","dive"])bindButton(id,key=>power(id,key),true);
 function steer(e){
+ if(training||attack)return;
  const b=$("stick").getBoundingClientRect(),stick=steerSurface===$("stick");
  const radius=b.width*(stick?.39:.52);
  let x=(e.clientX-originTouch.x)/radius,y=(e.clientY-originTouch.y)/radius,d=Math.hypot(x,y);
@@ -800,31 +1223,36 @@ function steer(e){
  const t=clamp((d-.105)/.895,0,1);
  const strength=(.45*t+.55*t*t)/(d||1);
  input.x=x*strength;input.y=y*strength;
+ if(flightSchool&&lessonStage<2&&Math.abs(input.x)>.16&&(lessonStage===0||input.x*turnSign<0)){
+    if(lessonStage===0&&heldTurn===0)turnSign=Math.sign(input.x);
+    turnImpulse=Math.sign(input.x)*.82;
+ }
  $("knob").style.transform="translate("+input.x*b.width*.3+"px,"+input.y*b.width*.3+"px)";
 }
 function releaseSteering(e){
  if(e.pointerId!==stickPointer)return;
  const select=e.type==="pointerup"&&steerSurface===cv&&!touchMoved;
  stickPointer=null;steerSurface=null;input.x=0;input.y=0;$("knob").style.transform="";
- if(select)selectInScene(e.clientX,e.clientY);
+ if(select)triggerAt(e.clientX,e.clientY);
 }
 for(const surface of [$("stick"),cv]){
  surface.addEventListener("pointerdown",e=>{
-  if(e.button>0||!flying()||stickPointer!==null)return;
+  if(e.button>0||!flying()||stickPointer!==null||attack)return;
   e.preventDefault();stickPointer=e.pointerId;steerSurface=surface;touchMoved=false;
   const b=surface.getBoundingClientRect();
   originTouch=surface===cv?{x:e.clientX,y:e.clientY}:{x:b.left+b.width/2,y:b.top+b.height/2};
   surface.setPointerCapture(e.pointerId);steer(e);
  });
- surface.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer)steer(e)});
+ surface.addEventListener("pointermove",e=>{if(!training&&e.pointerId===stickPointer)steer(e)});
  for(const ev of ["pointerup","pointercancel","lostpointercapture"])surface.addEventListener(ev,releaseSteering);
 }
 window.addEventListener("keydown",e=>{
  if(!flying()||e.altKey||e.ctrlKey||e.metaKey)return;
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Escape"].includes(e.code))e.preventDefault();
  if(e.repeat)return;
+ if((training||flightSchool&&!["Space","KeyG","ArrowLeft","ArrowRight","KeyA","KeyD"].includes(e.code))&&!["KeyH","KeyC","KeyE","KeyP","Escape"].includes(e.code))return;
  keys[e.code]=true;
- const shortcuts={KeyC:toggleView,KeyE:grab,KeyR:drop,KeyP:giveHint,KeyF:toggleFocus,KeyG:glide,Escape:pause};
+ const shortcuts={KeyC:toggleView,KeyE:activateSkill,KeyR:drop,KeyP:activateSkill,KeyH:showHelp,KeyF:toggleFocus,KeyG:glide,Escape:pause};
  if(shortcuts[e.code])shortcuts[e.code]();
  if(e.code==="Space")power("flap",e.code);
  if(e.code==="ShiftLeft"||e.code==="ShiftRight")power("dive",e.code);
@@ -847,9 +1275,12 @@ function renderSoftware(mesh,cam,at,fov,sky){
  function poly(points,fill){if(points.some(x=>!x))return;ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath();ctx.fill()}
  function ellipse(x,y,rx,ry,c){if(rx<.2||ry<.2)return;ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,Math.min(rx,2000),Math.min(ry,1800),0,0,TAU);ctx.fill()}
  let horizon=H*.5+focal*Math.tan(Math.asin(clamp(dir[1],-.8,.8)));horizon=clamp(horizon,-H,H*2);
- const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,rgba(mul(sky,.95)));grad.addColorStop(clamp(horizon/H,.01,.98),rgba(sky));grad.addColorStop(1,rgba(fog(C.ground,85)));ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
- if(horizon<H){ctx.fillStyle=rgba(fog(C.ground,280));ctx.fillRect(0,Math.max(0,horizon),W,H-Math.max(0,horizon))}
+ const roll=horizonRoll(),pad=roll?Math.ceil(Math.abs(roll)*Math.max(W,H))+2:0;
+ if(roll){ctx.save();ctx.translate(W*.5,H*.5);ctx.rotate(-roll);ctx.translate(-W*.5,-H*.5)}
+ const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,rgba(mul(sky,.95)));grad.addColorStop(clamp(horizon/H,.01,.98),rgba(sky));grad.addColorStop(1,rgba(fog(C.ground,85)));ctx.fillStyle=grad;ctx.fillRect(-pad,-pad,W+2*pad,H+2*pad);
+ if(horizon<H+pad){const top=Math.max(-pad,horizon);ctx.fillStyle=rgba(fog(C.ground,280));ctx.fillRect(-pad,top,W+2*pad,H+pad-top)}
  for(let i=0;i<13;i++){let x=W*i/12,y=horizon+Math.sin(i*1.7)*H*.013;ellipse(x,y,W*.13,H*.055,rgba(fog(color("5e826e"),380)))}
+ if(roll)ctx.restore();
  // River and terrain are projected from the same 3D world coordinates.
  for(let z=-520;z<520;z+=18){let p1=proj([riverX(z)-24,3,z]),p2=proj([riverX(z)+24,3,z]),p3=proj([riverX(z+18)+24,3,z+18]),p4=proj([riverX(z+18)-24,3,z+18]);if(p1&&p2&&p3&&p4){let d=(p1.z+p3.z)/2;if(d<540)draws.push({d:d+4,draw:()=>poly([p1,p2,p3,p4],rgba(fog(C.river,d)))})}}
  for(let t of trees){let q=proj([t.x,t.h,t.z]),mid=proj([t.x,t.h*.65,t.z]);if(!q||!mid||q.z>430||q.x<-W*.4||q.x>W*1.4||q.y<-H*.5||q.y>H*1.65)continue;let r=Math.min(420,12*q.s),bottom=proj([t.x,t.base,t.z])||{x:mid.x,y:H*2};const d=q.z;draws.push({d,draw:()=>{
@@ -866,11 +1297,14 @@ function renderSoftware(mesh,cam,at,fov,sky){
 function loop(t){
  let remaining=last?Math.min(.14,(t-last)/1000):0;last=t;
  if(state==="home"){homeT+=remaining;worldTime+=remaining}
- else while(remaining>0&&flying()){const dt=Math.min(remaining,.025);update(dt);remaining-=dt}
+ else while(remaining>0&&flying()){const dt=Math.min(remaining,.025);tickWorld(dt);remaining-=dt}
  render();
  if(flying()){
   updateMarkers();if(t-uiLast>65){updateHud();uiLast=t}
  }
  requestAnimationFrame(loop);
 }
-try{if(!gpu&&!cpu)throw new Error("Renderização indisponível");if(gpu)setupGL();else{staticBuffer={};dynBuffer={};}makeWorld(609,"claro",false,false);requestAnimationFrame(loop)}catch(e){console.error(e);$("play").disabled=true;$("free").disabled=true;$("stages").disabled=true;$("home").style.background="#f4f7e9";$("home").querySelector("p").textContent="Não foi possível iniciar o motor 3D. Tente abrir a página em um navegador com WebGL habilitado."}
+try{if(!gpu&&!cpu)throw new Error("Renderização indisponível");if(gpu)setupGL();else{staticBuffer={};dynBuffer={};}if(location.hash==="#treino")start(3,true);
+ else if(location.hash==="#voo")trainFlight();
+ else{makeWorld(609,"claro",false,false);if(location.hash==="#guia")showHelp()}
+ requestAnimationFrame(loop)}catch(e){console.error(e);$("play").disabled=true;$("free").disabled=true;$("stages").disabled=true;$("home").style.background="#f4f7e9";$("home").querySelector("p").textContent="Não foi possível iniciar o motor 3D. Tente abrir a página em um navegador com WebGL habilitado."}
