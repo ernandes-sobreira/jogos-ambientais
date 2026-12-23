@@ -168,7 +168,7 @@ function rescue(level){
     return {...pt(p),cat,id:cat?4:(i+level)%4,locked:!!key&&!i,joined:null,plan:[],refresh:0}
    }),
    blocks:blocks.map(([x,y,w,h])=>({x,y,w,h})),key:key&&pt(key),route:[],guards:guards.map((p,i)=>guard(pt(p),i)),
-   followers:[],barkCD:0,wave:0,catches:0,blocked:false,gate:null,
+   followers:[],assist:false,barkCD:0,wave:0,catches:0,blocked:false,gate:null,
    flash:'',until:0,moving:false,shield:0,bump:0,done:false,won:false,ending:0}
  r.boxes=regions(r)
  return r
@@ -213,7 +213,7 @@ function path(r,end,boxes){
  if(cost[1]<Infinity)for(let i=1;i;i=prev[i])plan.unshift(nodes[i])
  return plan
 }
-// Um toque em BUSCAR escolhe só o próximo destino. O jogador pode mudar o rumo.
+// BUSCAR auxilia a navegação até reunir a turma. Toque no mapa ou use as setas para assumir o controle.
 function objective(r){
  if(r.key)return r.key
  let next=null
@@ -221,11 +221,14 @@ function objective(r){
  return next||r.home
 }
 function guide(r){
+ if(r.done||r.ending)return
+ r.assist=r.followers.length<r.pups.length
  const target=objective(r)
  route(r,target.x,target.y,false)
 }
 function route(r,x,y,snap=true){
  if(r.ending||r.done)return
+ if(snap)r.assist=false
  let end={x:clamp(x,12,288),y:clamp(y,24,202)}
  if(snap){
   const touch={x,y:y+12}
@@ -260,7 +263,7 @@ function movePlayer(r,dt,dx,dy){
  if(r.bump)return
  const before={x:r.x,y:r.y},step=dt*116
  if(dx||dy){
-  r.route=[]
+  r.assist=false;r.route=[]
   const x=clamp(r.x+dx*step,12,288),y=clamp(r.y+dy*step,24,202)
   // Desliza ao longo das paredes em vez de prender nas diagonais.
   for(const p of [{x,y},{x,y:r.y},{x:r.x,y}]){
@@ -297,13 +300,14 @@ function rescueBark(r,emit){
  voice(r,emit,false)
 }
 function danger(r){
- return !r.shield&&r.guards.some(o=>!o.frozen&&!o.gate&&dist(o,r)<70)
+ return !r.shield&&r.guards.some(o=>!o.frozen&&!o.gate&&dist(o,r)<80)
 }
 function rescueGoal(r){
  if(r.ending||r.done)return r.won?'Todos no abrigo!':r.catches===3?'Puçá te pegou!':'Fim do tempo!'
  if(!r.started)return r.key?'Toque na chave ou em BUSCAR':'Toque num bicho ou em BUSCAR'
  if(r.t<r.until&&r.shield>1.5&&r.catches)return r.flash
  if(r.followers.length===r.pups.length){
+  if(dist(r,r.home)<27&&!r.blocked)return 'Espere a turma entrar no abrigo!'
   if(!r.route.length||dist(r.route.at(-1),r.home)>26)return 'Todos juntos! Toque em ABRIGO'
   if(r.chorus>0)return 'A turma abriu o caminho!'
   if(dist(r,r.home)<62&&!r.blocked)return 'Caminho livre!'
@@ -312,7 +316,7 @@ function rescueGoal(r){
  if(danger(r))return r.barkCD?'Fuja do puçá!':'Puçá! Use LATIR!'
  if(r.t<r.until)return r.flash
  if(r.key)return 'Pegue a chave da gaiola!'
- return r.route.length?'Siga os círculos amarelos':'Toque num bicho ou em BUSCAR'
+ return r.assist?'BUSCAR ativo — LATIR para defender!':r.route.length?'Siga os círculos amarelos':'Toque num bicho ou em BUSCAR'
 }
 function bump(r,emit){
  r.shield=2.65;r.bump=.2;r.catches++
@@ -345,9 +349,23 @@ function rescueStep(r,dt,emit,dx=0,dy=0){
     emit('join',p)
   }
  }
+ const all=r.followers.length===r.pups.length
+ if(all)r.assist=false
+ else if(r.assist&&!r.route.length&&!r.bump){
+  const target=objective(r)
+  route(r,target.x,target.y,false)
+ }
+ // A vitória exige a chegada de todos os animais. Os pontos ficam do lado
+ // livre da casinha para que os filhotes não encostem nas paredes da praça.
+ const arrival=all&&dist(r,r.home)<46
  let leader=r
- for(const p of r.followers){
-  pursue(r,p,leader,dt*129,leader===r?34:28)
+ for(let i=0;i<r.followers.length;i++){
+  const p=r.followers[i]
+  if(arrival){
+   let target={x:r.home.x-10+(i%3)*8,y:r.home.y-10+Math.floor(i/3)*15}
+   if(r.boxes.some(b=>inside(target,b)))target=r.home
+   pursue(r,p,target,dt*142,4)
+  }else pursue(r,p,leader,dt*129,leader===r?34:28)
   leader=p
  }
  // O grupo enfrenta o vigia na volta, mesmo quando o latido do jogador está recarregando.
@@ -384,7 +402,7 @@ function rescueStep(r,dt,emit,dx=0,dy=0){
   }else o.tell=0
  }
  r.blocked=!!r.gate&&!r.gate.frozen
- r.won=r.left>0&&!!r.gate&&!r.blocked&&dist(r,r.home)<27
+ r.won=r.left>0&&!!r.gate&&!r.blocked&&dist(r,r.home)<27&&r.followers.every(p=>dist(p,r.home)<37)
  if(r.won||!r.left){r.ending=r.won?1.95:1.42;r.route=[];emit(r.won?'win':'lost')}
 }
 return {maps,petNames,fila,camera,duel,action,fightStep,coach,rescue,objective,guide,danger,route,rescueStep,rescueBark,rescueGoal}
