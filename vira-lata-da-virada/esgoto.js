@@ -28,7 +28,7 @@ function fire(d,emit){
  d.delay=.29;emit('launch');return true
 }
 const say=(d,word,time)=>{d.flash=word;d.until=d.t+time}
-const spark=(d,x,z,color)=>d.fx.push({x,z,color,age:0})
+const spark=(d,x,z,color,firework=false)=>d.fx.push({x,z,color,age:0,firework})
 const ratZ=(r,x)=>max(0,1-((r.x-x-.17)/.34)**2)*19
 function finish(d,won,emit){
  d.won=won;d.ending=1.3;emit(won?'win':'lost')
@@ -43,7 +43,7 @@ function hit(d,fall,emit){
 function step(d,dt,emit){
  if(d.done)return
  d.t+=dt
- d.fx=d.fx.filter(f=>(f.age+=dt)<.46)
+ d.fx=d.fx.filter(f=>(f.age+=dt)<(f.firework?1.8:.46))
  if(d.ending){
   d.ending=max(0,d.ending-dt)
   if(!d.ending){d.done=true;emit('end')}
@@ -74,16 +74,17 @@ function step(d,dt,emit){
   s.age+=dt;s.x+=dt*3.4
   const r=d.rats.find(r=>!r.dead&&abs(s.x-r.x)<.13&&abs(s.z-ratZ(r,d.x)-12)<21)
   if(r){
-   r.dead=true;spark(d,r.x,s.z,'#ffde47');emit('pop');continue
+   r.dead=true;spark(d,r.x,s.z,'#ffde47',true);emit('pop');continue
   }
   if(d.locks&&s.x>=gate-.06&&s.z<92){
    if(d.x>gate-1.68){
-    d.locks--;spark(d,gate,s.z,'#71f7ff');emit('pop')
+    d.locks--;spark(d,gate,s.z,'#71f7ff',true);emit('pop')
     if(!d.locks){say(d,'Comporta aberta!',.96);emit('collect')}
    }
    continue
   }
   if(s.age<.66)shots.push(s)
+  else spark(d,s.x,s.z,'#ffde47',true)
  }
  d.shots=shots
  for(const p of d.prizes){
@@ -312,6 +313,7 @@ function draw(g,d,Wd,H,background){
  g.restore()
  for(const f of d.fx){
   const a=loc(f.x),b=y-f.z
+  if(f.firework){Fogos.draw(g,a,b,f.age,48,f.x,1);continue}
   for(let i=0;i<18;i++){
    const angle=i*2.4,l=f.age*(34+(i%5)*19),size=max(1,4-f.age*7)
    bx(i%3?f.color:W,a+cos(angle)*l,b+sin(angle)*l+f.age*f.age*74,size,size)

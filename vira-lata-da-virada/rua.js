@@ -64,7 +64,7 @@ function step(r,dt,bag,emit){
    }else if(q.enemy&&!q.enemy.done){
     const e=q.enemy;e.done=true;e.struck=r.t
     emit(e.type==='agente'?'guard':'stop',q)
-   }
+   }else emit('wideShot',q)
    return false
  })
  if(r.stun)for(const e of r.events){

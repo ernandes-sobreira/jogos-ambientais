@@ -3,9 +3,9 @@ const Guia=(()=>{
 'use strict'
 const lessons=[
  ['mira','Mira na calçada','mirar','Na última fase, apague os fogos das três mesas.',[
-  ['MIRAR','Setas','Arraste a mira até o balde com fogos.'],
-  ['SOLTAR','F','Solte no centro do alvo para ganhar mais pontos.'],
-  ['SEGUIR','F','A turma pula e pede desculpas. O relógio para.']]],
+  ['MIRAR','Setas','Toque ou arraste a mira para qualquer ponto da cena.'],
+  ['SOLTAR','F','Solte onde quiser. Só o balde marcado dá pontos e bônus de precisão.'],
+  ['SEGUIR','F','A mesa explode em cores. A turma pede desculpas por escrito; sem áudio.']]],
  ['pulo','Salto e mortal','jump','Na corrida, cumpra a missão da fase para ganhar uma estrela e 500 pontos.',[
   ['ATENÇÃO','','Espere o bueiro chegar perto das patas.'],
   ['PULAR','Espaço','Pule antes da borda. Toque de novo no ar para subir mais.'],

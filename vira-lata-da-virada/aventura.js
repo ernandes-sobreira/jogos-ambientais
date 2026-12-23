@@ -119,7 +119,7 @@ function duelStep(d,dt,emit){
    if(!d.agent&&d.attackNo%2===1){change(d,'rocket',d.level<3?1.37:1.0);emit('launch')}
    else {change(d,'windup',d.level<3?1.08:d.boss?.62:.84);emit(d.agent?'net':'swing')}
    break
- case 'rocket':
+ case 'rocket':d.rocketBurstAt=d.t;change(d,'attack',.35);break
  case 'windup':change(d,'attack',.35);break
  case 'attack':change(d,'rest',d.boss?.45:.7);break
  case 'rest':change(d,'guard',d.boss?.61:.94);break

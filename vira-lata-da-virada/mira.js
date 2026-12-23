@@ -52,7 +52,7 @@ const Mira=(()=>{
  }
  function point(a,u,v){
   if(a.apology)return
-  a.u=clamp(u,.012,.988);a.v=clamp(v,.06,.92)
+  a.u=clamp(u,0,1);a.v=clamp(v,0,1)
  }
  function target(a,scene){
   let closest=null
@@ -64,13 +64,13 @@ const Mira=(()=>{
   return closest
  }
  function fire(a,W,H,bag,emit){
-  if(!a||a.apology||a.shot||a.done||a.complete||a.delay>0||a.start>.38||a.reload>0)return false
+  if(!a||a.apology||a.shot||a.done||a.complete||a.delay>0||a.reload>0)return false
   if(!bag.ammo){a.reload=.78;return false}
   const scene=layout(a,W,H),pick=target(a,scene)
   const {angle,sGun,floorW,base}=scene
   const length=min(sGun*80,hypot(scene.aimX-floorW,scene.aimY-base)*.82)
   a.shot={x:(floorW+sin(angle)*length)/W,y:(base-cos(angle)*length)/H,
-   u:a.u,v:a.v,age:0,pick,angle,duration:.235}
+   u:a.u,v:a.v,age:0,pick,angle,duration:.19,impact:pick?{x:(scene.aimX-pick.b.x)/pick.b.s,y:(scene.aimY-pick.b.y)/pick.b.s}:null}
   if(pick){pick.b.obj.locked=true;pick.b.obj.frozenAt=a.t}
   bag.ammo--;a.shots++
   emit('launch')
@@ -110,14 +110,14 @@ const Mira=(()=>{
      a.hits++;a.streak++;const bonus=round((1-q.pick.distance)*150)
      b.quote=promise
      const value=250+bonus+min(a.streak-1,5)*40
-     a.apology={age:0,speaking:false,skip:false,i:b.i,style:b.style,quote:b.quote,value,bonus}
+     a.apology={age:0,speaking:false,skip:false,i:b.i,style:b.style,quote:b.quote,value,bonus,impact:q.impact}
      emit('strike',{q,bonus,value})
      a.flash='+'+value+(bonus>=112?'  Na mosca!':'  Bicho em paz!')
      if(a.tables.every(o=>o.hit!==null))a.complete=.001
     }else{
-     a.streak=0;emit('wide',q);a.flash='Errou! Mire no balde.'
+     a.streak=0;emit('wide',q);a.flash='Explodiu! +0 · Acerte o balde.'
     }
-    a.flashUntil=a.t+.86;a.shot=null;a.delay=.12
+    a.flashUntil=a.t+.86;a.shot=null;a.delay=.07
     if(!bag.ammo&&!a.complete)a.reload=1.02
    }
   }

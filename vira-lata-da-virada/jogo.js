@@ -77,7 +77,7 @@ function closePanel(){
 function home(){
  silence()
  if(dialog.open)closePanel()
- Som.music(false);mode='inicio';game=null;pending=0
+ Som.music(false);Som.quiet(false);mode='inicio';game=null;pending=0
  $('partida').classList.remove('aim','special','fight','rescue','bola','bola-intro','encontro','sewer','runner');visible('inicio');visible('partida',false);visible('ajuda');visible('pausa',false)
  txt($('melhor'),format(best()));txt(tip,'')
 }
@@ -104,7 +104,7 @@ function scores(){
 function pause(quiet=false){
  if(!active())return
  silence()
- $('lembrete').textContent=game.aim?'Arraste a mira até o balde de fogos e solte para lançar confete. Use as setas e F no teclado.':'ATRÁS (A) acerta o agente na van. FRENTE (D) acerta o perseguidor à frente ou intercepta o rojão. LATIR (F) acalma o gato e a raiva. MORTAL (R) salta alto. M derruba a moto. Se cair no bueiro, procure a escada.'
+ $('lembrete').textContent=game.aim?'Toque ou arraste e solte em qualquer ponto para lançar fogos de luz. Acerte o balde marcado para ganhar pontos. Use as setas e F no teclado.':'ATRÁS (A) acerta o agente na van. FRENTE (D) acerta o perseguidor à frente ou intercepta o rojão. LATIR (F) acalma o gato e a raiva. MORTAL (R) salta alto. M derruba a moto. Se cair no bueiro, procure a escada.'
  if(game.special)$('lembrete').textContent=game.special.kind==='resgate'?
    'Toque em BUSCAR uma vez para seguir a chave e reunir os animais. Toque no mapa ou use as setas para assumir o controle. LATIR afasta os agentes. Com todos reunidos, toque em ABRIGO e espere a turma chegar. Evite a terceira captura.':
    'Use LATIR para abrir a guarda, deter o puçá ou devolver um foguete. A mordida na canela abre a guarda. Combine soco, chute e voadeira. Teclado · F late, espaço soca, R morde, A chuta e D dá voadeira.'
@@ -131,6 +131,9 @@ function burst(x,y,n){
  game.fx.push({x,y,vx:cos(angle)*r,vy:sin(angle)*r-42,life:.38+random()*.8,age:0,type:j%7?'paper':'star',size:1.2+random()*2.8,c:[pink,gold,'#12faff','#fffbd2','#ec6dff','#ff8d23',mint][j%7]})
  }
 }
+function firework(x,y,radius=min(W,H)*.18,detail=1){
+ game.fx.push({type:'firework',x,y,radius,detail,seed:x*.031+y*.023+game.age,age:0,life:Fogos.duration})
+}
 function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
 function cut(x,y,w,h,c,edge=2){
  rect(x+edge,y,w-2*edge,h,c);rect(x,y+edge,w,h-2*edge,c)
@@ -156,18 +159,7 @@ function bubble(text,x,y,color=white,size=11){
  lettering(text,pos,y+1,size,dark,0)
 }
 function skyFire(x,y,age,radius,c){
- if(age<0||age>1.8)return
- const f=1-Math.pow(1-age/1.8,3)
- g.globalAlpha=min(.9,(1.8-age)*.85)
- for(let k=0;k<16;k++){
-  const ang=k*PI/8,rr=radius*(k%2?.75:1)
-  for(let j=0;j<3;j++){
-   let len=f*rr-j*2.55
-   const side=j===0?2:1.3
-   if(len>0)rect(round(x+cos(ang)*len),round(y+sin(ang)*len+age*age*4),side,side,j===0?white:c)
-  }
- }
- g.globalAlpha=1
+ Fogos.draw(g,x,y,age,radius*1.48,(x+y)*.02,0)
 }
 
 function cardAndShare(a){
@@ -304,7 +296,7 @@ function practiceResult(a){
 }
 
 function start(id=0,training=false,check=null,quick='',road=false,tutor=''){
- silence();visible('desafiar');visible('reverGuia',!!tutor)
+ Som.music(false);Som.quiet(training);silence();visible('desafiar');visible('reverGuia',!!tutor)
  if(dialog.open)closePanel()
  Som.unlock()
  if(cardURL){URL.revokeObjectURL(cardURL);cardURL=null}
@@ -332,7 +324,7 @@ function enterAim(kind){
  a.aim=Mira.reset(kind,a.stage.id)
  a.ammo=max(a.ammo,a.aim.tables.length)
  a.labels=[];a.fx=[];a.shake=0
- Som.theme(8);Som.play('reload')
+ Som.quiet(true);Som.theme(8)
 }
 function complete(){
  const a=game,id=a.stage.id
@@ -374,28 +366,28 @@ function finish(win){
 }
 function aimEvent(evt,data){
  const a=game,m=a.aim
- if(evt==='launch'||evt==='reload'){Som.play(evt);return}
- if(evt==='sorry'){Som.play('pet');return}
+ if(evt==='launch'||evt==='reload'||evt==='sorry')return
  if(evt==='back'){silence();a.labels=[];a.fx=[];return}
  if(evt==='strike'){
    pointer=null;held.clear()
    const {q,value,bonus}=data
-   Som.play('pop');burst(q.u*W,q.v*H,zoom.matches?23:80)
+   // A explosão do acerto acompanha o balde durante o enquadramento da mesa.
+   a.fx=[];a.labels=[];
    a.count++;a.accuracy+=bonus
    if(bonus>=112)a.perfect++
    add(value);return
  }
- if(evt==='wide'){Som.play('miss');burst(data.u*W,data.v*H,12);return}
+ if(evt==='wide'){firework(data.u*W,data.v*H,min(W,H)*.27,2);label('+0',data.u*W,clamp(data.v*H-15*unit,18*unit,H-30*unit),gold,.85);return}
  if(evt==='exit'){
    if(a.practice){finish(m.won);return}
    if(m.kind==='final'&&!m.won){a.failedBar=true;finish(false);return}
-   if(m.won){Som.play('pet');say('Festa sem estouro!',1.03)}
+   if(m.won){say('Festa sem estouro!',1.03)}
    else {
-    a.hearts--;Som.play('hit');a.shake=zoom.matches?0:.25
-    if(a.hearts===0){a.run.ended=true;a.lose=1.07;Som.music(false);Som.play('siren')}
+    a.hearts--;a.shake=zoom.matches?0:.25
+    if(a.hearts===0){a.run.ended=true;a.lose=1.07;Som.music(false)}
     else say('Tempo esgotado! -1 vida',1.06)
    }
-   a.aim=null;a.fx=[];a.labels=[];pointer=null;held.clear();Som.theme(a.stage.id);a.run.shout=.18
+   a.aim=null;a.fx=[];a.labels=[];pointer=null;held.clear();Som.theme(a.stage.id);Som.quiet(false);a.run.shout=.18
  }
 }
 function runEvent(evt,e){
@@ -539,19 +531,18 @@ function hud(){
    Icons.put(p.querySelector('img'),'jump')
    $('lance').classList.remove('espera')
  }
- const correct=m&&Mira.target(m,Mira.layout(m,W,H))
  const b=$('lance'),label=$('acao'),kind=m?'LANÇAR':'LATIR'
  if(label.firstChild.data!==kind||a.tag===''){
-   label.firstChild.data=kind;b.title=m?'Lançar confete (F)':'Latir (F)';b.setAttribute('aria-label',kind)
+   label.firstChild.data=kind;b.title=m?'Disparar onde quiser (F)':'Latir (F)';b.setAttribute('aria-label',kind)
    Icons.put(b.querySelector('img'),m?'rocket':'paw')
    visible('estoque',!!m);a.tag=kind
  }
  txt($('estoque'),a.ammo)
- b.classList.toggle('pronto',!!(m?correct:C.near(r)))
+ b.classList.toggle('pronto',!!(m?!m.shot&&!m.reload&&!m.delay&&a.ammo>0:C.near(r)))
  let info='',warn=false
  if(m){
    info=m.reload>0?'Recarregando...':m.t<m.flashUntil?m.flash:
-     m.kind==='final'?'Apague os 3 baldes de fogos!':m.practice&&m.t>2.5?(m.hits>=6?'Ouro! '+m.hits+' acertos':'Mira de ouro · '+m.hits+'/6'):m.t>4?'Mire nos fogos da mesa!':'Mire no balde e solte!'
+     m.kind==='final'?'Apague os 3 baldes de fogos!':m.practice&&m.t>2.5?(m.hits>=6?'Ouro! '+m.hits+' acertos':'Mira de ouro · '+m.hits+'/6'):m.t>4?'Qualquer ponto explode · balde vale pontos':'Toque onde quiser · balde vale pontos'
  }else if(a.transition)info=''
  else if(a.lose)info=a.lostFight?'Luta perdida!':'A carrocinha te pegou!'
  else{
@@ -618,7 +609,8 @@ function update(dt){
   if(!r.z&&!r.fall){a.dust-=dt;if(a.dust<=0){dust(X-18*unit,Y-1);a.dust=.065}}
  }
  a.fx=a.fx.filter(f=>{
-  f.age+=dt;f.x+=f.vx*dt*unit;f.y+=f.vy*dt*unit
+  f.age+=dt;if(f.type==='firework')return f.age<f.life
+  f.x+=f.vx*dt*unit;f.y+=f.vy*dt*unit
   f.vy+=dt*(f.type==='dust'?24:179);return f.age<f.life
  })
  a.labels=a.labels.filter(l=>a.age-l.start<l.life)
@@ -814,6 +806,7 @@ g.restore()
 }
 function particles(){ const a=game,t=a.age,u=unit;g.save()
  for(const f of a.fx){
+  if(f.type==='firework'){Fogos.draw(g,f.x,f.y,f.age,f.radius,f.seed,zoom.matches?0:f.detail);continue}
   const p=f.age/f.life
   g.globalAlpha=min(1,(1-p)*2)
   if(f.type==='star')icon('star',f.x,f.y,7*u)
@@ -854,18 +847,9 @@ function renderApology(d,sc){
  rect(0,0,W,H,'rgba(20,8,50,'+(.27*entry)+')')
  shadow(x,base-2*s,76*s,6*s)
  Boteco.mesa(g,x,base,s,age,age,d.style)
- if(!zoom.matches&&age<.74){
-  // Os traços se afastam da borda do balde sem cobrir as expressões.
-  const q=age/.74
-  g.save();g.globalAlpha=1-q*q
-  for(let i=0;i<14;i++){
-   const a=PI*2*i/14,h=(18+36*q)*s
-   g.save();g.translate(x,base-54*s);g.rotate(a)
-   rect(h,-s,(14-10*q)*s,2.3*s,i%2?gold:mint)
-   g.restore()
-  }
-  g.restore()
- }
+ // As partículas nascem no ponto atingido, acompanhando a aproximação da câmera.
+ Fogos.draw(g,x+(d.impact?.x||0)*s,base-53*s+(d.impact?.y||0)*s,age,min(W,H)*.41,d.i+d.style*.6,zoom.matches?0:2)
+
  particles()
  const dogScale=min(W/120,H/147),walk=zoom.matches?1:1-(1-clamp((age-.25)/.72,0,1))**2
  const dx=-30*dogScale+walk*(cx-4*dogScale),dy=base+min(47*dogScale,H*.16)
@@ -1380,6 +1364,8 @@ function renderFight(d){
  }
  Ringue.foe(g,bx,foot,s,t,d.kind,phase,d.foeImpact&&!d.ending?1-d.foeImpact/.25:q,d.boss?2:d.level>1?1:0)
  Ringue.dog(g,hx,foot,s,t,d.pose,p)
+ if(d.reflectedAt!=null&&t-d.reflectedAt>=.38)Fogos.draw(g,fx+58*s,foot-91*s,t-d.reflectedAt-.38,65*s,2.6,zoom.matches?0:2)
+ if(d.rocketBurstAt!=null)Fogos.draw(g,fx-28*s,foot-42*s,t-d.rocketBurstAt,58*s,3.9,zoom.matches?0:1)
  if(d.contact&&t-d.contact.t<.44){
   const {dir,height}=d.contact,age=t-d.contact.t
   const cx=fx+dir*30*s,cy=foot-height*s,k=max(0,1-age/.25)
@@ -1580,7 +1566,7 @@ function roadEvent(key,o){
  if(a.drill&&(key==='crash'||['guard','stop','escape'].includes(key)))a.drill.n++
  const impact=(n,text)=>{
    const {x,y}=fireDest(o.enemy)
-   burst(x,y,zoom.matches?7:19);Som.play('pop')
+   firework(x,y,min(W,H)*.20,2);Som.play('pop')
    if(n){add(n);label(text,x,y-18*unit,gold,.73)}
  }
  switch(key){
@@ -1592,12 +1578,16 @@ function roadEvent(key,o){
   case 'guard':runEvent('pass',o.enemy);impact(100,'PUÇÁ! +100');break
   case 'escape':runEvent('pass',o);break
   case 'stop':impact(125,'+125');break
-  case 'dodge':if(!r.hurt&&!r.fall){add(75);label('+75',X,Y-(r.z+34)*unit,mint,.55)}break
+  case 'wideShot':{
+   const p=o.enemy?fireDest(o.enemy):{x:W-8*unit,y:Y-(o.z+18)*unit}
+   firework(clamp(p.x,4*unit,W-4*unit),p.y,min(W,H)*.17,1);break
+  }
+  case 'dodge':{const p=fireDest(o);firework(p.x,p.y,min(W,H)*.17,1);if(!r.hurt&&!r.fall){add(75);label('+75',X,Y-(r.z+34)*unit,mint,.55)}break}
   case 'crash':
    add(275);label('+275',impactX(),Y-47*unit,gold,.86)
    Som.play('hit');burst(impactX(),Y-14*unit,15);a.shake=zoom.matches?0:.13;break
   case 'incoming':Som.play('launch');break
-  case 'rage':Som.play('growl');a.shake=zoom.matches?0:.35;burst(X,Y-20*unit,13);break
+  case 'rage':{const p=fireDest(o);firework(p.x,p.y,min(W,H)*.20,2);Som.play('growl');a.shake=zoom.matches?0:.35;break}
  }
 }
 function fireDest(e){
@@ -1631,7 +1621,7 @@ function drawFire(r,py){
  }
  for(const q of r.shots){
    const f=clamp((r.t-q.start)/q.duration,0,1)
-   const end=q.dir<0||q.enemy?fireDest(q.enemy):{x:W+20*u,y:Y-(q.z+18)*u}
+   const end=q.dir<0||q.enemy?fireDest(q.enemy):{x:W-8*u,y:Y-(q.z+18)*u}
    const pt=p=>({x:X+(end.x-X)*p+15*q.dir*u*(1-p),y:(Y-q.z*u)*(1-p)+end.y*p-u*15*sin(p*PI)})
    const curr=pt(f),past=pt(f-.05)
    for(let i=1;i<=6;i++){

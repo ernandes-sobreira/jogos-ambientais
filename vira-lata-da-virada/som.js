@@ -1,14 +1,14 @@
 // Vira-Lata da Virada · trilha em Web Audio e amostras de voz canina. Consulte creditos-de-audio.md.
 (() => {
   'use strict';
-  let ac, waves, shaker, fx, band, timer, cursor = 0, next = 0;
-  let enabled = true, playing = false;
+  let ac, master, waves, shaker, fx, band, timer, cursor = 0, next = 0;
+  let enabled = true, playing = false, quiet = false;
   let stage = 0;
   // PCM mono, pré-carregado para o primeiro toque não esperar a rede.
   let nextBark=0,decoded={}
   const samples={}
   function voice(key,rate=1,volume=.84){
-    if(!samples[key]||!fx||!enabled)return false
+    if(!samples[key]||!fx||!enabled||quiet)return false
     const s=ac.createBufferSource(),v=ac.createGain()
     s.buffer=samples[key];s.playbackRate.value=rate;v.gain.value=volume
     s.connect(v);v.connect(fx);s.start();return true
@@ -34,7 +34,7 @@
   const bus = level => {
     const b = ac.createGain();
     b.gain.value = level;
-    b.connect(ac.destination);
+    b.connect(master);
     return b;
   };
   function retire(b) {
@@ -45,7 +45,14 @@
     setTimeout(() => b.disconnect(), 65);
   }
   function sync() {
-    if (!ac) return;
+    if (!ac||!master) return;
+    master.gain.value=quiet?0:1;
+    if (quiet) {
+      // Silêncio absoluto, inclusive notas e amostras que já estavam tocando.
+      if (band) {clearInterval(timer);band.disconnect();band=null;}
+      if (fx) {fx.disconnect();fx=null;}
+      return;
+    }
     if (enabled && !fx) fx = bus(.56);
     if (!enabled && fx) { retire(fx); fx = null; }
     if (enabled && playing) {
@@ -66,7 +73,7 @@
       if (!ac) {
         const Audio = window.AudioContext || window.webkitAudioContext;
         if (!Audio) return;
-        ac = new Audio();loadSamples();
+        ac = new Audio();master=ac.createGain();master.gain.value=quiet?0:1;master.connect(ac.destination);loadSamples();
         const wave = (...harmonics) => ac.createPeriodicWave(
           new Float32Array(harmonics.length + 1), new Float32Array([0, ...harmonics]));
         waves = {
@@ -307,7 +314,7 @@
   }
 
   function play(name) {
-    if (!enabled || !ac || !fx || ac.state === 'closed') return;
+    if (!enabled || quiet || !ac || !fx || ac.state === 'closed') return;
     const t = ac.currentTime + .005;
     const glide = (wave, from, to, duration, amp = .13, delay = 0) =>
       note(fx, t + delay, wave, from, duration, amp, to, .42);
@@ -369,6 +376,7 @@
   window.Som = {
     unlock, theme,
     enable(value) { enabled = !!value; sync(); },
+    quiet(value) { quiet = !!value; sync(); },
     music(value) { playing = !!value; sync(); },
     play
   };
