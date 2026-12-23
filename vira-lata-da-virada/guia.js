@@ -14,7 +14,7 @@ const lessons=[
   ['ATRÁS','A','Acerte o agente da van para deter a rede.'],
   ['FRENTE','D','Afaste o homem com o puçá antes que ele chegue.'],
   ['FRENTE','D','Intercepte o rojão antes que ele atinja o Caramelo.']]],
- ['latido','O poder do latido','paw','O latido também acalma os cães bravos e chuta a bola no campinho.',[
+ ['latido','O poder do latido','paw','O latido acalma cães e chuta bolas soltas. Ao ver alguém lançar uma bola, Caramelo muda de cenário: PULAR salta; CORRER acelera.',[
   ['RAIVA','','Se um rojão te atingir, a mira se inverte. Use LATIR para se acalmar.'],
   ['LATIR','F','Espere o gato chegar perto e dê um latido.'],
   ['RESGATE','','O gato corre para casa. O coração confirma o resgate.']]],
@@ -22,7 +22,7 @@ const lessons=[
   ['APROXIMAR','','Espere a moto aparecer e escolha entre turbo e arrancada.'],
   ['LATIR','F','Use LATIR perto da moto para ganhar velocidade e proteção.'],
   ['DERRUBAR','M','Toque na moto ou em DERRUBAR MOTO para alcançá-la.']]],
- ['luta','Guarda e golpes','luva','O dano varia por golpe. Espere o botão da voadeira recuperar a cor para repetir.',[
+ ['luta','Guarda e golpes','luva','A luta começa após uma ameaça de alguém na rua. Espere a voadeira recarregar para repetir.',[
   ['MORDIDA','R','Morda a canela para abrir a guarda do rival.'],
   ['CHUTE','A','Chute enquanto a guarda estiver aberta.'],
   ['VOADEIRA','D','Com a guarda aberta, salte e acerte um golpe forte.']]],

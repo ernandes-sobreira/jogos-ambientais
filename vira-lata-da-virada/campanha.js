@@ -4,14 +4,14 @@ const Campanha=(()=>{
 'use strict'
 const stages=[
  ['Rua do Bar','Fuja da carrocinha!',0,0,.756,17.8,
- '2.1 agente | 4.05 bueiro | 5.78 gato | 7.65 moto | 9.85 bar | 11.4 cao | 12.65 grade | 14.6 rede | 16.2 cone'],
+ '2.1 agente | 4.05 bueiro | 5.78 gato | 6.73 bola | 7.65 moto | 9.85 bar | 11.4 cao | 12.65 grade | 14.6 rede | 16.2 cone'],
  ['Feira da Lua','Cuidado com os carrinhos!',1,0,.884,19.6,
  '2.1 carrinho | 3.6 barril | 5.1 bravo | 6.55 barril | 8.1 bar | 9.9 carrinho | 11.4 agente | 12.75 caixa | 14.3 bueiro | 15.5 cao | 16.75 carrinho | 18.15 rede'],
  ['Cais do Pantanal','Pule os jacarés!',1,1,.785,19,
  '2.15 jacare | 3.55 onda | 5.15 gato | 6.65 jacare | 7.92 barril | 9.3 bar2 | 10.85 agente | 12.4 cao | 13.7 onda | 14.85 jacare | 16.1 onda | 17.62 rede'],
  ['Galerias','Escape dos jatos de vapor!',2,0,.76,19.6,
  '2.1 vapor | 3.65 bueiro | 5 agente | 6.48 gato | 7.78 vapor | 9.04 barril | 10.3 bravo | 11.65 bueiro | 12.9 vapor | 14.2 gato | 15.6 agente | 16.82 vapor | 18.1 rede'],
- ['Campinho','Use LATIR para fazer gol!',2,1,.73,19.6,
+ ['Campinho','Corra atrás da bola e faça gols!',2,1,.73,19.6,
  '2.2 bola | 3.9 bola | 5.3 cao | 6.66 bola | 7.9 pipa | 9.29 agente | 10.6 bar2 | 12.16 bola | 13.37 bravo | 14.6 bueiro | 15.75 bola | 16.9 bola | 18.32 rede'],
  ['Parque de Diversões','Passe por baixo das pipas!',3,0,.772,21,
  '2 pipa | 3.42 carrinho | 4.68 cao | 5.95 agente | 7.3 pipa | 8.55 barril | 9.93 bar2 | 11.4 rede | 12.73 moto | 13.86 carrinho | 14.97 grade | 16.15 pipa | 17.34 bravo | 18.47 carrinho | 19.62 agente'],
@@ -31,7 +31,7 @@ const missions=[
  ['Pule os carrinhos','pass',['carrinho'],3],
  ['Pule os jacarés','pass',['jacare'],3],
  ['Acalme os gatos','talk',['gato'],2],
- ['Faça gols','talk',['bola'],4],
+ ['Bolas e gols','talk',['bola'],4],
  ['Pegue as caixas','collect',['caixa'],3],
  ['Pule as ondas','pass',['onda'],5],
  ['Escape dos puçás','pass',['agente','rede'],5]
@@ -91,7 +91,7 @@ function step(a,dt,emit){
   if(e.done)continue
   const dx=e.time-a.t,k=e.type
   if(dx>1.35)break
-  if(!e.seen&&dx<1.06){e.seen=true;emit('see',e)}
+  if(!e.seen&&dx<1.06){e.seen=true;if(emit('see',e)===true)return}
   if(isBar(e)){
    if(dx<=0){e.done=true;emit('enter',e);return}
    continue

@@ -5,7 +5,7 @@ const draw=$('mundo'), g=draw.getContext('2d',{alpha:false}), dialog=$('janela')
 const rua=new Image(), titulo=$('logo'), clock=$('relogio'), pts=$('pontos'), tip=$('aviso')
 const ico=Icons.data, zoom=window.matchMedia('(prefers-reduced-motion:reduce)')
 const dark='#190d36', gold='#ffdf3e', pink='#ff426d', mint='#7effc7', white='#fffee8'
-const A=Aventura,C=Campanha,stages=C.stages
+const A=Aventura,C=Campanha,D=Desvio,stages=C.stages
 const stateKey='virada.caramelo.v1'
 const files=['rua.png','feira.webp','galeria.webp','parque.webp','palco.webp','calcada.webp']
 const sheets=files.map((src,i)=>{const img=i?new Image():rua;img.src=src;return img})
@@ -78,7 +78,7 @@ function home(){
  silence()
  if(dialog.open)closePanel()
  Som.music(false);mode='inicio';game=null;pending=0
- $('partida').classList.remove('aim','special','fight','rescue');visible('inicio');visible('partida',false);visible('ajuda');visible('pausa',false)
+ $('partida').classList.remove('aim','special','fight','rescue','bola','bola-intro','encontro','sewer','runner');visible('inicio');visible('partida',false);visible('ajuda');visible('pausa',false)
  txt($('melhor'),format(best()));txt(tip,'')
 }
 function closeDialog(){
@@ -108,6 +108,8 @@ function pause(quiet=false){
  if(game.special)$('lembrete').textContent=game.special.kind==='resgate'?
    'Toque em BUSCAR uma vez para seguir a chave e reunir os animais. Toque no mapa ou use as setas para assumir o controle. LATIR afasta os agentes. Com todos reunidos, toque em ABRIGO e espere a turma chegar. Evite a terceira captura.':
    'Use LATIR para abrir a guarda, deter o puçá ou devolver um foguete. A mordida na canela abre a guarda. Combine soco, chute e voadeira. Teclado · F late, espaço soca, R morde, A chuta e D dá voadeira.'
+ if(game.special?.kind==='bola')txt($('lembrete'),'Alguém jogou a bola! Corra pelo campinho, pule os obstáculos e use CORRER (F) para alcançar a bola. Se não conseguir, você volta à rua sem perder vida.')
+ if(game.special?.kind==='encontro')txt($('lembrete'),'O adversário ameaçou os animais e bloqueou a rua. Veja a cena antes de enfrentar a ameaça.')
  if(game.special?.kind==='esgoto')txt($('lembrete'),'Pule duas vezes para dar um mortal. Atire nos ratos e na comporta. Chegue à escada antes que a água suba. No teclado, use espaço e F.')
  txt($('reiniciar'),game.quick?'RECOMEÇAR':game.practice?'NOVO TREINO':'REINICIAR FASE')
  mode='pausa';Som.music(false);if(!quiet)tap()
@@ -250,7 +252,8 @@ function beginStage(id,check){
  a.fx=[];a.labels=[];a.shake=0;a.hearts=3;a.message='';a.until=0;a.dust=0;a.ammo=max(3,a.ammo)
  Rua.init(a.run)
  if(a.road)a.run.events=a.run.events.filter(e=>!C.isBar(e))
- a.special=null;a.agenda=a.road?[]:A.fila(id);a.resumeDelay=0;a.lostFight=false;a.failedBar=false
+ const encounters=a.road||a.practice||a.quick?[]:A.fila(id)
+ a.special=null;a.agenda=encounters.filter(e=>e.kind==='resgate');a.encounters=D.plan(encounters);a.ballThrown=false;a.resumeDelay=0;a.lostFight=false;a.failedBar=false
  if(check){a.rescued=check.rescued;a.wins=check.wins;a.count=check.count;a.score=check.score;a.ammo=check.ammo;a.elapsed=check.elapsed;a.perfect=check.perfect;a.accuracy=check.accuracy;a.stars=check.stars}
  a.check={wins:a.wins,rescued:a.rescued,stars:a.stars,score:a.score,count:a.count,ammo:a.ammo,elapsed:a.elapsed,accuracy:a.accuracy,perfect:a.perfect}
  Som.theme(id);if(!a.quick&&!a.practice)Som.play(id===0?'siren':'level')
@@ -262,7 +265,7 @@ function contextGuide(){
  if(game.tutor)return game.tutor
  if(game.aim)return 'mira'
  const d=game.special
- if(d)return d.kind==='agente'?'luta':d.kind==='festeiro'?'defesa':d.kind
+ if(d)return d.kind==='bola'?'latido':d.kind==='encontro'?(d.foe==='agente'?'luta':'defesa'):d.kind==='agente'?'luta':d.kind==='festeiro'?'defesa':d.kind
  const r=game.run
  return r.rage?'latido':Rua.moto(r)?'moto':Rua.net(r)||Rua.target(r)?'tiro':C.near(r)?'latido':'pulo'
 }
@@ -372,7 +375,7 @@ function finish(win){
 function aimEvent(evt,data){
  const a=game,m=a.aim
  if(evt==='launch'||evt==='reload'){Som.play(evt);return}
- if(evt==='sorry'){Som.play('pet');speak(data.quote);return}
+ if(evt==='sorry'){Som.play('pet');return}
  if(evt==='back'){silence();a.labels=[];a.fx=[];return}
  if(evt==='strike'){
    pointer=null;held.clear()
@@ -408,6 +411,17 @@ function runEvent(evt,e){
    if(e.type==='moto')Som.play('moto')
    if(C.dogs.includes(e.type))Som.play('growl')
    if(e.type==='agente'||e.type==='rede')Som.play('net')
+   if(!a.special&&!a.aim&&!a.lose&&!a.road&&!a.drill&&!r.drain&&!r.fall){
+     const foe=D.encounter(a.encounters,e)
+     if(foe){
+       if(foe==='agente')e.done=true
+       enterStory(D.intro(foe,r.id,e));return true
+     }
+     if(e.type==='bola'&&!a.ballThrown){
+       a.ballThrown=true;e.done=true;e.chased=true
+       enterStory(D.ball(r.id,e));return true
+     }
+   }
    break
  case 'enter':enterAim(e.type);break
  case 'complete':complete();break
@@ -425,7 +439,7 @@ function runEvent(evt,e){
    if(e.type==='bola')e.startX=world(e.time);
    if(e.type==='gato')e.homeFrom=clamp(world(e.time)/W,.17,.9)
    if(e.type==='moto'){say('Turbo! +150',.88);add(150)}
-   else if(e.type==='bola'){say('GOOOL! +200',.96);Som.play('goal');add(200)}
+   else if(e.type==='bola'){say(e.chased?'Bola recuperada! +200':'GOOOL! +200',.96);Som.play('goal');add(200)}
    else {say(e.type==='gato'?'Gato a caminho de casa! +200':'Fizeram as pazes! +200',.86);a.count++;add(200);Som.play('pet')}
    burst(X+17*unit,Y-20*unit,12)
    break
@@ -449,7 +463,9 @@ function runEvent(evt,e){
 function jump(){
  if(active()&&game.special){
    const d=game.special
-   if(d.kind==='esgoto')Esgoto.jump(d,specialEvent)
+   if(d.kind==='bola'){if(D.jump(d))Som.play('jump')}
+   else if(d.kind==='encontro'){if(d.t>=1.8)d.t=d.duration}
+   else if(d.kind==='esgoto')Esgoto.jump(d,specialEvent)
    else if(d.kind==='resgate')A.guide(d)
    else A.action(d,'punch',specialEvent)
    return
@@ -463,7 +479,9 @@ function shoot(){
  if(!active())return
  const a=game
  if(a.special){
-  if(a.special.kind==='esgoto')Esgoto.fire(a.special,specialEvent)
+  if(a.special.kind==='bola'){if(D.dash(a.special)){if(a.special.phase==='chase'&&a.special.t===0)Som.theme(4);Som.play('jump')}}
+  else if(a.special.kind==='encontro'){if(a.special.t>=1.8)a.special.t=a.special.duration}
+  else if(a.special.kind==='esgoto')Esgoto.fire(a.special,specialEvent)
   else if(a.special.kind==='resgate')A.rescueBark(a.special,specialEvent)
   else A.action(a.special,'bark',specialEvent)
   return
@@ -481,7 +499,8 @@ function hud(){
  txt(pts,format(a.score));txt($('carga'),a.ammo)
  const sp=a.special,part=$('partida').classList
  part.toggle('special',!!sp)
- const fight=!!sp&&sp.kind!=='resgate'&&sp.kind!=='esgoto',runner=!sp&&!m
+ const fight=!!sp&&['agente','festeiro'].includes(sp.kind),runner=!sp&&!m
+ part.toggle('bola',sp?.kind==='bola');part.toggle('bola-intro',sp?.kind==='bola'&&sp.phase!=='chase');part.toggle('encontro',sp?.kind==='encontro')
  part.toggle('fight',fight);part.toggle('rescue',sp?.kind==='resgate')
  part.toggle('sewer',sp?.kind==='esgoto');part.toggle('runner',runner);part.toggle('bravo',runner&&!!r.rage)
  visible('arrancada',runner&&!!Rua.moto(r)&&!r.ended)
@@ -512,7 +531,7 @@ function hud(){
  part.toggle('fala',!!m?.apology)
  visible('seguirCena',!!m?.apology&&m.apology.age>=Mira.minScene)
  if(m?.apology){txt(tip,m.apology.speaking?m.apology.quote:'');return}
- if(sp){miniHUD(a,sp);return}
+ if(sp){if(sp.kind==='bola'||sp.kind==='encontro')storyHUD(a,sp);else miniHUD(a,sp);return}
  if(a.tag===''){
    const p=$('pulo')
    $('esquerda').firstChild.data='PULAR'
@@ -523,7 +542,7 @@ function hud(){
  const correct=m&&Mira.target(m,Mira.layout(m,W,H))
  const b=$('lance'),label=$('acao'),kind=m?'LANÇAR':'LATIR'
  if(label.firstChild.data!==kind||a.tag===''){
-   label.firstChild.data=kind;b.title=m?'Lançar confete (F)':'Latir (F)'
+   label.firstChild.data=kind;b.title=m?'Lançar confete (F)':'Latir (F)';b.setAttribute('aria-label',kind)
    Icons.put(b.querySelector('img'),m?'rocket':'paw')
    visible('estoque',!!m);a.tag=kind
  }
@@ -563,7 +582,11 @@ function update(dt){
  a.age+=dt;if(!m?.apology&&!(a.special?.kind==='resgate'&&!a.special.started))a.elapsed+=dt
  a.shake=max(0,a.shake-dt)
  if(a.special){
-  if(a.special.kind==='resgate'){
+  if(a.special.kind==='encontro'){
+   const d=a.special;d.t+=dt
+   if(d.t>=d.duration){enterSpecial(d.foe);a.special.event=d.event}
+  }else if(a.special.kind==='bola')D.step(a.special,dt,ballEvent)
+  else if(a.special.kind==='resgate'){
    const dx=Number(held.has('ArrowRight'))-Number(held.has('ArrowLeft'))
    const dy=Number(held.has('ArrowDown'))-Number(held.has('ArrowUp'))
    A.rescueStep(a.special,dt,specialEvent,dx,dy)
@@ -691,7 +714,7 @@ function sceneObjects(){
     if(!e.done)bubble('BOTECO',x,sidewalk-61*u,gold,11*u)
     continue
    }
-   if(k==='rede'||k==='caixa')continue
+   if(k==='rede'||k==='caixa'||e.chased)continue
    let x=world(e.time),y=Y
    const delta=e.time-r.t,calm=e.calm!=null,ago=r.t-e.calm
    if(k==='moto'){
@@ -821,24 +844,7 @@ function reticle(x,y,r,hot){
  g.restore()
 }
 // Depois do acerto a câmera enquadra a mesa e o cachorro, sem consumir o tempo da mira.
-let voiceLine=null
-function silence(){
- if(!voiceLine)return
- voiceLine=null
- try{window.speechSynthesis.cancel()}catch{}
-}
-function speak(quote){
- if(!sound||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return
- try{
-  const synth=window.speechSynthesis
-  const voice=synth.getVoices().find(v=>v.localService&&/^pt[-_]br/i.test(v.lang))
-  if(!voice||synth.speaking)return
-  const line=new SpeechSynthesisUtterance(quote)
-  line.lang='pt-BR';line.voice=voice;line.rate=1.06;line.volume=.89
-  line.onend=line.onerror=()=>{if(voiceLine===line)voiceLine=null}
-  voiceLine=line;synth.speak(line)
- }catch{voiceLine=null}
-}
+function silence(){} // Os pedidos de desculpas são apenas escritos.
 function renderApology(d,sc){
  const age=d.age,cy=H*(portrait?.663:.75),cx=W*.5
  const entry=zoom.matches?1:1-(1-clamp(age/.21,0,1))**3
@@ -1006,6 +1012,162 @@ function choose(mode){
  }
  openPanel('modos',fight?'ESCOLHA A LUTA':'RESGATE')
 }
+
+function enterStory(d){
+ const a=game
+ a.special=d;a.labels=[];a.fx=[];a.shake=0;a.tag='';pointer=null;held.clear()
+ Som.play(d.kind==='bola'?'pet':d.foe==='agente'?'net':'growl')
+}
+function ballEvent(key){
+ const a=game,d=a.special
+ if(key==='go'){Som.theme(4);Som.play('jump')}
+ if(key==='bump'){Som.play('hit');a.shake=zoom.matches?0:.10}
+ if(key==='pass')Som.play('collect')
+ if(key==='catch')Som.play('goal')
+ if(key==='miss')Som.play('miss')
+ if(key==='end'){
+  const won=d.won,e=d.event
+  a.special=null;a.tag='';a.labels=[];a.fx=[];pointer=null;held.clear()
+  a.resumeDelay=.35;Som.theme(a.stage.id)
+  if(won){e.calm=a.run.t;runEvent('talk',e)}
+  else say('A bola escapou! Continue a fuga.',1.18)
+ }
+}
+function storyHUD(a,d){
+ const ball=d.kind==='bola',throwing=ball&&d.phase==='throw',chasing=ball&&d.phase==='chase'
+ const left=ball?'PULAR':''
+ const right=ball?(throwing?'BUSCAR':d.phase==='result'?'VOLTANDO':'CORRER'):'ENFRENTAR'
+ const tag='story:'+left+right
+ if(a.tag!==tag){
+   a.tag=tag
+   const p=$('pulo'),b=$('lance')
+   $('esquerda').firstChild.data=left||'PULAR'
+   $('acao').firstChild.data=right
+   p.title='Pular obstáculos (espaço)';p.setAttribute('aria-label','Pular')
+   b.title=ball?'Correr atrás da bola (F)':'Enfrentar a ameaça (F)'
+   b.setAttribute('aria-label',right)
+   Icons.put(p.querySelector('img'),'jump');Icons.put(b.querySelector('img'),ball?'paw':'luva')
+   visible('estoque',false)
+ }
+ txt(clock,ball?(chasing?'BOLA '+ceil(d.left)+' s':'BOLA!'):'PERIGO!')
+ const ready=ball?(throwing?d.t>=1.55:chasing&&d.cool<=0):d.t>=1.8
+ $('lance').classList.toggle('pronto',ready)
+ $('lance').classList.toggle('espera',!ready)
+ $('lance').style.setProperty('--folego',(ball&&chasing?round(100*(1-d.cool/1.65)):ready?100:0)+'%')
+ $('pulo').classList.toggle('pronto',chasing&&d.z===0&&d.obstacles.some(o=>!o.done&&o.x-d.x<68))
+ txt(tip,ball?(throwing?'Alguém jogou uma bola!':chasing?'Pule os obstáculos e corra atrás da bola.':d.won?'Bola recuperada!':'A bola escapou!'):d.foe==='agente'?'O agente quer capturar os animais. Proteja a turma!':'O festeiro ameaçou os animais com fogos. Proteja a turma!')
+}
+function storyText(str,y,size,color=white){
+ g.font=size+'px Virada, monospace'
+ const f=min(1,(W*.90)/max(1,g.measureText(str).width))
+ lettering(str,W*.5,y,size*f,color,3)
+}
+function storyGround(y,grass){
+ const grad=g.createLinearGradient(0,y-15*unit,0,H)
+ grad.addColorStop(0,grass?'#34683c':'#72517b');grad.addColorStop(1,grass?'#183f35':'#25183f')
+ rect(0,y-14*unit,W,H-y+14*unit,grad)
+ rect(0,y-14*unit,W,2*unit,grass?'#91d67a':'#c697b7')
+}
+function thrower(x,y,u,t){
+ // Pessoa comum, sem elementos de combate; braços e cabeça acompanham o lançamento.
+ const p=clamp((t-.55)/.73,0,1)
+ g.save();g.translate(x,y);g.scale(u,u)
+ cut(-10,-20,8,20,dark,1);cut(2,-20,8,20,dark,1)
+ rect(-9,-20,6,17,'#264e78');rect(3,-20,6,17,'#264e78')
+ cut(-13,-3,12,5,dark,1);cut(2,-3,13,5,dark,1)
+ cut(-12,-46,24,27,dark,2);rect(-10,-44,20,23,'#40b8c1');rect(-10,-44,4,23,'#8febdc')
+ cut(-9,-65,20,20,dark,2);rect(-7,-63,16,16,'#e9a775');rect(-8,-65,17,5,'#51334a');rect(5,-58,2,2,dark)
+ g.strokeStyle=dark;g.lineWidth=8;g.lineCap='round'
+ const elbow=[12+7*p,-34-14*p],hand=[18+14*p,-32-22*p]
+ for(const [col,w] of [[dark,8],['#e9a775',5]]){
+  g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(9,-42);g.lineTo(...elbow);g.lineTo(...hand);g.stroke()
+ }
+ rect(-15,-42,6,18,'#e9a775')
+ g.restore()
+ return {x:x+(18+14*p)*u,y:y+(-32-22*p)*u}
+}
+function renderStory(d){
+ const t=d.t,u=min(unit,W/316,H/260),gy=Y-5*u
+ if(d.kind==='encontro'){
+  sceneBack(d.level)
+  storyGround(gy,false)
+  const agent=d.foe==='agente',p=clamp(t/1.1,0,1),s=min(1.19*u,W/255,H*.38/110)
+  const hx=W*(.23+.08*p),bx=W*(.88-.17*p),px=W*.48
+  shadow(hx,gy,25*s,3*s);shadow(bx,gy,24*s,3*s)
+  Ringue.dog(g,hx,gy,s,t,t<1.3?'idle':'bark',clamp((t-1.3)/.7,0,1))
+  Ringue.foe(g,bx,gy,s,t,d.foe,'windup',p,d.level>=5?1:0)
+  Socorro.pup(g,px,gy-3*s,s*.75,t,d.level,'scared')
+  if(agent)Socorro.crate(g,px,gy,s*.74,t,0)
+  if(!agent){
+    const k=clamp((t-.7)/.8,0,1)
+    icon('rocket',bx-18*s,gy-77*s-8*s*k,15*s)
+    if(t>.7&&t<2.5){const x=bx-23*s-50*s*k,y=gy-71*s-10*s*sin(k*PI);skyFire(x,y,(t-.7)%1.8,14*s,gold)}
+  }
+  storyText(agent?'A CARROCINHA BLOQUEOU A RUA!':'O FESTEIRO AMEAÇA OS ANIMAIS!',H*.235,18*u,gold)
+  storyText(agent?'O agente prendeu um filhote.':'Ele acende fogos perto de um filhote.',H*.31,13*u)
+  storyText('Caramelo decide proteger a turma.',H*.365,13*u,mint)
+  const who=agent?'Vou pegar vocês!':'Vou soltar mais!'
+  bubble(who,bx,gy-110*s,white,10*u)
+  if(t>1.1)lettering('AU!',hx,gy-78*s,16*u,gold,3)
+  return
+ }
+ if(d.phase==='throw'){
+  sceneBack(d.level)
+  storyGround(gy,false)
+  const s=min(1.35*u,W/206,H*.0048),p=clamp((t-.96)/1.15,0,1)
+  const tx=W*.63,hand=thrower(tx,gy,s,t)
+  const xx=hand.x+(W*.995-hand.x)*p,yy=hand.y-49*s*sin(p*PI)
+  const hx=W*(.23+.16*clamp((t-1.05)/1.35,0,1))
+  shadow(hx,gy,19*s,3*s);Pets.dog(g,hx,gy,s,t>1.05?t*1.5:0,'run')
+  if(p<1)Perigos.draw(g,'bola',xx,yy+8*s,s,t,0)
+  storyText('OLHA A BOLA!',H*.235,23*u,gold)
+  storyText('O Caramelo esqueceu a fuga...',H*.31,13*u)
+  if(t>.65)bubble('Vai buscar!',tx,gy-94*s,mint,12*u)
+  if(t<1.8)lettering('!',hx+20*s,gy-56*s,20*u,gold,3)
+  return
+ }
+ // A rua fica para trás; a câmera acompanha o cão em um campinho separado.
+ sceneBack(4,.09*sin(d.x/400))
+ storyGround(gy,true)
+ const scale=W/410, dogX=W*.24, ballX=dogX+(d.ball-d.x)*scale
+ const jumping=d.phase==='chase'?d.z*u:0
+ for(let i=0;i<12;i++){
+  const x=((i*47-d.x*.6)% (W+60)+W+60)%(W+60)-20
+  rect(x,gy+10*u+(i%3)*12*u,15*u,2*u,'#9ad76860')
+  rect(x+12*u,gy-7*u,4*u,2*u,'#c2f19188')
+ }
+ const barW=min(W*.66,275*u),barY=H*.29
+ cut((W-barW)/2,barY,barW,9*u,dark,1)
+ rect((W-barW)/2+2*u,barY+2*u,(barW-4*u)*clamp(d.left/d.duration,0,1),5*u,gold)
+ storyText('BUSQUE A BOLA!',H*.22,20*u,gold)
+ for(const o of d.obstacles){
+  const x=dogX+(o.x-d.x)*scale
+  if(x>W+35*u||x< -35*u)continue
+  shadow(x,gy,16*u,3*u)
+  if(C.small.includes(o.type)){g.save();g.translate(0,gy-Y);oldProp(o.type,x,u);g.restore()}
+  else Perigos.draw(g,o.type,x,gy,u,t,0)
+ }
+ const ballY=gy-abs(sin(d.x*.028))*6*u
+ if(d.phase==='result'&&d.won){/* A bola será desenhada na boca do cão. */}
+ else if(ballX<W+10*u){
+  shadow(ballX,gy,12*u,2*u)
+  Perigos.draw(g,'bola',max(5,ballX),ballY,u,t,0)
+ }else{
+  lettering('»',W-20*u,gy-34*u,24*u,gold,3)
+  storyText('A bola está à frente!',H*.365,13*u)
+ }
+ shadow(dogX,gy,20*u,3*u)
+ Pets.dog(g,dogX,gy-jumping,u*1.3,d.phase==='result'?0:t*(d.boost?2.2:1.2),d.slow&&!d.won?'hurt':jumping?'jump':'run')
+ if(d.phase==='result'&&d.won)Perigos.draw(g,'bola',dogX+23*u,gy-16*u,u*.74,0,0)
+ if(d.boost&&d.phase==='chase')for(let i=0;i<3;i++)rect(dogX-(27+i*8)*u,gy-jumping-(10+i*8)*u,12*u,2*u,gold)
+ if(d.phase==='result'){
+  rect(0,0,W,H,'#190d3677')
+  storyText(d.won?'PEGOU A BOLA!':'A BOLA ESCAPOU!',H*.37,23*u,d.won?mint:gold)
+  storyText(d.won?'+200 PONTOS':'Sem perder vida',H*.45,15*u)
+  storyText('De volta à rua...',H*.51,13*u)
+ }else if(d.slow)storyText('Ops! CORRER recupera velocidade.',H*.365,13*u,gold)
+ else if(ballX<W+10*u)storyText('PULAR obstáculos · CORRER até a bola',H*.365,13*u)
+}
 function enterSpecial(kind){
  const a=game
  a.special=kind==='esgoto'?Esgoto.start(a.stage.id):kind==='resgate'?A.rescue(a.stage.id):A.duel(kind,a.stage.id)
@@ -1070,6 +1232,7 @@ function specialEvent(key,obj){
  case 'end':
    if(a.quick){miniResults();return}
    if(d.won){
+    if(d.event&&d.kind==='agente')runEvent('pass',d.event)
     if(!drain)a.hearts=min(3,a.hearts+1)
     say(drain?'Escapou do esgoto! +350':save?'Bichos a salvo!':'Vitória do Caramelo!',.72)
    }else{
@@ -1103,7 +1266,7 @@ function miniHUD(a,d){
    Icons.put(p.querySelector('img'),save?(ready?'casinha':'heart'):'luva')
    p.title=save?(ready?'Voltar ao abrigo (espaço)':'Reunir os animais com busca assistida (espaço)'):'Soco (espaço)'
    p.setAttribute('aria-label',save?(ready?'Abrigo':'Buscar'):'Soco')
-   b.title='Latir (F)';Icons.put(b.querySelector('img'),'paw')
+   b.title='Latir (F)';b.setAttribute('aria-label','Latir');Icons.put(b.querySelector('img'),'paw')
    $('acao').firstChild.data='LATIR';visible('estoque',false)
    a.tag=left
  }
@@ -1384,6 +1547,7 @@ function extra(dir,choice){
  const a=game,r=a.run,d=a.special
  if(d){
   if(d.kind==='esgoto'){if(dir===0)jump();else shoot()}
+  else if(d.kind==='bola'||d.kind==='encontro'){if(dir===0)jump();else shoot()}
   else if(d.kind!=='resgate')A.action(d,['kick','bite','fly'][dir+1],specialEvent)
   return
  }
@@ -1492,7 +1656,8 @@ function render(){
  if(a.aim){renderAim();g.restore();return}
  if(a.shake>0)g.translate(round(sin(t*58)*a.shake*7),0)
  if(a.special){
-  if(a.special.kind==='esgoto')Esgoto.draw(g,a.special,W,H,()=>sceneBack(3))
+  if(a.special.kind==='bola'||a.special.kind==='encontro')renderStory(a.special)
+  else if(a.special.kind==='esgoto')Esgoto.draw(g,a.special,W,H,()=>sceneBack(3))
   else if(a.special.kind==='resgate')renderRescue(a.special)
   else renderFight(a.special)
   g.restore();return
