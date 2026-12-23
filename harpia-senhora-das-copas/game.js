@@ -29,14 +29,46 @@ class Mesh{
  tube(a,b,r1,r2,col,n=7){const axis=norm(sub(b,a)),u=norm(cross(axis,Math.abs(axis[1])>.9?[1,0,0]:[0,1,0])),v=cross(axis,u);if(len(axis)<.1)return;const A=[],B=[];for(let i=0;i<=n;i++){const ang=i/n*TAU,dir=add(mul(u,Math.cos(ang)),mul(v,Math.sin(ang)));A.push(add(a,mul(dir,r1)));B.push(add(b,mul(dir,r2)))}for(let i=0;i<n;i++){this.quad(A[i],A[i+1],B[i+1],B[i],col);this.tri(b,B[i],B[i+1],col);this.tri(a,A[i+1],A[i],col)}}
  ring(center,axis,r,th,col,n=36){const u=norm(cross(axis,[0,1,0])),v=norm(cross(axis,u));for(let i=0;i<n;i++){const get=(a,rad)=>add(center,add(mul(u,Math.cos(a)*rad),mul(v,Math.sin(a)*rad))),a=i/n*TAU,b=(i+1)/n*TAU;this.quad(get(a,r-th),get(a,r+th),get(b,r+th),get(b,r-th),col)}}
 }
+let terrainCount=0;
 let prog,loc,staticBuffer,dynBuffer,staticCount=0,staticChunks=[],viewproj,eye;
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
 function setupGL(){
  const vs=shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform mat4 vp;uniform vec3 eye;varying vec3 vColor;varying float depth;void main(){gl_Position=vp*vec4(p,1.);float l=.70+.35*abs(dot(normalize(n),normalize(vec3(-.45,.8,.4))));vColor=c*l;depth=distance(eye,p);}`);
- const fs=shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 vColor;varying float depth;uniform vec3 fog;uniform float atmosphere;void main(){float f=clamp(1.-exp(-depth*atmosphere),0.,.91);gl_FragColor=vec4(mix(vColor,fog,f),1.);}`);
- prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);loc={};for(let a of ["p","n","c"])loc[a]=gl.getAttribLocation(prog,a);for(let a of ["vp","eye","fog","atmosphere"])loc[a]=gl.getUniformLocation(prog,a);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);staticBuffer=gl.createBuffer();dynBuffer=gl.createBuffer()
+ const fs=shader(gl.FRAGMENT_SHADER,`precision mediump float;
+varying vec3 vColor;
+varying float depth;
+uniform vec3 fog;
+uniform float atmosphere;
+uniform vec2 windowSize;
+uniform vec4 clearBird;
+uniform vec4 clearTarget;
+uniform float cut;
+float opacityAt(vec2 uv,float z,vec4 hole){
+ if(hole.w<=0.0 || z>hole.z+2.0) return 1.0;
+ float shape=smoothstep(hole.w,hole.w+.085,distance(uv,hole.xy));
+ return max(shape,smoothstep(hole.z,hole.z+2.0,z));
 }
-function bindDraw(buffer,count){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);for(let i=0;i<3;i++){const a=loc[["p","n","c"][i]];gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)}gl.drawArrays(gl.TRIANGLES,0,count)}
+void main(){
+ if(cut>0.5){
+   vec2 uv=gl_FragCoord.xy*windowSize.x;
+   float z=1.0/gl_FragCoord.w;
+   float opacity=min(smoothstep(3.0,9.0,z),min(opacityAt(uv,z,clearBird),opacityAt(uv,z+(cut>1.5?5.0:0.0),clearTarget)));
+   if(opacity<.001)discard;
+   if(opacity<.999){
+     vec2 tile=mod(floor(gl_FragCoord.xy),4.);
+     vec2 bit=mod(tile,2.);
+     float phase=mod(2.*bit.x+3.*bit.y,4.)*4.+mod(2.*floor(tile.x*.5)+3.*floor(tile.y*.5),4.);
+     if(opacity*16.<phase+.5)discard;
+   }
+ }
+ float f=clamp(1.-exp(-depth*atmosphere),0.,.91);
+ gl_FragColor=vec4(mix(vColor,fog,f),1.);
+}
+
+`);
+ prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);loc={};for(let a of ["p","n","c"])loc[a]=gl.getAttribLocation(prog,a);for(let a of ["vp","eye","fog","atmosphere","windowSize","clearBird","clearTarget","cut"])loc[a]=gl.getUniformLocation(prog,a);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);staticBuffer=gl.createBuffer();dynBuffer=gl.createBuffer()
+}
+function bindDraw(buffer,count,first=0){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);for(let i=0;i<3;i++){const a=loc[["p","n","c"][i]];gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)}gl.drawArrays(gl.TRIANGLES,first,count)}
 function height(x,z){return 2.7*Math.sin(x*.022)*Math.cos(z*.015)+1.5*Math.sin(z*.033+x*.018)}
 let trees=[],obstacles=[],anchors=[],worldSeed=0,worldWeather="claro",fires=[],nest=[112,56,45],den=[0,72,-280],worldTime=0;
 function riverX(z){return 215+52*Math.sin(z*.008)+18*Math.sin(z*.018)}
@@ -44,9 +76,11 @@ function makeWorld(seed,weather,fragment=false,extra=false){
  const rand=rng(seed),m=new Mesh(!gpu),tiles=new Map();for(const chunk of staticChunks)gl.deleteBuffer(chunk.buffer);staticChunks=[];worldSeed=seed;worldWeather=weather;trees=[];obstacles=[];anchors=[];fires=[];
  for(let x=-540;x<540;x+=24)for(let z=-540;z<540;z+=24){let g=mul(C.ground,.91+rand()*.16);m.quad([x,height(x,z),z],[x+24,height(x+24,z),z],[x+24,height(x+24,z+24),z+24],[x,height(x,z+24),z+24],g)}
  for(let z=-540;z<540;z+=18){let a=riverX(z),b=riverX(z+18),w=23+6*Math.sin(z*.014);m.quad([a-w,3.2,z],[a+w,3.2,z],[b+w,3.2,z+18],[b-w,3.2,z+18],C.river);m.quad([a-w-7,3.3,z],[a-w,3.3,z],[b-w,3.3,z+18],[b-w-7,3.3,z+18],C.sand)}
+ terrainCount=m.a.length/9;
  // A regular but jittered distribution produces contiguous canopy with navigable gaps.
  for(let x=-475;x<=475;x+=35)for(let z=-475;z<=475;z+=35){
   let tx=x+(rand()-.5)*24,tz=z+(rand()-.5)*24;
+  if(mission.i===4&&Math.abs(tx)<(tz< -184?23:13)&&tz> -312&&tz<399)continue;
   if(isSloth()&&tz< -48&&Math.abs(tx)<34&&tz> -310)continue;
   if(Math.abs(tx-riverX(tz))<34||Math.hypot(tx,tz+280)<30)continue;
   const txi=Math.floor(tx/125),tzi=Math.floor(tz/125),tileKey=txi+","+tzi;if(!tiles.has(tileKey))tiles.set(tileKey,{m:new Mesh(!gpu),x:(txi+.5)*125,z:(tzi+.5)*125});const m=tiles.get(tileKey).m;
@@ -68,7 +102,7 @@ function makeWorld(seed,weather,fragment=false,extra=false){
  // Low, distant ridge provides depth and a stable horizon.
  for(let i=0;i<24;i++){const a=i/24*TAU;let d=618+rand()*80;m.ball([Math.cos(a)*d,0,Math.sin(a)*d],[70+rand()*70,25+rand()*56,70+rand()*70],color("648777"),4,7)}
  if(weather==="fogo"){for(let i=0;i<10;i++){let x=rand()*220-110,z=10+rand()*130;fires.push([x,4,z]);m.ball([x,1,z],[16,1.8,15],color("514735"),3,9);m.tube([x,3,z],[x+13,6,z+8],1.8,1,color("493831"),6)}}
- if(extra){for(let i=0;i<12;i++){if(isSloth()&&i<5)continue;let z=-220+i*38,x=Math.sin(i*1.5)*27,y=53+Math.cos(i*.8)*13;const a=[x-17,y,z],b=[x+17,y+5,z+3];m.tube(a,b,1.4,.5,C.branch,8);obstacles.push({a,b,r:1.4});m.tube(a,[a[0],4,z],1.6,2.2,C.bark,7)}}
+ if(extra){for(let i=0;i<12;i++){if(isSloth()&&i<5||mission.i===4)continue;let z=-220+i*38,x=Math.sin(i*1.5)*27,y=53+Math.cos(i*.8)*13;const a=[x-17,y,z],b=[x+17,y+5,z+3];m.tube(a,b,1.4,.5,C.branch,8);obstacles.push({a,b,r:1.4});m.tube(a,[a[0],4,z],1.6,2.2,C.bark,7)}}
  staticCount=m.a.length/9;gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.a),gl.STATIC_DRAW);for(const t of tiles.values()){const buffer=gl.createBuffer(),count=t.m.a.length/9;gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(t.m.a),gl.STATIC_DRAW);staticChunks.push({buffer,count,x:t.x,z:t.z})}
 }
 function closestSegment(p,a,b){let d=sub(b,a);return distance(p,add(a,mul(d,clamp(dot(sub(p,a),d)/(dot(d,d)||1),0,1))))}
@@ -85,7 +119,7 @@ const missions=[
  ["Entre as embaúbas","Copas densas","gate",5,"claro",null,0,1,"Desça até a copa e atravesse os anéis sem tocar nos galhos."],
  ["Olhos de caçadora","Reconhecimento","scan",2,"claro","preg",0,0,"Toque em cada preguiça ou mantenha a mira sobre ela com Foco."],
  ["O primeiro alimento","Caça de precisão","hunt",1,"claro","preg",0,0,"Toque em Buscar e depois em Seguir. Quando ficar verde, toque em Capturar."],
- ["Refeição fugidia","Caça em movimento","hunt",1,"claro","igu",0,1,"Iguanas correm para se esconder. Aproxime-se planando antes de atacar."],
+ ["Refeição fugidia","Caça em movimento","hunt",1,"claro","igu",0,1,"Toque em Buscar e depois em Seguir. Quando o botão ficar verde, toque em Capturar."],
  ["Caça aérea","Perseguição","hunt",1,"claro","ara",0,0,"Persiga uma arara em voo; antecipe a curva, economize energia e acione as garras."],
  ["O bando em alerta","Defesa coletiva","hunt",1,"claro","mac",0,1,"O grupo de macacos emite alertas e foge. Ataque um animal isolado."],
  ["Carga preciosa","Transporte","deliver",1,"claro","preg",0,0,"Capture uma presa e leve-a ao ninho. Voe com cuidado: o peso reduz a velocidade e a subida."],
@@ -158,7 +192,70 @@ function resetControls(){
  if(p)p.flapAnim=p.diveAnim=0;
  for(const key of ["flap","dive","brake"])setActive(key,false);
 }
+// Crossing limbs in a break in the canopy. Each animal runs along a physical
+// branch, above the leaves, rather than through the ellipsoids of a crown.
+function prepareIguanas(){
+ const positions=[[1,55,-226],[-9,53,-155],[6,58,-78],[-7,49,3],[5,54,83],[-4,53,174],[12,52,263],[-7,60,355]];
+ for(let n=0;n<positions.length;n++){
+   const q=prey[n],[x,y,z]=positions[n],side=n%2?-1:1;
+   const angle=(n%3-1)*.19+.07,dir=[Math.cos(angle),0,Math.sin(angle)];
+   const middle=[x,y-.7,z];
+   const along=d=>add(middle,mul(dir,d*side));
+   const root=along(21),joint=along(10),tip=along(-10);
+   q.limb={dir,side,angle,root,joint,tip,span:5.25,cycle:.3+n*1.73};
+   q.base=[x,y,z];q.phase=n*2.64;q.alert=0;
+   runIguana(q,0,60);
+   obstacles.push({a:root,b:joint,r:.89,ledge:true},{a:joint,b:tip,r:.57,ledge:true});
+   trees.push({x:root[0],z:root[2],r:1.3,base:0,h:y+12,handbuilt:true});
+ }
+ // Keep non-objective animals on their own trees, never on the same runway.
+ for(const q of prey.slice(8)){
+   if(q.key==="igu")q.extraIguana=true;
+ }
+}
+function runIguana(q,dt,range){
+ const a=q.limb;
+ const alarm=range<25&&!previewPrey;
+ a.cycle+=dt*(alarm?1.16:.57);
+ const velocity=Math.cos(a.cycle);
+ q.phase+=dt*(1.4+Math.abs(velocity)*(alarm?5:2.6));
+ q.pos=add(q.base,mul(a.dir,a.span*Math.sin(a.cycle)));
+ const yaw=a.angle+(velocity<0?PI/2:-PI/2);
+ if(!dt)q.yaw=yaw;
+ else q.yaw+=clamp(Math.atan2(Math.sin(yaw-q.yaw),Math.cos(yaw-q.yaw)),-dt*9,dt*9);
+}
+function drawIguanaPerch(m,q){
+ const {root,joint,tip,side,dir}=q.limb;
+ const bark=color("765237"),sun=color("a27f4c"),moss=color("87a451");
+ const base=[root[0]+2*side,0,root[2]+2],fork=add(root,[2*side,9,1]);
+ m.tube(base,root,2.5,1.37,bark,7);
+ m.tube(root,fork,1.4,.69,C.bark,6);
+ for(let j=-1;j<=1;j++){
+   const node=add(fork,[j*4.4,2.7-j*j*2,Math.cos(j*2)*4.3]);
+   m.tube(fork,node,.67,.28,bark,5);
+   m.ball(add(node,[0,2,0]),[5.8,3.4,5.7],C.leaf[j+3],3,7);
+ }
+ m.tube(root,joint,1.18,.77,bark,7);
+ m.tube(add(root,[0,-7,0]),joint,.65,.33,C.bark,5);
+ m.tube(joint,tip,.77,.62,sun,9);
+ // A long strip of moss and two offshoots frame the running surface.
+ m.tube(add(joint,[0,.55,.05]),add(tip,[0,.5,.05]),.2,.14,moss,6);
+ const end=add(tip,mul(dir,-side*2.85));
+ m.tube(tip,add(end,[0,1.25,0]),.61,.12,bark,5);
+ for(let j=0;j<2;j++){
+   const a=j?mixVec(root,joint,.54):tip;
+   const b=add(a,[side*(j?1:-1)*2.6,2.4+j,2]);
+   m.tube(a,b,.32,.105,C.branch,5);
+   for(let i=0;i<6;i++){
+     const angle=TAU*i/6,vec=[1.33*Math.cos(angle),.5*Math.sin(i*3),1.3*Math.sin(angle)];
+     const mid=add(b,mul(vec,.53)),pt=add(b,vec),perp=mul([-vec[2],0,vec[0]],.25);
+     m.quad(b,add(mid,perp),pt,sub(mid,perp),i%2?C.leaf[4]:moss)
+   }
+ }
+}
+
 function prepareLesson(){
+ if(mission.i===4){prepareIguanas();return}
  // Two exposed branches along the first approach. The moving bodies hang
  // below the grips. Keep the path clear of unrelated procedural crowns.
  if(!isSloth())return;
@@ -192,7 +289,7 @@ function renderPerch(m,q){
  for(let i=1;i<=4;i++)m.ball(add(twig,[-i*.41,.16-i*.16,.28*(i%2?1:-1)]),[.5,.13,.25],C.leaf[2+i],2,4);
 }
 function eligible(q){
- return q.alive&&(!mission.species||q.key===mission.species)&&(mission.type!=="scan"||!seen.has(q.id));
+ return q.alive&&!q.extraIguana&&(!mission.species||q.key===mission.species)&&(mission.type!=="scan"||!seen.has(q.id));
 }
 function suggested(){
  if(carry||!["scan","hunt","deliver","final","survive","free"].includes(mission.type))return null;
@@ -268,7 +365,7 @@ function flightScreen(){
 }
 // One contextual action for touch and keyboard. The same state decides the
 // prompt, the action, the target highlight and the slow-motion timing.
-let previewPrey=null,route=null,attack=null,hadChance=false,slowFor=0,seekTime=0,extraButtons=false;
+let previewElapsed=0,previewPrey=null,route=null,attack=null,hadChance=false,slowFor=0,seekTime=0,extraButtons=false;
 let tutorMsg="",msgLife=0,still=0,prep=0;
 const scanOnly=()=>mission.type==="scan";
 const huntMode=()=>["scan","hunt","deliver","survive","final","free"].includes(mission.type)&&!carry;
@@ -287,10 +384,11 @@ function homeIn(pos,dt){
  p.pitch=lookPitch=mix(p.pitch,clamp(elev,-1.28,1.23),1-Math.exp(-dt*9));
 }
 function findPrey(){
+ if(p.recoverLift>0){p.recoverLift=0;p.flapAnim=0}
  const q=suggested();
  if(!q){specificHint("Voe até outra parte da floresta.");return}
  endAssist();cancelPower();input.brake=true;
- previewPrey=guide=q;guideUntil=time+90;prep=distance(p.pos,q.pos);
+ previewElapsed=0;previewPrey=guide=q;guideUntil=time+90;prep=distance(p.pos,q.pos);
  p.speed=Math.min(8,p.speed);msgLife=0;tone(550,.12);
 }
 function lockPrey(q){
@@ -307,11 +405,20 @@ function preferredTarget(items,ok,range=0,dotMin=.45){
  }
  return choice
 }
+function canStrike(q){
+ if(!q||!eligible(q))return false;
+ const d=distance(q.pos,p.pos);
+ // Inside the reach of the claws a rapidly turning bearing is unstable.
+ return d<=3.6||d<11&&(q===locked||isAligned(q.pos,11,.45));
+}
 function readyPrey(){
  if(!huntMode()||scanOnly())return null;
- if(locked&&eligible(locked))return isAligned(locked.pos,11,.45)?locked:null;
- if(training||previewPrey)return null;
- return preferredTarget(prey,eligible,11);
+ if(locked||previewPrey){
+    const selected=locked||previewPrey;
+    return canStrike(selected)?selected:null
+ }
+ if(training)return null;
+ return preferredTarget(prey,canStrike);
 }
 function localTarget(){
  const t=mission.type;
@@ -369,6 +476,7 @@ function activateSkill(){
 }
 function cleanMiss(){
  endAssist();input.brake=true;slowFor=0;hadChance=false;
+ if(mission.i===4){p.recoverLift=1.62;p.flapAnim=0;p.collisionCd=Math.max(1.65,p.collisionCd)}
  specificHint("A presa escapou. Toque em Buscar para tentar de novo.",3.2)
 }
 function tickWorld(dt){
@@ -391,11 +499,24 @@ function tickWorld(dt){
    return
  }
  const manual=!training&&(Math.abs(input.x)>.08||Math.abs(input.y)>.08||keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.KeyW||keys.KeyA||keys.KeyD||keys.KeyS);
+ if(p.recoverLift>0){
+   if(manual||locked||previewPrey||input.flap||input.dive||p.flapAnim>.12||isDiving()){p.recoverLift=0}
+   else{
+     p.recoverLift=Math.max(0,p.recoverLift-dt);
+     p.pitch=lookPitch=mix(p.pitch,.83,1-Math.exp(-dt*7));
+     p.speed=mix(p.speed,14,1-Math.exp(-dt*6));
+     p.pos=add(p.pos,mul(forward(p.yaw,p.pitch),p.speed*dt));
+     p.pos[1]=Math.min(115,p.pos[1]+dt*3);
+     p.flapAnim=.07;time+=dt;worldTime+=dt;updateBank(dt);
+     if(!p.recoverLift){p.flapAnim=0;p.pitch=lookPitch=0}
+     return
+   }
+ }
  if(manual){
    if(route||previewPrey||locked)endAssist();
    still=0
  }
- if(previewPrey&&eligible(previewPrey)){
+ if(previewPrey&&eligible(previewPrey)&&!readyPrey()){
    const aim=aimAngles(previewPrey.pos);aim[1]=clamp(aim[1],-1.28,1.23);
    if(Math.abs(aim[0])>.02||Math.abs(aim[1]-p.pitch)>.03){
       homeIn(previewPrey.pos,dt*1.55);worldTime+=dt;updateBank(dt);return
@@ -410,7 +531,14 @@ function tickWorld(dt){
  }
  if(previewPrey){
    if(!eligible(previewPrey)){previewPrey=null}
-   else{aimAt(previewPrey);dt*=.23}
+   else if(!previewPrey.limb&&previewElapsed<.5&&!readyPrey()){
+     previewElapsed+=dt;aimAt(previewPrey);dt*=.23
+   }else if(!readyPrey()){
+     // Selecting pauses forward movement until the pilot explicitly follows.
+     // Moving the stick or using a flight button still hands control back.
+     if(previewPrey.limb)runIguana(previewPrey,dt*.55,distance(p.pos,previewPrey.pos));
+     aimAt(previewPrey);worldTime+=dt*.5;updateBank(dt);return
+   }
  }
  if(approaching()){
     seekTime+=dt;
@@ -422,11 +550,16 @@ function tickWorld(dt){
    else if(dest.ready){dt*=.15}
  }
  const can=readyPrey();
- if(can&&approaching()){
-   if(!hadChance){hadChance=true;slowFor=mission.i<=7?4.8:3.25;tone(690,.12)}
+ if(can&&(approaching()||can===previewPrey||mission.i===4&&!manual&&!isFlapping()&&!isDiving())){
+   if(can===previewPrey){previewPrey=null;locked=guide=can;tracking=true;focus=true;input.brake=true}
+   if(!locked&&mission.i===4){locked=guide=can;tracking=true;focus=true;input.brake=true}
+   if(!hadChance){hadChance=true;slowFor=mission.i===4?6:mission.i<=7?4.8:3.25;tone(690,.12)}
    if(slowFor>0){
       slowFor=Math.max(0,slowFor-dt);
-      dt*=.036
+      if(distance(p.pos,can.pos)<5){worldTime+=dt*.15;updateBank(dt);return}
+      dt*=mission.i===4?.025:.036
+   }else if(mission.i===4||distance(can.pos,p.pos)<4.5){
+      cleanMiss();return
    }
  }else if(hadChance&&!can){cleanMiss();return}
  const prev=progress,wasCarrying=!!carry,wasFollowing=!!locked,prevRoute=route;
@@ -445,7 +578,7 @@ function tickWorld(dt){
 function triggerAt(x,y){
  if(attack||!flying()||flightSchool)return;
  if(readyPrey()){
-  const q=readyPrey(),v=project(q.pos);
+  const q=readyPrey(),v=project(facePoint(q));
   if(v&&Math.hypot(x-(v[0]+1)*cv.clientWidth/2,y-(1-v[1])*cv.clientHeight/2)<Math.max(58,.115*cv.clientHeight)){
     activateSkill();return
   }
@@ -453,7 +586,7 @@ function triggerAt(x,y){
  if(training&&!previewPrey)return;
  if(locked&&approaching())return;
  if(previewPrey){
-  const xy=project(previewPrey.pos);
+  const xy=project(facePoint(previewPrey));
   if(xy&&Math.hypot(x-(xy[0]+1)*cv.clientWidth/2,y-(1-xy[1])*cv.clientHeight/2)<Math.max(54,cv.clientHeight*.095)){
     lockPrey(previewPrey);updateHud();return
   }
@@ -473,7 +606,7 @@ function selectInScene(x,y){
  const b=cv.getBoundingClientRect();let pick=null,min=Infinity;
  for(const q of prey){
    if(!eligible(q)||distance(q.pos,p.pos)>125)continue;
-   const xy=project(q.pos);if(!xy||Math.abs(xy[0])>1.05||Math.abs(xy[1])>1.05)continue;
+   const xy=project(facePoint(q));if(!xy||Math.abs(xy[0])>1.05||Math.abs(xy[1])>1.05)continue;
    const d=Math.hypot(x-b.left-(xy[0]+1)*b.width/2,y-b.top-(1-xy[1])*b.height/2);
    const radius=clamp(b.height*1.6/Math.max(7,distance(eye,q.pos)),isSloth()?33:24,75);
    if(d<=radius&&d<min){pick=q;min=d}
@@ -489,8 +622,8 @@ function start(index,practice=false){
  progress=0;time=0;score=0;carry=null;attempts=0;successful=0;collisions=0;seen.clear();particles=[];
  focus=false;focusTime=0;focusCandidate=null;currentTarget=null;camera=0;paused=false;modalKind="";state="play";
  closeModal();$("home").hidden=true;$("playui").hidden=false;$("effects").style.opacity=mission.weather==="chuva"?.6:0;
- $("chapter").textContent=training?"Treino "+(index-1)+" de 2":index===25?"Exploração":"Missão "+(index+1)+" de 25";
- $("mission").textContent=index===2?"Observe 2 preguiças":index===3?"Capture a preguiça":mission.title;
+ $("chapter").textContent=training?"Treino de caça":index===25?"Exploração":"Missão "+(index+1)+" de 25";
+ $("mission").textContent=index===2?"Observe 2 preguiças":index===3?"Capture a preguiça":index===4?"Capture a iguana":mission.title;
  $("objective").textContent=mission.desc;
  input.brake=isLesson()||huntMode()||training;hitFlash=0;last=0;
  $("notice").classList.remove("visible");noticeUntil=0;
@@ -558,7 +691,7 @@ function update(dt){
  p.flapAnim=Math.max(0,p.flapAnim-dt);p.diveAnim=Math.max(0,p.diveAnim-dt);
  const load=carry?carry.mass:0,wing=p.wing,fatigue=p.energy<18?.65:1;
  if(sx||sy||dive||flap||!locked?.alive)releaseLock();
- if(tracking&&locked&&distance(locked.pos,p.pos)<2.4&&!scanOnly()){releaseLock();guideUntil=0}
+ 
  if(locked&&tracking)aimAt(locked);
  else if(route)homeIn(routePoint(),dt);
  else{
@@ -612,7 +745,7 @@ function update(dt){
  }
  if(mission.weather==="fogo"&&p.collisionCd<=0){for(let fz of fires){if(Math.hypot(p.pos[0]-fz[0],p.pos[2]-fz[2])<19&&p.pos[1]<55){hurt(11,"Fumaça intensa. Suba acima das copas!");break}}}
  // Each species follows a distinct movement and detection policy.
- for(const q of prey){if(!q.alive)continue;if(q.branch){q.phase+=dt*.53;q.yaw=PI+.32+.16*Math.sin(q.phase);q.pos=add(q.base,[Math.sin(q.phase)*.32,Math.sin(q.phase*1.5)*.07,-Math.sin(q.phase)*.82]);continue}let dist=distance(p.pos,q.pos),escape=norm(sub(q.pos,p.pos));const detect=q.sp.alert*(p.speed>22?1.25:brake?.65:1);
+ for(const q of prey){if(!q.alive)continue;if(q.limb){runIguana(q,dt,distance(q.pos,p.pos));continue}if(q.branch){q.phase+=dt*.53;q.yaw=PI+.32+.16*Math.sin(q.phase);q.pos=add(q.base,[Math.sin(q.phase)*.32,Math.sin(q.phase*1.5)*.07,-Math.sin(q.phase)*.82]);continue}let dist=distance(p.pos,q.pos),escape=norm(sub(q.pos,p.pos));const detect=q.sp.alert*(p.speed>22?1.25:brake?.65:1);
  if(dist<detect){q.alert=clamp(q.alert+dt*(p.speed>22?1.3:.55),0,1);if(q.alert>.35)q.flee=1.5}
  else{q.alert=Math.max(0,q.alert-dt*.35);q.flee=Math.max(0,q.flee-dt)}
  q.phase+=dt*(q.key==="preg"?.45:q.key==="ara"?1:1.8);
@@ -781,10 +914,98 @@ function harpy(m,origin,yaw,pitch,flapping,grab,scale=1,hero=false){
  scaleTube(face(0,.37,1.29),face(0,.31,1.53),.128,.071,deep,6);
  scaleTube(face(0,.31,1.53),face(0,.149,1.506),.077,.005,ink,5);
 }
+function renderIguana(m,q,pos,scale=1){
+ // The animal's local +Z faces the direction of travel. Keep its feet at
+ // branch level and swing diagonal limbs together as the body undulates.
+ const phase=(q.phase||0)*3.4,yaw=q.yaw||0,cy=Math.cos(yaw),sy=Math.sin(yaw);
+ const at=(x,y,z)=>[pos[0]-scale*(x*cy+z*sy),pos[1]+scale*y,pos[2]+scale*(z*cy-x*sy)];
+ const close=!eye||distance(eye,pos)<36*scale;
+ const lime=color("b6e64c"),leaf=color("79c947"),jade=color("237e58"),ink=color("152e2f");
+ const gold=color("ffcf54"),amber=color("ed8338"),cream=color("faeea1");
+ const sway=.065*Math.sin(phase),raise=.04*Math.cos(phase*.52),nose=-sway*1.6;
+ // A continuous banded tail, trunk and blunt snout share their cross sections.
+ const sides=close?6:4;
+ let prev=null;
+ function ring(x,y,z,w,h,col,body=false){
+   const row=[];
+   for(let i=0;i<sides;i++){
+     const angle=i*TAU/sides;
+     row.push(at(x+w*Math.sin(angle),y+h*Math.cos(angle),z))
+   }
+   if(prev)for(let i=0;i<sides;i++){
+     const j=(i+1)%sides,dorsal=i===0||j===0;
+     const c=!body?col:dorsal?col:(i===sides/2||j===sides/2)?cream:leaf;
+     m.quad(prev[i],prev[j],row[j],row[i],c)
+   }
+   prev=row;
+ }
+ const count=close?9:7;
+ for(let i=count;i>=0;i--){
+   const t=i/count,r=.252-.233*t;
+   const x=.69*t*Math.sin(2.97*t+phase*.57)+sway*(1-t);
+   ring(x,.27-.16*t+.045*Math.sin(t*4.7),-.73-2.25*t,.9*r,r,i%2?jade:(i===0?leaf:gold));
+ }
+ ring(.8*sway,.335,-.43,.398,.324,leaf,true);
+ ring(0,.37,-.04,.463,.365,lime,true);
+ ring(-.6*sway,.398,.39,.406,.342,lime,true);
+ ring(-sway,.458,.686,.293,.267,leaf,true);
+ ring(nose,.55+raise,.886,.393,.355,lime,true);
+ ring(nose,.56+raise,1.205,.354,.312,lime,true);
+ ring(nose,.52+raise,1.513,.222,.172,leaf,true);
+ for(let i=0;i<sides;i++)m.tri(prev[i],prev[(i+1)%sides],at(nose,.51+raise,1.55),i===0||i===sides-1?lime:cream);
+ // Tall swept spines, with a warm broad base that is visible from above.
+ for(let i=0;i<7;i++){
+   const z=-.663+i*.223,y=[.505,.65,.71,.72,.72,.71,.735+raise*.4][i],x=-sway*z*1.45;
+   const tip=at(x,y+.177+i*.038,z-.13),front=at(x,y+.01,z+.116),back=at(x,y-.03,z-.097);
+   for(const s of [-1,1]){
+     const foot=at(x+s*.101,y-.065,z);
+     m.tri(front,tip,foot,gold);m.tri(back,foot,tip,amber)
+   }
+ }
+ // The dewlap flexes slightly when the iguana lifts its head.
+ const chin=at(nose,.36+raise,1.37),throat=at(nose*.55,.26,.46);
+ const flap=at(nose+.035*Math.cos(phase),-.034+raise*.4,1.049);
+ for(const s of [-1,1]){
+   const jaw=at(nose+s*.16,.305+raise,.982);
+   m.tri(chin,jaw,flap,gold);m.tri(jaw,throat,flap,amber);
+   if(close){
+     // Amber iris and dark pupil, angled slightly forward and upward.
+     const center=at(nose+s*.408,.703+raise,1.213);
+     let a,b;
+     for(let i=0;i<=6;i++){
+       const t=i*TAU/6,u=Math.sin(t),v=Math.cos(t);
+       const edge=at(nose+s*(.314-.053*v-.046*u),.666+raise+.122*v,1.167+.121*u);
+       const pupil=at(nose+s*(.388-.023*v-.022*u),.694+raise+.062*v,1.205+.059*u);
+       if(i){m.quad(a,edge,pupil,b,gold);m.tri(center,b,pupil,ink)}
+       a=edge;b=pupil
+     }
+     m.tri(at(nose+s*.409,.724+raise,1.18),at(nose+s*.41,.69+raise,1.191),at(nose+s*.411,.726+raise,1.213),cream);
+     m.tri(at(nose+s*.356,.48+raise,1.22),at(nose+s*.231,.47+raise,1.514),at(nose+s*.355,.448+raise,1.22),jade)
+   }
+   for(const front of [-1,1]){
+     const stride=front*s*Math.sin(phase),lift=Math.max(0,front*s*Math.cos(phase));
+     const z=front*.49,elbowZ=z-.215*front+.109*stride;
+     const x=s*(.79-.09*front),y=.033+.122*lift;
+     const footZ=z+stride*.252;
+     const top=at(s*.685,.396+.087*lift,elbowZ);
+     const outer=at(s*.77,.235+.087*lift,elbowZ-.117*front);
+     const inner=at(s*.517,.167+.087*lift,elbowZ+.154*front);
+     const shoulder=at(s*.21,.351,z),foot=at(x,y,footZ);
+     m.tri(shoulder,outer,top,lime);m.tri(shoulder,top,inner,leaf);m.tri(shoulder,inner,outer,jade);
+     m.tri(foot,top,outer,leaf);m.tri(foot,inner,top,lime);m.tri(foot,outer,inner,jade);
+     if(close)for(let j=-2;j<=2;j++){
+       const toe=footZ+.046*j,reach=.235-.024*Math.abs(j);
+       m.tri(at(x-.055*s,y+.033,toe-.047),at(x+.037*s,y+.034,toe+.036),
+         at(x+s*reach,y-.04+.02*lift,footZ+.111*j+.137+.029*stride),j===0?cream:gold)
+     }
+   }
+ }
+}
+
 function animal(m,q,origin=q.pos,scale=1){
  const T=oriented(origin,q.yaw||0),at=(x,y,z)=>T(x*scale,y*scale,z*scale),b=(x,y,z,s,c,lat=4,lon=7)=>m.ball(at(x,y,z),mul(s,scale),c,lat,lon,q.yaw||0),col=color(q.sp.color),dark=mul(col,.65),light=mul(col,1.17),k=q.key,step=Math.sin(q.phase*3.4)*.32;
  if(k==="ara"){b(0,0,0,[.55,.66,1],col);b(0,.56,.62,[.41,.45,.39],col);b(0,.52,.95,[.21,.25,.42],C.white);b(0,.44,1.2,[.18,.23,.24],C.bill);for(let s of [-1,1]){let f=Math.sin(worldTime*11+q.phase)*.9;m.quad(at(s*.25,.1,.38),at(s*2.65,f,-.08),at(s*2.25,f-.18,-.66),at(s*.3,0,-.6),color("285c9b"));m.tri(at(s*.25,.12,.15),at(s*1.7,f*.6,-.1),at(s*.48,.13,-.64),C.gold)}m.tube(at(0,0,-.6),at(0,-.12,-2.2),.23,.02,color("2a6198"),5);return}
- if(k==="igu"){b(0,.25,0,[.41,.38,1.05],col);b(0,.46,.95,[.36,.39,.45],light);m.tube(at(0,.21,-.7),at(.2,.02,-2.7),.22,.026, dark,7);for(let i=0;i<6;i++)m.tri(at(-.09,.56,-.65+i*.24),at(.09,.55,-.65+i*.24),at(0,.89,-.69+i*.24),dark);for(let s of [-1,1])for(let z of [-.5,.6]){m.tube(at(s*.2,.26,z),at(s*.62,0,z+step),.12,.055,col,5)}return}
+ if(k==="igu")return renderIguana(m,q,origin,scale);
  if(k==="preg"){
    // A sloth hangs below its four feet. Its face tilts upward toward the canopy.
    const near=!eye||distance(origin,eye)<34,phase=q.phase||0,swing=Math.sin(phase*1.6),reach=Math.sin(phase*2.15);
@@ -828,24 +1049,89 @@ function animal(m,q,origin=q.pos,scale=1){
 
 let lastCamera=null;
 function project(pos){const v=transform(viewproj,pos);if(v[3]<.01)return null;return [v[0]/v[3],v[1]/v[3],v[2]/v[3]]}
+// The two screenspace openings have their own depth limits. A crown in
+// front of the player or the selected animal fades, distant trees stay solid.
+function activeAnimal(){
+ if(!p||state==="home"||flightSchool||carry)return null;
+ return attack?.q||locked||previewPrey||readyPrey()||null
+}
+function facePoint(q){
+ return q.key==="igu"?add(q.pos,[0,.79,0]):q.pos
+}
+function screenWindow(where,scale,minRadius,extent){
+ if(!where)return [0,0,0,0];
+ const v=transform(viewproj,where),z=v[3],w=cv.width,h=cv.height;
+ if(z<=.15)return [0,0,0,0];
+ return [(.5+.5*v[0]/z)*w/h,.5+.5*v[1]/z,z+extent,clamp(scale*viewproj[5]*.5/z,minRadius,.54)]
+}
+function openings(){
+ const target=activeAnimal();
+ const player=p&&state!=="home"&&camera!==1&&(!target||attack||distance(p.pos,target.pos)>=4.4)?screenWindow(p.pos,5.3,.155,1.8):[0,0,0,0];
+ const subject=target?screenWindow(facePoint(target),target.key==="igu"?5:3.9,.17,1.8):[0,0,0,0];
+ return [player,subject]
+}
+function cameraUniforms(){
+ const [a,b]=openings();
+ gl.uniform2f(loc.windowSize,1/cv.height,cv.width/cv.height);
+ gl.uniform4f(loc.clearBird,...a);gl.uniform4f(loc.clearTarget,...b);
+}
+// The Canvas renderer paints an entire tree at once. Test each subject
+// against its projected silhouette, including the full trunk height.
+function projectedTreeOpacity(holes,w,h,x,top,bottom,r,depth){
+ let alpha=clamp((depth-4)/9,0,1);
+ for(const [u,v,dist,size] of holes){
+   if(!size||depth>dist+5)continue;
+   const dy=Math.max(0,Math.min(top,bottom)-(1-v)*h,(1-v)*h-Math.max(top,bottom));
+   const d=Math.hypot(x-u*h,dy);
+   const atEdge=clamp((d-r-size*h)/(.09*h),0,1);
+   alpha=Math.min(alpha,Math.max(atEdge,clamp((depth-dist)/5,0,1)));
+ }
+ return alpha
+}
+
 function pose(){
  const aspect=cv.clientWidth/Math.max(1,cv.clientHeight);
  const f=forward(p.yaw,p.pitch),level=forward(p.yaw,0),up=cross(right(p.yaw),f);
- const follow=locked&&tracking?locked.pos:previewPrey&&Math.abs(bearing(previewPrey.pos))<.08?previewPrey.pos:add(p.pos,mul(f,focus?37:53));
- // The elevated view actually looks down. Focusing changes its lens, not its position.
+ const target=activeAnimal();
+ const gap=target?distance(target.pos,p.pos):Infinity;
+ const framed=target&&(attack||locked||gap<4||Math.abs(bearing(target.pos))<.09);
+ const follow=framed?facePoint(target):add(p.pos,mul(f,focus?37:53));
+ const near=framed?clamp((15-gap)/11,0,1):0;
+ function lens(from,at,fov){
+   if(framed){
+    const span=target.key==="igu"?4.85:3.1;
+    // Even a phone in portrait needs room for the whole animal and tail.
+    fov=Math.max(fov,Math.min(1.64,2*Math.atan(span/(Math.min(aspect,1.6)*Math.max(1,distance(from,at))))));
+   }
+   // Leave the bottom third of a phone free for the next action and flight controls.
+   if(framed&&aspect<1&&camera===0){
+     const lift=distance(from,at)*Math.tan(.5*fov)*.104;
+     at=add(at,mul(up,-lift))
+   }
+   return{eye:from,at,fov,aspect}
+ }
  if(camera===2){
-  const from=add(p.pos,add(mul(level,-13),[0,36,0]));
-  const toward=focus||previewPrey?follow:add(p.pos,mul(level,18));
-  return{eye:from,at:toward,fov:focus?.81:1.23,aspect};
+   const from=add(p.pos,add(mul(level,-13-(framed?clamp((gap-24)*.55,0,20):0)),[0,36,0]));
+   const aim=framed&&gap>4?mixVec(follow,p.pos,aspect<1?.58:.45):focus||framed?follow:add(p.pos,mul(level,18));
+   return lens(from,aim,framed?.99:focus?.81:1.23);
  }
  if(camera===1){
-  const from=add(p.pos,add(mul(f,.76),mul(up,.44)));
-  return{eye:from,at:follow,fov:focus?.59:1.12,aspect};
+   let from=add(p.pos,add(mul(f,.76),mul(up,.44)));
+   if(framed){
+    // Back the lens out before the near plane intersects a moving animal.
+    const back=Math.max(0,9.7-distance(from,follow));
+    from=add(from,add(mul(f,-back),[0,back*.39,0]));
+   }
+   return lens(from,follow,focus?.59:framed?.76:1.12)
  }
- const back=(focus?16.4:13.4)*clamp(.81/aspect,1,1.72);
- const from=add(p.pos,add(mul(f,-back),mul(up,back*(focus?.31:.29))));
- return{eye:from,at:follow,fov:focus?.64:1.01,aspect};
+ const back=(focus?16.4:13.4)*clamp(.94/aspect,1,1.96);
+ let from=add(p.pos,add(mul(f,-back),mul(up,back*(framed?clamp(.11+2.85/Math.max(1,gap),.165,.39):.29))));
+ if(near>0)from=add(from,mul(right(p.yaw),near*back*.34));
+ from[1]=Math.max(height(from[0],from[2])+4,from[1]);
+ return lens(from,follow,focus?.64:framed?.78:1.01)
 }
+
+
 function render(){
  const w=Math.max(1,cv.clientWidth),h=Math.max(1,cv.clientHeight),dpr=Math.min(window.devicePixelRatio||1,gpu?1.45:1.12,Math.sqrt(2200000/(w*h)));
  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
@@ -863,7 +1149,16 @@ function render(){
  }else{
   if(!p)return;
   const cam=pose();eye=cam.eye;at=cam.at;fov=cam.fov;
-  if(camera!==1)harpy(m,p.pos,p.yaw,p.pitch,isFlapping(),p.grabAnim>0,1.12);
+  // Scenery is a separate pass, so only material between the lens and
+  // a subject fades. The animal, the player and their footing stay opaque.
+  for(const q of prey){
+    if(!q.branch&&!q.limb)continue;
+    if(q!==locked&&q!==previewPrey&&distance(q.pos,p.pos)>(cpu?145:200))continue;
+    if(q.limb)drawIguanaPerch(m,q);else renderPerch(m,q);
+  }
+  m.perchFloats=m.a.length;
+  const subject=activeAnimal(),tooClose=subject&&!attack&&distance(p.pos,subject.pos)<4.4;
+  if(camera!==1&&!tooClose)harpy(m,p.pos,p.yaw,p.pitch,isFlapping(),p.grabAnim>0,1.12);
   else if(p.grabAnim>0){
    const T=oriented(p.pos,p.yaw,p.pitch);
    for(let s of [-1,1])for(let k=0;k<3;k++)m.tube(T(s*.6+(k-1)*.09,-.6,2.8),T(s*.6+(k-1)*.1,-.76,3.6),.07,.012,C.talon,5);
@@ -872,11 +1167,10 @@ function render(){
   if(carry){let under=add(p.pos,[0,-1.4,0]);if(carry.q)animal(m,carry.q,under,.8);else m.tube(add(under,[-1,0,0]),add(under,[1,0,.5]),.14,.1,C.branch,6)}
   for(let q of prey){
    if(q!==locked&&q!==previewPrey&&distance(q.pos,p.pos)>(cpu?145:200))continue;
-   if(q.branch)renderPerch(m,q);
-   if(!q.alive)continue;
+   if(!q.alive||q.extraIguana)continue;
    const xy=sub(q.pos,eye),z=dot(xy,norm(sub(at,eye)));
    if(z<0||!q.branch&&z<len(xy)*.42)continue;
-   animal(m,q,q.pos,q.branch?2.04:q===locked||q===previewPrey?1.48:1.18)
+   animal(m,q,q.pos,q.branch?2.04:q.limb?1.56:q===locked||q===previewPrey?1.48:1.18)
   }
   for(let q of intruders){if(!q.active)continue;const faked={key:"ara",sp:species.ara,yaw:q.angle+PI/2,phase:q.phase};animal(m,faked,q.pos,1.35)}
   const gate=mission.type==="gate"&&gates[progress];if(gate){const pulse=1+.045*Math.sin(worldTime*3);m.ring(gate,[0,0,1],(mission.i===0?15:12)*pulse,.48,C.gold,48);m.ring(gate,[0,0,1],(mission.i===0?15:12)*pulse+.8,.13,C.white,48)}
@@ -888,7 +1182,24 @@ function render(){
   if(worldWeather==="fogo")for(const q of fires){for(let j=0;j<5;j++){const yy=5+j*10+Math.sin(worldTime*1.3+j)*1.5;const dx=Math.sin(worldTime*.7+j)*2+j*.85;m.ball(add(q,[dx,yy,0]),[4+j*1.8,6+j*1.5,4+j*1.8],mul(color("8c8a79"),1-j*.028),3,7)}m.tube(add(q,[0,0,0]),add(q,[Math.sin(worldTime*7)*2,10,0]),5.2,.4,color("bc6c32"),7);m.tube(add(q,[0,1,0]),add(q,[Math.cos(worldTime*9),7,0]),2.9,.12,color("eaba56"),6)}
  }
  viewproj=matmul(perspective(fov,w/h,.3,950),lookAt(eye,at,horizonRoll()));if(cpu){renderSoftware(m,eye,at,fov,sky);return}gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);gl.uniformMatrix4fv(loc.vp,false,viewproj);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.fog,fog);gl.uniform1f(loc.atmosphere,worldWeather==="chuva"?.0058:worldWeather==="fogo"?.0047:.0036);
- bindDraw(staticBuffer,staticCount);const direction=norm(sub(at,eye));for(const chunk of staticChunks){const offset=[chunk.x-eye[0],0,chunk.z-eye[2]],dist=len(offset);if(dist<430&&dot(offset,direction)>-95)bindDraw(chunk.buffer,chunk.count)}if(m.a.length){gl.bindBuffer(gl.ARRAY_BUFFER,dynBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.a),gl.DYNAMIC_DRAW);bindDraw(dynBuffer,m.a.length/9)}
+ cameraUniforms();
+ gl.uniform1f(loc.cut,0);bindDraw(staticBuffer,terrainCount);
+ gl.uniform1f(loc.cut,isHome?0:1);
+ bindDraw(staticBuffer,staticCount-terrainCount,terrainCount);
+ const direction=norm(sub(at,eye));
+ for(const chunk of staticChunks){
+   const offset=[chunk.x-eye[0],0,chunk.z-eye[2]],dist=len(offset);
+   if(dist<430&&dot(offset,direction)>-95)bindDraw(chunk.buffer,chunk.count);
+ }
+ if(m.a.length){
+   gl.bindBuffer(gl.ARRAY_BUFFER,dynBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.a),gl.DYNAMIC_DRAW);
+   const branchCount=(m.perchFloats||0)/9;
+   if(branchCount){
+     gl.uniform1f(loc.cut,2);bindDraw(dynBuffer,branchCount);
+   }
+   gl.uniform1f(loc.cut,0);
+   bindDraw(dynBuffer,m.a.length/9-branchCount,branchCount);
+ }
 }
 function bearing(target){let d=sub(target,p.pos);let a=Math.atan2(-d[0],d[2])-p.yaw;return Math.atan2(Math.sin(a),Math.cos(a))}
 function drawRadar(){
@@ -936,7 +1247,7 @@ function renderSteps(k){
  const range=point?Math.round(distance(p.pos,point)):0;
  let hint="";
  if(k==="search")hint=scanOnly()?(progress?"Toque em Buscar para achar outro animal.":"Toque em Buscar para observar um animal."):training?"Toque em Buscar para encontrar a presa.":"Toque em Buscar para localizar a presa.";
- else if(k==="track")hint="Toque em Seguir ou no animal marcado.";
+ else if(k==="track")hint=q?.key==="igu"?"Toque em Seguir para se aproximar.":"Toque em Seguir ou no animal marcado.";
  else if(k==="follow")hint=scanOnly()?"Aguarde a identificação.":training?"A harpia se aproxima. Espere o botão verde.":"Solte os controles. Espere o botão verde.";
  else if(k==="catch")hint="Agora toque em Capturar!";
  else if(k==="gate")hint=mission.i===0&&!progress?"Arraste o círculo ou toque em Alinhar.":"Passe pelo anel. Alinhar ajuda na curva.";
@@ -947,16 +1258,16 @@ function renderSteps(k){
  else if(k==="pick"||k==="repel")hint="Toque em "+label+" agora!";
  else if(k==="strike")hint="Garras abertas!";
  if(msgLife>0&&!reached&&k!=="strike")hint=tutorMsg;
- if(!training&&noticeUntil>time&&hitFlash>0&&!reached)hint=$("notice").textContent;
+ if(!training&&noticeUntil>time&&hitFlash>0&&!reached&&!previewPrey)hint=$("notice").textContent;
  if(!training&&k==="search"&&p.energy<18)hint="Pouca energia. Toque em Planar.";
  if(!training&&k==="search"&&mission.type==="survive"&&successful&&msgLife<=0)hint="Sobreviva até o fim do tempo. Cace se tiver fome.";
  write("nextStep",hint);
- const bar=$("skillFill");
+ const bar=$("skillFill"),timed=k==="catch"&&mission.i===4&&!training&&hadChance&&slowFor>0;
  const portion=reached||k==="strike"?1:wait?clamp(scanOnly()&&focusCandidate?focusTime/DETECT_TIME:1-Math.max(0,range-11)/Math.max(30,prep-11),.035,1):0;
  bar.style.width=portion*100+"%";
  $("skillBar").hidden=!wait&&!reached;
- $("skillDistance").hidden=!point||k==="strike"||reached;
- if(point)write("skillDistance",range+" m");
+ $("skillDistance").hidden=!point||k==="strike"||reached&&!timed;
+ if(point)write("skillDistance",timed?Math.ceil(slowFor)+" s":range+" m");
  if(training){
   write("chapter","Treino de caça");
   write("progresslabel",step+" / 3");
@@ -979,22 +1290,22 @@ function syncActions(){
  setActive("brake",input.brake);setActive("flap",isFlapping());setActive("dive",isDiving());setActive("focus",focus);
  write("brakeText",input.brake?"Planando":"Planar");
  write("focusText",focus?"Ampliado":"Foco");
- write("flight",isFlapping()?"Batendo asas":isDiving()?"Mergulho":input.brake?"Planando":focus?"Foco":"Voo");
+ write("flight",previewPrey?"Observando":isFlapping()?"Batendo asas":isDiving()?"Mergulho":input.brake?"Planando":focus?"Foco":"Voo");
  if(flightSchool)flightScreen();else renderSteps(k);
 }
 function updateMarkers(){
  const mark=$("marker"),q=attack?.q||locked||previewPrey||readyPrey()||(guide&&time<guideUntil&&eligible(guide)?guide:null);
  const goal=route?.obj?.pos;
- const point=q?.pos||goal;
+ const point=q?facePoint(q):goal;
  const xy=point&&viewproj&&project(point);
  const visible=xy&&Math.abs(xy[0])<.92&&Math.abs(xy[1])<.75&&!attack;
  mark.hidden=!visible;
  if(visible){
    mark.style.left=(50+xy[0]*50)+"%";mark.style.top=(50-xy[1]*50)+"%";
-   const size=clamp(cv.clientHeight*(q?.branch?4:3)/Math.max(3,distance(eye,point)),48,Math.min(186,cv.clientHeight*.35));
-   mark.style.width=mark.style.height=size+"px";mark.classList.toggle("tracked",!!readyPrey()||scanOnly()&&!!focusCandidate);
+   const size=clamp(cv.clientHeight*(q?.key==="igu"?6.4*viewproj[5]*.5:q?.branch?4:3)/Math.max(3,distance(eye,point)),48,Math.min(186,cv.clientHeight*.35,cv.clientWidth*.72));
+   mark.style.width=size+"px";mark.style.height=(q?.key==="igu"?Math.max(46,size*.58):size)+"px";mark.classList.toggle("tracked",!!readyPrey()||scanOnly()&&!!focusCandidate);
    write("markLabel",q?q.sp.name:route?.mode==="build"?"Graveto":"Intruso");
-   $("markLabel").hidden=size>146||xy[1]>.29||(cv.clientHeight<480&&xy[1]>.08);
+   $("markLabel").hidden=size>146&&q?.key!=="igu"||xy[1]>.29||(cv.clientHeight<480&&xy[1]>.08);
  }
 }
 
@@ -1012,7 +1323,7 @@ function updateHud(){
  $("progresslabel").textContent=mission.type==="free"?"":Math.floor(progress)+" / "+mission.goal+(mission.type==="survive"?" s":"");
  $("clock").textContent=String(Math.floor(time/60)).padStart(2,"0")+":"+String(Math.floor(time%60)).padStart(2,"0");
  $("score").textContent=Math.floor(score).toLocaleString("pt-BR")+" pts";
- $("readout").textContent=Math.round(p.speed*3.6)+" km/h · "+Math.round(p.pos[1])+" m"+(carry?" · "+carry.mass.toFixed(1)+" kg":"");
+ $("readout").textContent=(previewPrey?"":Math.round(p.speed*3.6)+" km/h · ")+Math.round(p.pos[1])+" m"+(carry?" · "+carry.mass.toFixed(1)+" kg":"");
  const target=localTarget(),dest=target?.pos;
  const cue=dest&&!route&&target.mode==="gate"?pilotCue(dest,"Anel"):"";
  write("compass",cue);$("compass").hidden=!cue;
@@ -1283,16 +1594,24 @@ function renderSoftware(mesh,cam,at,fov,sky){
  if(roll)ctx.restore();
  // River and terrain are projected from the same 3D world coordinates.
  for(let z=-520;z<520;z+=18){let p1=proj([riverX(z)-24,3,z]),p2=proj([riverX(z)+24,3,z]),p3=proj([riverX(z+18)+24,3,z+18]),p4=proj([riverX(z+18)-24,3,z+18]);if(p1&&p2&&p3&&p4){let d=(p1.z+p3.z)/2;if(d<540)draws.push({d:d+4,draw:()=>poly([p1,p2,p3,p4],rgba(fog(C.river,d)))})}}
- for(let t of trees){let q=proj([t.x,t.h,t.z]),mid=proj([t.x,t.h*.65,t.z]);if(!q||!mid||q.z>430||q.x<-W*.4||q.x>W*1.4||q.y<-H*.5||q.y>H*1.65)continue;let r=Math.min(420,12*q.s),bottom=proj([t.x,t.base,t.z])||{x:mid.x,y:H*2};const d=q.z;draws.push({d,draw:()=>{
+ const holes=openings();
+ for(let t of trees){if(t.handbuilt)continue;let q=proj([t.x,t.h,t.z]),mid=proj([t.x,t.h*.65,t.z]);if(!q||!mid||q.z>430||q.x<-W*.4||q.x>W*1.4||q.y<-H*.5||q.y>H*1.65)continue;let r=Math.min(420,12*q.s),bottom=proj([t.x,t.base,t.z])||{x:mid.x,y:H*2};const d=q.z;
+  const opacity=projectedTreeOpacity(holes,W,H,q.x,q.y,bottom.y,1.6*r,d);
+  if(opacity<.03)continue;
+  draws.push({d,opacity,draw:()=>{
   const trunk=rgba(fog(C.bark,d));ctx.strokeStyle=trunk;ctx.lineWidth=Math.max(1,2*t.r*q.s);ctx.lineCap="round";ctx.beginPath();ctx.moveTo(bottom.x,bottom.y);ctx.lineTo(q.x,q.y);ctx.stroke();
   const leaf=t.leaf||C.leaf[1];for(let k=0;k<5;k++){let a=k*2.39+t.x*.04,xx=q.x+Math.cos(a)*r*.68,yy=q.y+Math.sin(a)*r*.28+r*.18;ctx.strokeStyle=trunk;ctx.lineWidth=Math.max(.7,q.s*.75);ctx.beginPath();ctx.moveTo(mid.x,mid.y);ctx.lineTo(xx,yy);ctx.stroke();ellipse(xx,yy,r*.83,r*.42,rgba(fog(mul(leaf,.85+k*.055),d)))}
   ellipse(q.x,q.y-r*.12,r*.91,r*.48,rgba(fog(mul(leaf,1.13),d)));
  }})}
  // Render nearby solid branches with world positions; these are the same segments used by collisions.
- for(const o of obstacles){if(o.lesson||Math.abs(cam[0]-o.a[0])>145||Math.abs(cam[2]-o.a[2])>145||distance(cam,o.a)>145)continue;let a=proj(o.a),b=proj(o.b);if(!a||!b)continue;let d=(a.z+b.z)/2;draws.push({d,draw:()=>{ctx.strokeStyle=rgba(fog(C.branch,d));ctx.lineWidth=Math.max(.7,o.r*a.s*1.5);ctx.lineCap="round";ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}})}
+ for(const o of obstacles){if(o.lesson||o.ledge||Math.abs(cam[0]-o.a[0])>145||Math.abs(cam[2]-o.a[2])>145||distance(cam,o.a)>145)continue;let a=proj(o.a),b=proj(o.b);if(!a||!b)continue;let d=(a.z+b.z)/2;
+  const opacity=projectedTreeOpacity(holes,W,H,(a.x+b.x)/2,a.y,b.y,Math.abs(a.x-b.x)/2+o.r*a.s,d);
+  if(opacity<.03)continue;
+  draws.push({d,opacity,draw:()=>{ctx.strokeStyle=rgba(fog(C.branch,d));ctx.lineWidth=Math.max(.7,o.r*a.s*1.5);ctx.lineCap="round";ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}})}
  // Dynamic polygon mesh renders articulated wings, other animals, gates and cargo.
- const a=mesh.a;for(let i=0;i<a.length;i+=27){let p0=proj([a[i],a[i+1],a[i+2]]),p1=proj([a[i+9],a[i+10],a[i+11]]),p2=proj([a[i+18],a[i+19],a[i+20]]);if(!p0||!p1||!p2)continue;if(Math.max(p0.x,p1.x,p2.x)<0||Math.min(p0.x,p1.x,p2.x)>W||Math.max(p0.y,p1.y,p2.y)<0||Math.min(p0.y,p1.y,p2.y)>H)continue;let d=(p0.z+p1.z+p2.z)/3,l=.72+.35*Math.abs(dot([a[i+3],a[i+4],a[i+5]],[-.45,.8,.4])),col=rgba(fog(mul([a[i+6],a[i+7],a[i+8]],l),d));draws.push({d,draw:()=>poly([p0,p1,p2],col)})}
- draws.sort((a,b)=>b.d-a.d);for(const entry of draws)entry.draw();
+ const a=mesh.a;for(let i=0;i<a.length;i+=27){let p0=proj([a[i],a[i+1],a[i+2]]),p1=proj([a[i+9],a[i+10],a[i+11]]),p2=proj([a[i+18],a[i+19],a[i+20]]);if(!p0||!p1||!p2)continue;if(Math.max(p0.x,p1.x,p2.x)<0||Math.min(p0.x,p1.x,p2.x)>W||Math.max(p0.y,p1.y,p2.y)<0||Math.min(p0.y,p1.y,p2.y)>H)continue;let d=(p0.z+p1.z+p2.z)/3,l=.72+.35*Math.abs(dot([a[i+3],a[i+4],a[i+5]],[-.45,.8,.4])),col=rgba(fog(mul([a[i+6],a[i+7],a[i+8]],l),d));if(i<mesh.perchFloats&&d<6)continue;
+  draws.push({d,draw:()=>poly([p0,p1,p2],col)})}
+ draws.sort((a,b)=>b.d-a.d);for(const entry of draws){if(entry.opacity!=null)ctx.globalAlpha=entry.opacity;entry.draw();if(entry.opacity!=null)ctx.globalAlpha=1}
 }
 function loop(t){
  let remaining=last?Math.min(.14,(t-last)/1000):0;last=t;
@@ -1305,6 +1624,7 @@ function loop(t){
  requestAnimationFrame(loop);
 }
 try{if(!gpu&&!cpu)throw new Error("Renderização indisponível");if(gpu)setupGL();else{staticBuffer={};dynBuffer={};}if(location.hash==="#treino")start(3,true);
+ else if(location.hash==="#iguana")start(4,records.unlock<4);
  else if(location.hash==="#voo")trainFlight();
  else{makeWorld(609,"claro",false,false);if(location.hash==="#guia")showHelp()}
  requestAnimationFrame(loop)}catch(e){console.error(e);$("play").disabled=true;$("free").disabled=true;$("stages").disabled=true;$("home").style.background="#f4f7e9";$("home").querySelector("p").textContent="Não foi possível iniciar o motor 3D. Tente abrir a página em um navegador com WebGL habilitado."}
