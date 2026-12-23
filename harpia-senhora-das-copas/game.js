@@ -12,7 +12,7 @@ function matmul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=
 function perspective(fov,aspect,near,far){let f=1/Math.tan(fov/2);return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0])}
 const reduceBank=window.matchMedia?.("(prefers-reduced-motion: reduce)");
 function horizonRoll(){
- return camera===1&&p&&state!=="home"&&!reduceBank?.matches?p.bank*(focus?.055:.155):0;
+ return !cinema8&&camera===1&&p&&state!=="home"&&!reduceBank?.matches?p.bank*(focus?.055:.155):0;
 }
 function lookAt(eye,at,roll=0){
  const z=norm(sub(eye,at)),r=norm(cross([0,1,0],z)),u=cross(z,r);
@@ -22,14 +22,23 @@ function lookAt(eye,at,roll=0){
 function transform(m,p){const [x,y,z]=p;return [m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14],m[3]*x+m[7]*y+m[11]*z+m[15]]}
 class Mesh{
  constructor(skip=false){this.a=[];this.skip=skip}
- tri(a,b,c,col){if(this.skip)return;const n=norm(cross(sub(b,a),sub(c,a)));for(const v of [a,b,c])this.a.push(...v,...n,...col)}
+ tri(a,b,c,col){if(this.skip)return;
+ if(cinema8){
+   const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2];
+   let nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
+   const s=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
+   nx*=s;ny*=s;nz*=s;
+   const r=col[0],g=col[1],blue=col[2];
+   this.a.push(a[0],a[1],a[2],nx,ny,nz,r,g,blue,b[0],b[1],b[2],nx,ny,nz,r,g,blue,c[0],c[1],c[2],nx,ny,nz,r,g,blue);return
+ }
+ const n=norm(cross(sub(b,a),sub(c,a)));for(const v of [a,b,c])this.a.push(...v,...n,...col)}
  quad(a,b,c,d,col){this.tri(a,b,c,col);this.tri(a,c,d,col)}
  ball(o,s,col,lat=5,lon=8,rotation=0){const pts=[];for(let j=0;j<=lat;j++){const a=j/lat*PI,row=[];for(let i=0;i<=lon;i++){const b=i/lon*TAU;const x=Math.sin(a)*Math.cos(b)*s[0],z=Math.sin(a)*Math.sin(b)*s[2];row.push([o[0]+x*Math.cos(rotation)-z*Math.sin(rotation),o[1]+Math.cos(a)*s[1],o[2]+x*Math.sin(rotation)+z*Math.cos(rotation)])}pts.push(row)}
  for(let j=0;j<lat;j++)for(let i=0;i<lon;i++)this.quad(pts[j][i],pts[j+1][i],pts[j+1][i+1],pts[j][i+1],col)}
  tube(a,b,r1,r2,col,n=7){
   // Mark wood and vines for the scenery pass. Only leaves can vanish entirely.
   if(gpu&&(col===C.branch||col===C.bark||col===C.leaf[5]||col[0]>1.12*col[1]))col=[-col[0],col[1],col[2]];
-  const axis=norm(sub(b,a)),u=norm(cross(axis,Math.abs(axis[1])>.9?[1,0,0]:[0,1,0])),v=cross(axis,u);if(len(axis)<.1)return;const A=[],B=[];for(let i=0;i<=n;i++){const ang=i/n*TAU,dir=add(mul(u,Math.cos(ang)),mul(v,Math.sin(ang)));A.push(add(a,mul(dir,r1)));B.push(add(b,mul(dir,r2)))}for(let i=0;i<n;i++){this.quad(A[i],A[i+1],B[i+1],B[i],col);this.tri(b,B[i],B[i+1],col);this.tri(a,A[i+1],A[i],col)}}
+  const axis=norm(sub(b,a)),u=norm(cross(axis,Math.abs(axis[1])>.9?[1,0,0]:[0,1,0])),v=cross(axis,u);if(len(axis)<.012)return;const A=[],B=[];for(let i=0;i<=n;i++){const ang=i/n*TAU,dir=add(mul(u,Math.cos(ang)),mul(v,Math.sin(ang)));A.push(add(a,mul(dir,r1)));B.push(add(b,mul(dir,r2)))}for(let i=0;i<n;i++){this.quad(A[i],A[i+1],B[i+1],B[i],col);if(!cinema8||Math.max(r1,r2)>.052){this.tri(b,B[i],B[i+1],col);this.tri(a,A[i+1],A[i],col)}}}
  ring(center,axis,r,th,col,n=36){const u=norm(cross(axis,[0,1,0])),v=norm(cross(axis,u));for(let i=0;i<n;i++){const get=(a,rad)=>add(center,add(mul(u,Math.cos(a)*rad),mul(v,Math.sin(a)*rad))),a=i/n*TAU,b=(i+1)/n*TAU;this.quad(get(a,r-th),get(a,r+th),get(b,r+th),get(b,r-th),col)}}
 }
 let terrainCount=0;
@@ -517,7 +526,7 @@ function deliver7(){
  releaseRoute();
  showNotice(c.stick?"Graveto no ninho.":M()===15&&progress===1?"Entregue outra espécie agora.":"Alimento entregue ao filhote.",2);
  tone(920,.2,.08);
- if(M()===25){finalGuard();return}
+ if(c.q){beginScene8("meal",c.q,"nest");return}
  checkWin()
 }
 function fieldTick(dt){
@@ -579,7 +588,123 @@ let training=false,locked=null,guide=null,guideUntil=0,camFlash=0,lookPitch=0,tr
 let stickBegan=0,stickPointer=null,steerSurface=null,originTouch=null,touchMoved=false,holds=new Map();
 const isSloth=()=>mission.species==="preg";
 const isLesson=()=>mission.i===2||mission.i===3;
-const flying=()=>state==="play"&&!paused;
+// The camera changes only after a successful, player-initiated strike.
+// Delivery clocks and control input are suspended for the close-ups.
+let cinema8=null,detail8=false,previewKey8="preg";
+const smooth8=(a,b,x)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u)};
+
+function setDetail8(on){
+ detail8=!!on;
+ const btn=$("detailToggle");
+ if(btn){btn.setAttribute("aria-pressed",String(detail8));btn.textContent=detail8?"Detalhes ativados":"Ativar detalhes"}
+ $("huntLink").textContent=detail8?"Predação detalhada":"Cenas de caça";
+}
+function showHunt8(){
+ openModal("Cenas de caça",`<section id="huntChoice">
+ <div class="h8head">
+ <svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="61" fill="#ffda73"/><path fill="#35554e" d="m24 110 5-19 18-20 35-16 13 24-10 39a60 60 0 0 1-61-8Z"/><path fill="#57616a" d="M39 81 28 64l19 6-16-23 18 8-5-33 12 14 7-29 9 32 11-20-5 33Z"/><path fill="#c5d4d3" d="M33 89 49 49l23-5 21 13 5 19-11 19-18 6-13-11-15 6 4-12Z"/><path fill="#f5f3de" d="m57 88 12-22 27-1-3 17-12 19-16-2Z"/><path fill="#142936" d="m58 54 31 9-8 7-9-2Zm27 21 10-10 11 12-7 13-1-9-9 1Z"/><circle cx="77" cy="64" r="4" fill="#ffb531"/><circle cx="78" cy="64" r="2.4" fill="#19252e"/></svg>
+ <div><div class="h8eyebrow">Modo de exibição</div><strong>Predação detalhada</strong></div></div>
+ <p>Mostra sangue, vísceras e a harpia rasgando a presa para alimentar o filhote. Para jogar sem esses detalhes, deixe a opção desligada.</p>
+ <button id="detailToggle" aria-pressed="false"></button>
+ <div class="h8buttons"><button id="huntPlay" class="primary">Jogar a fase 8</button><button id="huntCampaign" class="secondary">25 missões</button></div>
+ <div class="h8demo" id="h8demo"><label for="samplePrey">Prévia da captura e da alimentação</label>
+ <div><select id="samplePrey">${Object.keys(species).map(k=>'<option value="'+k+'" '+(previewKey8===k?"selected":"")+'>'+species[k].name+'</option>').join("")}</select><button id="samplePlay">Ver cena</button></div></div></section>`,"huntChoice");
+ setDetail8(detail8);
+ $("detailToggle").onclick=()=>setDetail8(!detail8);
+ $("huntPlay").onclick=()=>start(7,false,true);
+ $("huntCampaign").onclick=showStages;
+ $("samplePlay").onclick=()=>{
+    const key=$("samplePrey").value||previewKey8;
+    previewKey8=key;
+    closeModal();
+    beginScene8("catch",{key,sp:species[key],phase:0,yaw:0},"demo")
+ }
+}
+function clearScene8(){
+ cinema8=null;$("movie8").hidden=true;last=0
+}
+function beginScene8(kind,q,after){
+ if(!q||training&&after!=="demo")return;
+ const demo=after==="demo",feeding=after==="nest"||demo;
+ if(!cinema8&&!demo){
+   const brake=input.brake;
+   resetControls();input.brake=brake;
+   lookPitch=p.pitch
+ }
+ cinema8={kind,q,t:0,after,feeding,demo,hold:false,graphic:detail8,
+           duration:kind==="catch"?(detail8?3.45:2.45):feeding?(detail8?8.35:5.6):(detail8?5.8:3.25)};
+ $("home").hidden=true;$("playui").hidden=true;$("movie8").hidden=false;
+ $("story8").textContent=kind==="catch"?"O bote":feeding?"No ninho":"No poleiro";
+ $("animal8").textContent=q.sp.name;
+ $("pause8").textContent="Pausar";$("bar8").style.transform="scaleX(0)";
+ $("next8").textContent=kind==="catch"&&(demo||after==="eat")?"Avançar":demo?"Voltar":"Pular";
+ updateStory8();last=0
+}
+function endScene8(){
+ const c=cinema8;
+ if(!c)return;
+ if(c.kind==="catch"&&(c.demo||c.after==="eat")){
+   beginScene8("meal",c.q,c.after);return
+ }
+ clearScene8();
+ if(c.demo){$("home").hidden=false;showHunt8();return}
+ $("playui").hidden=false;
+ if(c.after==="nest"&&M()===25)finalGuard();
+ else if(c.after==="nest"||c.after==="eat")checkWin();
+ if(!flying())return;
+ if(c.after==="cargo"){
+    specificHint(trailTarget()?"Passe pela árvore azul antes da entrega.":M()===24?"Você tem 55 s para chegar ao ninho.":"Presa nas garras. Voe até o ninho.",2.2)
+ }
+ syncActions();updateHud()
+}
+function updateStory8(){
+ const c=cinema8,t=c.t,u=t/c.duration;
+ $("bar8").style.transform="scaleX("+u+")";
+ write("subtitle8",c.kind==="catch"?(t<.55?"Aproximação":"Presa nas garras"):!c.feeding?"Alimentação da harpia":u<.39?"Preparando o alimento":"Alimentando o filhote")
+}
+function advance8(dt){
+ const c=cinema8;
+ if(!c||c.hold||document.hidden)return;
+ const prev=c.t;
+ c.t+=dt;
+ if(soundOn){
+   const impact=c.kind==="catch",unit=c.duration/(impact?c.duration:c.feeding?8.35:5.8);
+   for(const moment of impact?[.42,1.38,2.22]:c.feeding?[1.06,1.88,3.16,5.02,5.84,7.12]:[1.06,2.12]){
+     if(prev<unit*moment&&c.t>=unit*moment){
+       if(!impact&&c.feeding&&moment%3.96>3)tone(1840,.12,.019,"sine");
+       else rustle8(impact?.26:.13,impact?285:1100)
+     }
+   }
+ }
+ if(c.t>=c.duration)endScene8();
+ else updateStory8()
+}
+function rustle8(length,hz){
+ if(!soundOn||!audio||audio.state!=="running")return;
+ try{
+  const size=Math.round(audio.sampleRate*length),b=audio.createBuffer(1,size,audio.sampleRate);
+  const a=b.getChannelData(0);for(let i=0;i<size;i++)a[i]=Math.random()*2-1;
+  const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain(),now=audio.currentTime;
+  src.buffer=b;filter.type="bandpass";filter.frequency.value=hz;filter.Q.value=.78;
+  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.13,now+.03);gain.gain.exponentialRampToValueAtTime(.0001,now+length);
+  src.connect(filter);filter.connect(gain);gain.connect(audio.destination);src.start()
+ }catch{}
+}
+function hold8(){
+ if(!cinema8)return;
+ cinema8.hold=!cinema8.hold;
+ $("pause8").textContent=cinema8.hold?"Continuar":"Pausar";last=0
+}
+$("pause8").onclick=hold8;$("next8").onclick=endScene8;
+$("huntLink").onclick=showHunt8;
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&cinema8&&!cinema8.hold)hold8()});
+function sceneKey8(e){
+ if(!cinema8||e.repeat)return;
+ if(e.code==="Escape"){e.preventDefault();endScene8()}
+ else if(e.code==="Space"&&document.activeElement?.tagName!=="BUTTON"){e.preventDefault();hold8()}
+}
+
+const flying=()=>state==="play"&&!paused&&!cinema8;
 function setActive(id,on){
  const b=$(id);b.classList.toggle("active",!!on);b.setAttribute("aria-pressed",String(!!on));
 }
@@ -1190,6 +1315,7 @@ function chooseAnimal(q){
 }
 
 function start(index,practice=false,standalone=false){
+ clearScene8();
  expedition=standalone&&!practice&&index>records.unlock;
  if(!practice&&index!==25)runNumber++;
  resetGuide();training=practice;mission={...(index===25?FREE:missions[clamp(index,0,24)])};const r=rng(151+index*97);
@@ -1259,17 +1385,17 @@ function grab(picked=null){
  if(q.key==="our"&&(p.speed>29||q.alert>.7)){hurt(13,"Os espinhos feriram suas garras.");q.flee=4;return}
  if(q.key==="mac"&&q.alert>.8&&p.speed>23){hurt(8,"O bando reagiu. Tente uma aproximação discreta.");q.flee=4;return}
  if(locked===q)releaseLock();if(guide===q)guide=null;focusCandidate=currentTarget=null;
- q.alive=false;successful++;score+=q.sp.points;spawnBits(q.pos,"feather",8);tone(700,.18,.08);
- if(mission.type==="deliver"||mission.type==="final"){prepareCargo(q);showNotice(q.sp.name+" · Leve ao ninho.",3)}
- else{food(q);if(mission.type==="hunt"&&(!mission.species||q.key===mission.species))progress++;showNotice(q.sp.name+" · +"+q.sp.points+" pontos",3);checkWin()}
+ q.alive=false;successful++;score+=q.sp.points;if(training)spawnBits(q.pos,"feather",8);tone(700,.18,.08);
+ if(mission.type==="deliver"||mission.type==="final"){prepareCargo(q);carry.since=time;showNotice(q.sp.name+" · Leve ao ninho.",3);beginScene8("catch",q,"cargo")}
+ else{food(q);if(mission.type==="hunt"&&(!mission.species||q.key===mission.species))progress++;showNotice(q.sp.name+" · +"+q.sp.points+" pontos",3);if(training)checkWin();else beginScene8("catch",q,"eat")}
 }
-function drop(){if(!carry||state!=="play"||paused||training)return;endAssist();if(carry.q){
+function drop(){if(!carry||!flying()||training)return;endAssist();if(carry.q){
    const animal=carry.q;
    food(animal);releaseRoute();
    if(prey.filter(eligible).length<mission.goal-progress){
      animal.alive=true;animal.pos=animal.base.slice();animal.flee=animal.alert=0;animal.startled=false
    }
-   showNotice("Presa consumida. Não conta como entrega.");
+   showNotice("Presa consumida. Não conta como entrega.");beginScene8("meal",animal,"snack");
  }else {if(carry.resource)carry.resource.used=false;showNotice("Graveto solto.");}carry=null;releaseRoute()}
 function checkWin(){if(progress>=mission.goal&&mission.type!=="free")finish(true)}
 function finish(win,reason=""){
@@ -1422,9 +1548,9 @@ function update(dt){
 function mixVec(a,b,t){return a.map((v,i)=>mix(v,b[i],clamp(t,0,1)))}
 function oriented(origin,yaw,pitch=0){const f=forward(yaw,pitch),r=right(yaw),u=norm(cross(r,f));return (x,y,z)=>add(origin,add(mul(r,x),add(mul(u,y),mul(f,z))))}
 // Model pieces build a stylized 3D harpy with articulated feathers, crest and feet.
-function harpy(m,origin,yaw,pitch,flapping,grab,scale=1,hero=false){
+function harpy(m,origin,yaw,pitch,flapping,grab,scale=1,hero=false,load8=null){
  // The wrist follows the shoulder. The outer flight feathers flex on the upstroke.
- const clock=worldTime,active=flapping?1:0;
+ const clock=cinema8?cinema8.t:worldTime,active=flapping?1:0;
  let anim=harpy.motion;
  if(!anim||anim.hero!==hero||clock<anim.t||clock-anim.t>.4){
    anim=harpy.motion={t:clock,hero,amplitude:active,beat:0};
@@ -1508,6 +1634,7 @@ function harpy(m,origin,yaw,pitch,flapping,grab,scale=1,hero=false){
      const a=face(side*(x-.085),.69,.86),b=face(side*(x+.095),.67,.9),c=face(side*(x+.11),1.025-i*.084,.57);
      m.tri(a,b,c,i===1?cover:silver);m.tri(c,tip,a,i===1?slate:cover);
    }
+   if(load8)continue;
    const ankle=grab?at(side*.37,-.87,.35):at(side*.24,-.305,-.74);
    scaleTube(at(side*.23,-.19,-.12),ankle,.145,.085,grab?footColor:pearl,5);
    for(let i=-1;i<=1;i++){
@@ -1517,6 +1644,7 @@ function harpy(m,origin,yaw,pitch,flapping,grab,scale=1,hero=false){
    }
    if(grab)scaleTube(ankle,at(side*.33,-1.19,.14),.072,.008,ink,4);
  }
+ if(load8)grip8(m,at,scale,load8);
  // Banded tail feathers fan out to support braking and the final approach.
  const fan=(grab?.82:.54+.065*Math.sin(clock*1.42))+.23*Math.abs(lean);
  for(let i=-3;i<=3;i++){
@@ -1760,13 +1888,827 @@ function pose(){
 }
 
 
+// Local grip frame. The sternum is pinned. The neck, tail and limbs retain
+// their own inertia. Rest changes the joints from suspended to supported.
+function presa8(m,q,t,motion,opening=0,rest=0){
+ const k=q.key,sloth=k==="preg",lizard=k==="igu",bird=k==="ara",
+   coati=k==="qua",monkey=k==="mac",spiny=k==="our";
+ const {sin,cos,sqrt,abs,max,min,PI}=Math;
+ const a=clamp(motion,0,1),cut=clamp(opening,0,1.46),lay=clamp(rest,0,1);
+ const tempo=sloth?6.1:lizard?13.7:bird?16:spiny?8.6:12.4;
+ const u=t*tempo+.29*sin(3.2*t)+(q.phase||0)*.32;
+ const flex=a*(.7+.3*sin(u*.52)),breath=flex*sin(u*.52);
+ const [fur,dusk,shine,bib]=({
+   preg:["9e7650","654735","bb945e","e8c695"],
+   mac:["805132","3a2d27","a8794d","e4b37e"],
+   igu:["7cb94c","2b744e","badf60","efe590"],
+   ara:["d95039","962b24","f77d42","ffdd84"],
+   qua:["b77742","532e24","d49d62","f3d8aa"],
+   our:["6d4c3b","382821","9f805b","d0a977"]
+ })[k].map(color);
+ const [ink,light,bone,gold,cobalt,navy,pink]=["17191a","fffbea","e2d5a8","f7bf45","276caa","183554","aa5749"].map(color);
+ const B=(p,s,c,n=4,w=7)=>m.ball(p,s,c,n,w);
+ // Joining consecutive cross-sections keeps even a small toe continuous.
+ function sweep(path,radii,cols,sides=6){
+   let prev,across;
+   for(let i=0;i<path.length;i++){
+     const v=path[i],dir=norm(sub(path[min(i+1,path.length-1)],path[max(0,i-1)]));
+     if(!i)across=abs(dir[2])<.82?[0,0,1]:[0,1,0];
+     const up=norm(cross(dir,across));
+     across=cross(up,dir);
+     const rim=[],r=radii[i],c=cols[max(i-1,0)%cols.length];
+     for(let j=0;j<sides;j++){
+       let phi=j*2*PI/sides;
+       rim.push(add(v,add(mul(up,cos(phi)*r),mul(across,sin(phi)*r))))
+     }
+     if(i)for(let j=0;j<sides;j++){
+       const l=(j+1)%sides;
+       m.quad(prev[j],prev[l],rim[l],rim[j],c)
+     }
+     if(i===path.length-1)for(let j=0;j<sides;j++)m.tri(v,rim[j],rim[(j+1)%sides],c);
+     prev=rim
+   }
+ }
+ // The outer surface and the inside of the cut share one set of edges.
+ // Parameterize the ellipsoid from the point facing the adult's beak.
+ const slices=16,depth=.33,high=(lizard?.306:spiny?.356:.332)+breath*.009;
+ const tilt=.275,ct=cos(tilt),st=sin(tilt);
+ const ring=(ra,offset=0,ragged=0)=>Array.from({length:slices},(_,j)=>{
+   const phi=2*PI*j/slices;
+   const radius=ra*(1+ragged*(.089*sin(7*phi)+.078*cos(5*phi)+.094*sin(3*phi)));
+   const y=sin(phi)*sin(radius),z=cos(radius);
+   return [.67*cos(phi)*sin(radius),high*(ct*y+st*z),depth*(ct*z-st*y)+offset]
+ });
+ let prev;
+ const connect=(r,palette)=>{
+   if(prev)for(let j=0;j<slices;j++){
+     const i=(j+1)%slices;
+     const y=(r[j][1]+prev[j][1])*.5;
+     const c=palette?palette[j%palette.length]:y<-.185?bib:y<-.102?shine:y>.15&&spiny?dusk:y>.105&&lizard?shine:fur;
+     m.quad(prev[j],prev[i],r[i],r[j],c)
+   }
+   prev=r
+ };
+ const cap=(v,c)=>{for(let i=0;i<slices;i++)m.tri(prev[i],prev[(i+1)%slices],v,c)};
+ if(cut>0){
+   const [wine,blood,raw,lip]=["510e19","94192a","c63635","ec7764"].map(color);
+   connect(ring(.26*cut,-.082*cut,1));cap([0,.09,.317-.141*cut],wine);
+   connect(ring(.366*cut,-.016*cut,1),[blood,wine,blood,raw]);
+   connect(ring(.405*cut,.017*cut,1),[raw,lip,blood,raw]);
+   connect(ring(.462*cut,.005*cut,1),[blood,raw,blood]);
+   connect(ring(.507*cut,0,1),[wine,blood,wine,blood,raw]);
+ }
+ const start=cut>0?.507*cut:0;
+ for(let n=1;n<=10;n++){
+   connect(ring(start+(PI-start)*n/11));
+   if(n===1&&!cut)cap([0,high*st,depth*ct],fur)
+ }
+ cap([0,-high*st,-depth*ct],fur);
+ // A travelling wave runs down the tail as its free end falls.
+ if(!sloth&&!bird){
+   const points=[[-.505,.02,0]],radii=[lizard?.174:.116],colors=[];
+   const count=12,seg=lizard?.112:monkey?.11:coati?.101:.082;
+   for(let i=1;i<=count;i++){
+     const f=i/count;
+     const bend=.30+(.94-.78*lay)*f+(monkey?-2.25*f*f:spiny?-.75*f*f:0)+.68*flex*sin(u*.78-5.1*f);
+     const yaw=.19+.44*flex*cos(u*.63-3*f)+.16*lay;
+     const from=points[i-1];
+     const pos=add(from,[-cos(bend)*cos(yaw)*seg,-sin(bend)*seg,sin(yaw)*cos(bend)*seg]);
+     pos[1]=mix(pos[1],-.266+.28*Math.exp(-f*4),lay);
+     points.push(pos);
+     radii.push(lizard?.166-.151*f:coati?.115-.071*f*f:monkey?.077-.044*f:.084-.058*f);
+     colors.push(lizard?(i%3===1?dusk:i%3===2?shine:fur):coati?(i%2?dusk:shine):monkey&&i>6?dusk:fur)
+   }
+   sweep(points,radii,colors,7)
+ }
+ if(lizard){
+   for(let i=0;i<11;i++){
+     const x=-.565+.106*i,h=.306*sqrt(1-(x/.67)**2);
+     const peak=[x-.076,h+.071+i*.012,0];
+     for(const s of [-1,1]){
+       const mid=[x,h-.015,s*.058];
+       m.tri([x-.07,h-.04,0],mid,peak,color("db7838"));
+       m.tri([x+.07,h-.019,0],mid,peak,gold)
+     }
+   }
+ }
+ if(spiny){
+   for(let i=0;i<72;i++){
+     const phi=i*2.399963,ang=.25+1.14*i/72;
+     const x=.622*cos(phi)*sin(ang),z=.31*sin(phi)*sin(ang),y=.325*cos(ang);
+     if(z>.19&&abs(x)<.32&&y<.256)continue;
+     const size=.72+.31*sin(i*1.74)+.26*flex*cos(u);
+     const root=[x,y,z],ray=[(x*.27-.073)*size,.22*size,(z*.46)*size];
+     const mid=add(root,mul(ray,.71)),tip=add(root,ray);
+     const R=[x+.023,y-.034,z+.018],L=[x-.041,y-.011,z-.018],T=[x+.02,y-.03,z-.04];
+     const s=add(mid,[.012,0,.011]),r=add(mid,[-.02,0,-.015]);
+     m.quad(R,L,r,s,i%2?shine:bone);m.tri(s,r,tip,ink);m.tri(T,R,tip,dusk);m.tri(T,L,tip,dusk)
+   }
+ }
+ // Limb lengths remain constant as the elbow and wrist swing. The two
+ // sides are out of phase, including the web of toes on the iguana.
+ for(const side of [-1,1])for(const front of [-1,1]){
+   if(bird&&front>0)continue;
+   const sign=front*side,step=u+sign*1.4+side*.37;
+   const root=[front*(bird?.23:.368),-.099,.17*side];
+   const long=sloth?1.22:monkey?1.14:lizard?.98:spiny?.78:bird?.82:.94;
+   const width=sloth?.133:bird?.058:lizard?.072:monkey?.102:.109;
+   const arm=front>0,spread=arm?1:-1;
+   const swing=flex*(.67*sin(step)+.18*cos(2*step));
+   const angle=(arm?.025:.20)+swing+side*.14;
+   const lower=(arm?.51:-.52)+flex*.79*sin(step-.9);
+   const A=.285*long,D=(arm?.34:.26)*long;
+   const joint=add(root,[A*sin(angle),-A*cos(angle),side*(lizard?.25:.113)+.039*flex*sin(step)]);
+   const paw=add(joint,[D*sin(lower),-D*cos(lower),side*(.012+.095*flex*cos(step))]);
+   const push=arm?.07:-.08;
+   joint[0]=mix(joint[0],root[0]+push,lay);
+   joint[1]=mix(joint[1],-.20,lay);joint[2]=mix(joint[2],side*.376,lay);
+   paw[0]=mix(paw[0],root[0]+spread*.257,lay);
+   paw[1]=mix(paw[1],-.257,lay);paw[2]=mix(paw[2],side*.524,lay);
+   const hand=add(paw,[.096*spread+.06*flex*cos(step),-.086+.078*lay,side*.028]);
+   const c=bird?gold:lizard?shine:arm?fur:dusk;
+   sweep([root,joint,paw,hand],[width,width*.86,width*.61,width*.49],[c,bird?gold:fur,lizard?dusk:bird?gold:dusk],6);
+   for(let j=-1;j<=1;j++){
+     if(sloth){
+       const toe=add(hand,[0,.002,.026*j]);
+       const mid=add(hand,[.075*spread,-.037+.03*lay,.063*j]);
+       const hook=add(hand,[.046*spread,-.108+.065*lay,.07*j]);
+       sweep([toe,mid,hook],[.024,.018,.003],[bone,light],4);
+       continue
+     }
+     const v=add(hand,[.059*spread,-.049+.054*lay,.038*j]);
+     const w=add(v,[.042*spread+.034*flex*sin(step),-.017+.02*lay,.032*j]);
+     const col=lizard?gold:ink;
+     const edge=add(hand,[0,-.008,j*.034]);
+     m.quad(add(edge,[.019,0,.012]),add(edge,[-.017,.007,-.022]),add(v,[-.01,0,-.012]),add(v,[.011,0,.014]),col);
+     m.tri(add(v,[-.01,0,-.012]),add(v,[.011,0,.014]),w,col)
+   }
+ }
+ if(bird){
+   for(const s of [-1,1]){
+     // The near wing folds back, leaving the breast exposed.
+     const wave=flex*sin(u+s*.21),lift=wave*.51;
+     const shoulder=[.238,.19,s*.147],wrist=[-.26,.18+lift,s*(.31+.25*a)],
+        tip=[-.62-.16*a,.04-.28*(1-lay)+lift*.93,s*(.41+.35*a)];
+     const ridge=[-.11,.313+.11*a,s*.19];
+     m.tri(shoulder,ridge,wrist,shine);m.tri(ridge,wrist,tip,fur);
+     m.tri(shoulder,wrist,add(wrist,[.07,-.107+.094*lay,s*.06]),gold);
+     const vane=d=>{
+       const feather=[mix(wrist[0],tip[0],d),mix(wrist[1],tip[1],d),mix(wrist[2],tip[2],d)];
+       const edge=add(feather,[-.33-.17*d,-.14-.19*d+.11*lay,s*(.037+.116*d)]);
+       return [feather,add(mul(feather,.47),mul(edge,.53)),edge]
+     };
+     for(let j=0;j<8;j++){
+       const f=j/8,g=(j+1)/8;
+       const [L,A,F]=vane(f),[R,D,G]=vane(g);
+       const end=add(mul(add(F,G),.5),[-.06,-.035,s*.017]);
+       m.quad(L,R,D,A,j<3?gold:cobalt);
+       m.quad(A,D,G,F,j%2?cobalt:navy);m.tri(F,G,end,navy)
+     }
+   }
+   for(let j=-2;j<=2;j++){
+     const tip=[-1.47+.097*abs(j),-.32+.097*lay+.24*breath,.101*j];
+     m.tri([-.46,.05,.083*j-.081],[-.46,-.035,.083*j+.081],tip,j===0?fur:navy);
+     m.tri([-.46,.05,.083*j-.081],[-.76,-.065,.098*j],tip,j===0?shine:cobalt)
+   }
+ }
+ // Turn the head partly toward the lens. The throat remains at the
+ // shoulder as the tip of the snout arcs and falls between movements.
+ const yaw=(sloth?1.13:monkey?.8:bird?.36:coati?.34:.41)+.19*flex*sin(u*.66);
+ const pitch=-.43+.38*lay+.275*a+.28*flex*sin(u*.84);
+ const axis=[cos(yaw)*cos(pitch),sin(pitch),sin(yaw)*cos(pitch)];
+ const up=[-cos(yaw)*sin(pitch),cos(pitch),-sin(yaw)*sin(pitch)];
+ const side=[-sin(yaw),0,cos(yaw)];
+ const neck=[.478,.058,0],center=[.708+.024*breath,.03+.256*sin(pitch),.046+.081*sin(yaw)];
+ const face=(f,h=0,s=0)=>add(center,add(mul(axis,f),add(mul(up,h),mul(side,s))));
+ const H=(f,h,s,r,c,n=4,w=7)=>B(face(f,h,s),r,c,n,w);
+ const shut=1-a+a*Math.pow(max(0,cos(u*.33-1.31)),32);
+ const gape=.032*a*max(0,sin(u*.84));
+ sweep([neck,center],[.228,.165],[fur],7);
+ const eye=(f,h,s,sz)=>{
+   const pos=face(f,h,s);
+   if(shut>.82){
+     sweep([face(f-.012,h,s*.8),pos,face(f,h-.022,s*1.12)],[.01,.012,.003],[ink],3);return
+   }
+   const ht=sz*(1-.68*shut);
+   B(pos,[sz,ht,sz],lizard||bird?gold:ink,4,6);
+   if(lizard||bird)B(face(f+.008,h,s*1.09),[sz*.56,ht*.63,sz*.59],ink,3,6);
+   H(f+.012,h+.011,s*1.13,[.009,.009,.009],light,3,4)
+ };
+ if(lizard){
+   H(.005,0,0,[.266,.205,.223],shine,5,9);
+   H(.205,-.04,0,[.19,.119,.156],fur);
+   H(.199,-.115-gape,0,[.158,.058,.137],bib);
+   const fan=face(.001,-.442-.048*breath+.104*lay,0);
+   for(const s of [-1,1]){
+     H(-.037,-.041,s*.204,[.085,.072,.039],bib);
+     H(.092,.059,s*.16,[.099,.078,.067],dusk);
+     eye(.126,.066,s*.212,.046);
+     m.tri(face(.266,-.116,s*.04),face(-.045,-.086,s*.084),fan,gold);
+     m.tri(face(-.045,-.086,s*.084),face(-.21,-.111,0),fan,color("eb8436"));
+     sweep([face(.081,-.082,s*.187),face(.255,-.086,s*.141),face(.373,-.084,s*.058)],[.008,.011,.004],[dusk],3)
+   }
+ }else if(bird){
+   H(0,.025,0,[.247,.248,.226],fur,5,9);
+   for(const s of [-1,1]){
+     H(.103,.016,s*.164,[.136,.132,.074],light);
+     eye(.123,.051,s*.231,.036);
+   }
+   sweep([face(.154),face(.331,.013),face(.406,-.075),face(.35,-.208)],[.114,.112,.075,.005],[bone,ink,ink],7);
+   H(.196,-.14-gape,0,[.107,.07,.088],navy);
+ }else if(sloth||monkey){
+   const R=sloth?.299:.255;
+   H(0,.017,0,[R,R,R],dusk,6,10);
+   H(.125,.022,0,[R*.86,R*.82,R*.84],bib,6,9);
+   for(const s of [-1,1]){
+     const y=sloth?.044:.066;
+     H(.235,y,s*.123,[.071,.061,.099],sloth?dusk:shine);
+     if(sloth)sweep([face(.253,.061,s*.104),face(.231,.018,s*.199),face(.149,-.045,s*.238)],[.056,.051,.021],[dusk],5);
+     if(monkey){
+       H(-.018,.023,s*.231,[.084,.088,.064],fur);H(.006,.023,s*.264,[.054,.059,.033],bib);
+       sweep([face(-.042,.19,s*.117),face(.058,.24,s*.106),face(.138,.301,s*.135)],[.10,.064,.002],[dusk],5)
+     }
+     eye(sloth?.311:.299,y+.012,s*.108,.033);
+   }
+   H(.288,-.088,0,[.083,.082,.119],sloth?bib:shine);
+   H(.354,-.045,0,[.044,.041,.067],ink);
+   sweep([face(.361,-.108,-.068),face(.374,-.125-gape),face(.359,-.108,.067)],[.007,.013,.006],[gape>.015?pink:ink],3)
+ }else{
+   H(0,0,0,[.26,.236,.229],spiny?shine:fur,5,9);
+   for(const s of [-1,1]){
+     H(-.079,.154,s*.149,[.095,.122,.07],dusk);
+     H(-.048,.156,s*.183,[.059,.081,.05],bib);
+     H(.09,.022,s*.159,[.134,.08,.077],dusk);
+     H(.121,.094,s*.178,[.095,.041,.049],bib);
+     eye(.15,.047,s*.209,.033);
+   }
+   const nose=coati?.487:.313;
+   sweep([face(.103,-.057),face(.209,-.049),face(nose,-.108)],[.166,.119,.046],[shine,bib],8);
+   H(nose,-.102,0,[.069,.054,.065],ink);
+   H(nose-.115,-.148-gape,0,[.121,.044,.089],dusk);
+   if(spiny)for(let j=-1;j<=1;j+=2)H(.277,-.16,.03*j,[.029,.046,.023],bone,3,5);
+ }
+}
+
+// The upper beak is the end effector. Head, shoulders and nape follow its
+// local frame while the toes stay planted, even when the adult leans forward.
+const penas8 = ["141a24","26313e","3b4958","596978","8f9ea6","b9c8cd","e2e8df","fff9df","ebb24b","b77733","353b44","77818a","ffdb72","111318","fffdf3","dcb679","dce1d2","f8efdc","bc8f51"].map(color);
+function mae8(m,t,tip,gape,effort){aveNinho8(m,t,tip,gape,effort,false)}
+function cria8(m,t,tip,gape,swallow){aveNinho8(m,t,tip,gape,swallow,true)}
+function aveNinho8(m,t,tip,gape,action,young){
+ const [black,ink,slate,ash,grey,silver,ivory,cream,gold,ochre,beak,gloss,iris,pupil,glint,straw,down,snow,buff]=penas8;
+ const S=Math.sin,C=Math.cos,pi=Math.PI,dir=young?-1:1;
+ const blend=(a,b,u)=>[mix(a[0],b[0],u),mix(a[1],b[1],u),mix(a[2],b[2],u)];
+ const offset=(a,x,y,z)=>[a[0]+x,a[1]+y,a[2]+z];
+ const dot=(c,r,col,n=3,k=6)=>m.ball(c,r,col,n,k);
+ const breathe=S((young?5.7:3.25)*t+.45),straining=clamp(action,0,1);
+ const lean=young?clamp((1.2-tip[0])*4,0,1):clamp((tip[0]+.15)/1.15,0,1);
+ const low=young?0:clamp((1.18-tip[1])*.97,0,1);
+ const pitch=young?.01+.2*lean+.07*S(4.7*t):-.14-.79*low+.52*lean+.024*S(3.1*t);
+ const yaw=(young?.27:.32)+.051*S(2.9*t+1.28)+.08*low-.065*lean;
+ const cp=C(pitch),sp=S(pitch),cy=C(yaw),sy=S(yaw),scale=young?.63:1;
+ // Local head axes are bill, crown, cheek. The bill points slightly down
+ // unless the begging chick tips its chin up.
+ function H(x,y,z=0){
+   x=(x-.625)*scale;y=(y+.196)*scale;z*=scale;
+   const u=x*cp-y*sp;
+   return [tip[0]+dir*(u*cy-z*sy),tip[1]+x*sp+y*cp,tip[2]+u*sy+z*cy]
+ }
+ // Each slice is a centre and two radii. Loft along the spine (or bill).
+ function loft(T,slices,n,vertical,paint){
+   let old;
+   for(let j=0;j<slices.length;j++){
+     const [x,y,z,rx,rz]=slices[j],row=[];
+     for(let i=0;i<n;i++){
+       const a=2*pi*i/n,u=C(a)*rx,v=S(a)*rz;
+       row.push(vertical?T(x+u,y,z+v):T(x,y+u,z+v));
+     }
+     if(old)for(let i=0;i<n;i++){
+       const k=(i+1)%n;
+       m.quad(old[i],old[k],row[k],row[i],paint(j,i))
+     }
+     old=row
+   }
+ }
+ // Closed, tapered segments also work for ankle scales and talons shorter
+ // than the mesh's world-space twig threshold.
+ function segment(a,b,r,u,col,n=5){
+   const axis=norm(sub(b,a));
+   const v=norm(cross(axis,Math.abs(axis[1])<.9?[0,1,0]:[0,0,1])),w=cross(axis,v);
+   let first,prev;
+   for(let i=0;i<=n;i++){
+     let p;
+     if(i===n)p=first;
+     else{
+       const d=2*pi*i/n,j=add(mul(v,C(d)),mul(w,S(d)));
+       p=[add(a,mul(j,r)),add(b,mul(j,u))];if(!i)first=p
+     }
+     if(prev)m.quad(prev[0],prev[1],p[1],p[0],col);
+     prev=p
+   }
+ }
+ const neck=H(-.14,-.095);
+ if(!young){
+   // Haunches support the torso. The black breast band travels with the
+   // shoulders as the back folds from vertical towards the nest.
+   const flex=low+.35*lean;
+   const hip=[-1.11,.29+.015*breathe,-.48],shoulder=[-.99+.7*lean+.2*low,1.085-.24*flex+.018*breathe,-.41+.1*low+.12*lean];
+   const B=(u,y,z)=>offset(blend(hip,shoulder,y),u*(1-.26*lean),Math.min(0,y)*.46-u*(.62*lean+.21*low),z);
+   const W=.012*breathe;
+   loft(B,[[0,-.47,0,.1,.11],[0,-.16,0,.38,.34],[0,.18,0,.52+W,.468],[0,.58,0,.52+W,.48],[0,.67,0,.508,.48],[0,.93,0,.46,.435],[0,1.14,0,.35,.356],[0,1.23,0,.19,.18]],12,true,
+     (j,i)=>j>=4?(i===0||i===11?ink:slate):i<3||i>=9?ivory:i===3||i===8?silver:ink);
+   // Broad barred rectrices. The tips spread as the adult shifts weight.
+   for(let i=-2;i<=2;i++){
+     const s=i*.086,tipY=-.287+.21*lean+.18*low+.046*i;
+     const tail=(u,a)=>[mix(-1.25,-2.08+Math.abs(i)*.036,a),mix(.48,tipY,a)+u*.95,mix(-.55+s,-.69+(s+u)*1.48,a)+u*.58];
+     let l=tail(-.07,0),r=tail(.07,0);
+     for(const [f,col] of [[.41,black],[.54,silver],[.78,ink],[.91,ivory],[1,black]]){
+       const L=tail(-.07,f),R=tail(.07,f);m.quad(l,r,R,L,col);l=L;r=R
+     }
+   }
+   // Fixed curved toes, striped feathered thighs and articulated hocks.
+   for(const s of [-1,1]){
+     const front=s>0,foot=front?[-.364,.24,.078]:[-.94,-.324,-.29];
+     const knee=offset(hip,.16+.14*lean+(front?.12:0),.16-.048*low,s*.24);
+     const hock=front?[-.79,.364+.032*straining,.104]:[-1.26,-.084,-.34];
+     const root=offset(knee,-.18,.21,-s*.08);
+     segment(root,knee,.202,.167,ivory,7);
+     let p=knee;
+     for(let k=1;k<=5;k++){
+       const q=blend(knee,hock,k*.2);
+       segment(p,q,.18-.017*k,.163-.017*k,k%2?ivory:ash,7);p=q
+     }
+     segment(hock,foot,.093,.065,gold,6);
+     for(let i=0;i<3;i++){
+       const a=.17+.21*i;
+       segment(blend(hock,foot,a),blend(hock,foot,a+.05),.095-i*.007,.094-i*.007,ochre,5)
+     }
+     dot(foot,[.1,.075,.098],gold);
+     for(let i=-1;i<3;i++){
+       const back=i===2,x=back?-.15:.136-.05*Math.abs(i),z=back?.09:i*.115+.075;
+       const a=offset(foot,x,.017,z),b=offset(a,back?-.061:.05,-.07,z*.32);
+       const c=offset(b,back?.04:-.026,front?-.107:-.029,z*.27);
+       segment(foot,a,.05,.042,gold);segment(a,b,.044,.031,black);segment(b,c,.031,.002,black)
+     }
+     // Folded wings. The wrist lifts with a tug and the primaries overlap
+     // from the shoulder to the lower back like roof tiles.
+     const lift=.035*S(3*t)+.061*straining;
+     const wing=(u,v,w)=>offset(blend(shoulder,hip,Math.min(1,v)),u-.075-.13*v-(v>1?.36*(v-1):0),.028+lift-.083*v-.68*Math.max(0,v-1)-u*(.45*lean+.25*low),s*(.34+w));
+     dot(wing(-.045,.26,.006),[.354,.366,.157],ink,4,8);
+     for(let j=0;j<3;j++){
+       const count=6-j;
+       for(let i=0;i<count;i++){
+         const a=i/(count-1),x=.266-.525*a,xEnd=x-.22+.17*(1-a)+.043*j;
+         const y=.41-.215*j+.16*a,e=1.36-.385*j+.022*a;
+         const w=.19+.038*j-.046*Math.abs(a-.45);
+         const F=(d,v,z)=>wing(mix(x,xEnd,v)+d,mix(y,e,v),w-.135*v*v+z);
+         const col=j===2?(i%2?ash:slate):j?(i%2?slate:ink):(i%2?black:ink);
+         const a1=F(-.086,0,0),b1=F(.086,0,0),r=F(.066,.79,0),l=F(-.065,.79,0),end=F(-.022,1,0);
+         m.quad(a1,b1,r,l,col);m.tri(l,r,end,j===0?black:col);m.tri(F(-.06,.17,.007),F(-.031,.31,.018),F(-.023,.84,.009),j===2?grey:ash)
+       }
+     }
+   }
+   // A soft swept neck joins the moving cranium to the broad dark collar.
+   const start=offset(shoulder,.09,-.04,.015),mid=offset(blend(start,neck,.51),-.042,.083+.14*low,-.018);
+   segment(start,mid,.39,.315,ink,10);segment(mid,neck,.314,.268,grey,10);
+   dot(mid,[.323,.312,.315],ash,4,8);dot(neck,[.303,.257,.283],silver,4,8);
+ }else{
+   const lift=.016*breathe+.038*lean;
+   const base=[1.56,-.091+lift,-.103];
+   const body=offset(base,-.091*lean,.16*lean,0);
+   for(const s of [-1,1]){
+     const toe=[1.48,-.392,-.083+s*.139];
+     for(let d=-1;d<=1;d++)segment(toe,offset(toe,-.158,-.006,d*.062),.037,.021,straw);
+     dot(toe,[.095,.046,.071],straw)
+   }
+   dot(base,[.385,.349,.325],ivory,5,9);
+   dot(body,[.354,.375,.316],snow,5,9);
+   const mid=offset(blend(body,neck,.54),-.036,.031,0);
+   segment(body,mid,.294,.206,down,8);segment(mid,neck,.22,.181,snow,8);
+   dot(mid,[.229+.038*straining,.21,.218],snow,4,8);
+   dot(neck,[.188,.211,.2],snow,4,8);
+   for(let i=0;i<7;i++){
+     const a=i*2.39996;
+     dot(offset(body,.27*C(a),.24*S(a),.151),[.102,.094,.091],i%2?snow:down,2,5)
+   }
+   // A short wing flutter follows each begging call.
+   for(const s of [-1,1]){
+     const flap=(.5+.5*S(t*17))*gape;
+     const root=offset(body,-.012,.083,.235*s),wrist=offset(root,.19,-.103+.185*flap,s*(.051+.07*flap));
+     dot(root,[.162,.158,.083],down,3,7);
+     for(let i=0;i<4;i++){
+       const end=offset(wrist,.222-i*.04,-.07-i*.047+.175*flap,-s*.077);
+       segment(offset(root,.028,.067-i*.055,0),end,.071,.024,i%2?ivory:silver,5)
+     }
+   }
+ }
+ // Raptor face. The bill and orbital ridge rotate in unison. A secondary
+ // blink is faster than the main lid to avoid a fixed stare.
+ const shell=young?snow:silver,halo=young?down:grey;
+ loft(H,[[-.35,.004,0,.081,.08],[-.263,.011,0,.245,.249],[-.106,0,0,.33,.323],[.055,.012,0,.356,.35],[.21,.022,0,.31,.316],[.321,.018,0,.196,.234],[.374,.002,0,.108,.141],[.38,0,0,0,0]],12,false,
+    (j,i)=>i>=4&&i<=7?young?glint:ivory:j<3||i===0||i===11?halo:shell);
+ const blink=Math.pow(Math.max(0,C((young?3.5:2.43)*t+(young?1.62:1.03))),109);
+ for(const s of [-1,1]){
+   if(!young){
+     // Two pointed crest fans, not a single plume.
+     for(let i=0;i<4;i++){
+       const a=H(-.17,.174,s*(.026+i*.06)),b=H(.051,.21,s*(.092+i*.061));
+       const flutter=.023*S(6*t+i*.66)+.045*straining;
+       const y=.651-i*.066+flutter,z=s*(.138+i*.066);
+       const r=H(-.115-i*.068,y-.07,z),l=H(-.276-i*.06,y-.126,z);
+       const end=H(-.249-i*.076,y,z+.024*s);
+       m.quad(a,b,r,l,i%2?ash:slate);m.tri(l,r,end,i%2?ink:slate);
+       m.tri(a,H(-.164,.222,s*(.064+i*.062)),end,grey)
+     }
+     for(let j=0;j<4;j++)m.tri(H(.121-j*.057,.024-j*.024,s*.317),H(.21-j*.049,-.104-j*.021,s*.271),H(-.124-j*.07,-.171-j*.034,s*.317),j%2?silver:grey);
+   }else for(let i=0;i<5;i++){
+     const a=.44+i*.61;
+     const root=H(.256*C(a),.267*S(a),s*.116);
+     dot(root,[.063,.061,.059],i%2?glint:snow,2,5)
+   }
+   const ey=.096,ex=.221,wide=(young?.115:.09)*scale,open=1-.93*blink;
+   const orb=(x,y,z,r,h,col)=>dot(H(x,y,s*z),[r*wide,wide*h,wide*r],col,3,7);
+   orb(ex,ey,.259,1.27,1.11-.95*blink,young?buff:ink);
+   if(blink<.86){
+     orb(ex+.013,ey,young?.277:.288,1.05,.975*open,young?beak:iris);
+     orb(ex+.021,ey,young?.318:.339,young?.85:.53,(young?.83:.53)*open,pupil);
+     orb(ex+.033,ey+.019,young?.395:.377,.176,.169*open,glint)
+   }
+   if(!young){
+     m.tri(H(.067,.243,s*.302),H(.334,.13,s*.212),H(.238,.133,s*.368),slate);
+     m.tri(H(-.012,.236,s*.269),H(.238,.133,s*.368),H(.134,.202,s*.347),grey)
+   }
+ }
+ // Sculpted tomium, hooked upper mandible and an independently hinged jaw.
+ const gap=clamp(gape,0,1),open=gap*(young?.263:.194);
+ loft(H,[[.265,-.016,0,.114,.152],[.367,.003,0,.142,.13],[.493,.004,0,.107,.105],[.581,-.022,0,.074,.077],[.632,-.085,0,.047,.047],[.625,-.196,0,0,0]],8,false,
+   (j,i)=>j===1?(young?straw:gloss):i<2||i>=6?beak:black);
+ loft(H,[[.306,-.113,0,.044,.119],[.412,-.135-open*.4,0,.042,.105],[.55,-.136-open*.89,0,.028,.049],[.59,-.128-open,0,0,0]],6,false,
+   (j,i)=>gap>.18&&(i===0||i===5)?straw:j<2?gloss:beak);
+ for(const s of [-1,1]){
+   dot(H(.396,.058,.119*s),[.029*scale,.017*scale,.017*scale],black,2,5);
+   m.tri(H(.227,-.075,s*.234),H(.35,-.078,s*.15),H(.437,-.113-open*.38,s*.101),young?gold:straw)
+ }
+}
+
+// All moving parts share the bird's bank and shoulder transform. The last
+// rotation is pendular about the talons rather than about the prey's centre.
+const handInk8=["f4c350","bd7326","ecac36","ffc964","313237","14191e","f1ede3","839199","751021","ad1021","da2a2a","e5574a"].map(color);
+function localMesh8(m,T){
+ const view=Object.create(Mesh.prototype);
+ const cache=new WeakMap();
+ const point=a=>{let v=cache.get(a);if(!v){v=T(a[0],a[1],a[2]);cache.set(a,v)}return v};
+ view.tri=(a,b,c,ink)=>m.tri(point(a),point(b),point(c),ink);
+ return view
+}
+function grip8(m,T,scale,load){
+ const {q,t,graphic}=load,cine=!!cinema8;
+ const [gold,amber,warm,light,grey,black,white,ash,stain,blood,red,gleam]=handInk8;
+ const close=smooth8(.16,.57,t),open=1-close,force=Math.exp(-.24*Math.max(0,t-.62));
+ const rattle=force*close*(.64+.36*Math.sin(7.1*t)),lean=cine?0:p.bank;
+ const sway=.13*Math.sin(t*4.3)*rattle+.11*Math.sin(t*2.4)+.14*lean;
+ const y=-1.39+.06*Math.sin(t*7)*rattle,z=.39+.065*Math.sin(t*4.9)*close;
+ const grow=.11*Math.sin(t*4.5)*Math.exp(-.52*t);
+ const model=localMesh8(m,T);
+ const baseY=y-1.07*(1-smooth8(0,.48,t));
+ const roll=close*(.102*Math.sin(5.8*t)*force-.12*lean);
+ const sn=Math.sin(roll),cs=Math.cos(roll);
+ const hp=(x,dy,dz)=>[x*cs-dy*sn+sway*.26,baseY+dy*cs+x*sn,z+dz+dy*sway];
+ presa8(localMesh8(model,hp),q,t,force*(1-smooth8(5.2,9.8,t)));
+ for(const d of [-1,1]){
+   const x=d*(.29+open*.12)+sway*.26;
+   const hip=[d*.206,-.14,-.08],knee=[d*.27,-.57,.023+grow],ankle=[x,y+.405+open*.02+x*sn,z-.012];
+   model.tube(hip,knee,.19,.13,white,7);
+   for(let j=0;j<3;j++){
+      const pos=mixVec(hip,knee,.35+.23*j);
+      model.ball(pos,[.17-j*.012,.1,.166-j*.012],j===1?ash:white,3,7)
+   }
+   model.tube(knee,ankle,.107,.09,warm,7);
+   model.ball(ankle,[.13,.112,.13],gold,4,7);
+   if(cine)for(let j=1;j<5;j++){
+     const center=mixVec(knee,ankle,j/5);
+     model.ball(add(center,[0,.007,.079]),[.067,.019,.025],j%2?amber:light,3,6)
+   }
+   for(const f of [-1,0,1,2]){
+     const back=f===2,l=back?-1:1,i=back?0:f;
+     const X=x+i*(.135+open*.067),stride=1-.12*Math.abs(i);
+     const baseY=ankle[1];
+     const bend=[X,baseY-.08+open*.04,z+l*(.255+.09*open)*stride];
+     const tip=[X+.02*i,baseY-.264+open*.125,z+l*(.343+.204*open)*stride];
+     const hook=[tip[0],tip[1]-.129,z+l*(.336+.288*open)*stride];
+     const end=[X-.018*i,tip[1]-.259+.032*open,z+l*(.204+.404*open)*stride];
+     model.tube(ankle,bend,.066,.06,warm,6);
+     model.tube(bend,tip,.061,.044,gold,6);
+     model.tube(tip,hook,.049,.031,grey,5);
+     model.tube(hook,end,.033,.002,black,5);
+     if(cine)model.ball(bend,[.069,.056,.064],light,3,6);
+     if(!graphic||!close||back||i!==0||t<.46)continue;
+     const wet=smooth8(.48,.82,t);
+     if(wet>0){
+       model.ball(hp(x,.067,.298),[.075*wet,.112*wet,.036],stain,4,7);
+       model.tube(hp(x,.094,.318),hp(x-.03,-.17*wet,.314),.03*wet,.014*wet,blood,5);
+       const a=hp(x-.03,-.09,.32),b=hp(x+.006,-.275,.228);
+       model.tube(a,b,.026*wet,.022*wet,red,5);
+       const k=(t-.46+(d===1?.23:0))%.63;
+       if(t<3.85){
+          const drop=add(b,[.045*Math.sin(t*7)*k,-6.2*k*k,-.46*k]);
+          const size=(1-smooth8(.48,.61,k))*.032*wet;
+          if(size>.004)model.ball(drop,[size,size*(1+k*3),size],blood,3,6)
+       }
+     }
+   }
+ }
+}
+function catch8(m,c){
+ const t=c.t,a=1-smooth8(0,.48,t),b=smooth8(.42,.93,t);
+ const origin=[.037*Math.sin(5*t)*b,1.39+1.07*a+.035*Math.sin(t*6),-.39];
+ harpy(m,origin,-.055-.11*Math.cos(t*1.65),-.025-.038*Math.sin(t*3.9),true,true,1,true,c);
+ if(c.q.key!=="ara"&&t<1.93){
+   const perch=-.54-3.8*Math.pow(Math.max(0,t-.43),1.6);
+   m.tube([-8,perch-.30,-.24],[8,perch+.34,-.22],.29,.17,color("745038"),8);
+   m.tube([-1.8,perch-.05,-.26],[-2.2,perch+.97,-.45],.14,.043,color("694534"),6);
+   for(let i=0;i<6;i++)leaf8(m,[-1.98,perch+.63,-.32],i*1.13,.4+.15*Math.cos(i),i)
+ }
+}
+
+const forest8=["174839","37653b","619036","98bc53","38714d","8db894","b5cf97","456e5e","153932","b7b561","ecc16a","efdd97","badcce","476f5b","fae6a7","fff2c7"].map(color);
+const wood8=["241c18","443121","694329","876048","bf9460","98704b","63523a","a38651","dab471","30221b"].map(color);
+function leaf8(m,base,a,L,i){
+ const dx=Math.cos(a)*L,dy=Math.sin(a)*L;
+ const pt=(u,v,w)=>add(base,[dx*u-dy*v,dy*u+dx*v,L*w]);
+ const end=pt(1,0,.08),axis=pt(.45,0,.13);
+ for(const s of [-1,1]){
+    const side=pt(.34,s*.184,.05*s),edge=pt(.72,s*.13,0);
+    const shade=forest8[(i+(s>0?1:0))%4];
+    m.tri(base,side,axis,shade);m.quad(axis,side,edge,end,shade)
+ }
+}
+function forestScene8(m,flight,t){
+ const rnd=rng(8206),rise=flight?smooth8(.4,3.6,t):0;
+ const back=flight?13:7;
+ m.quad([-50,-60,-26],[50,-60,-26],[50,-3,-26],[-50,-3,-26],forest8[0]);
+ const sun=[4.6,6-2*rise,-16];
+ m.ball(sun,[2,2,.06],forest8[15],3,16);
+ // Receding rows of crowns leave the subject against a brighter clearing.
+ for(let j=0;j<3;j++){
+   const z=-21+5.7*j,size=6.9-1.27*j;
+   for(let i=-4;i<=4;i++){
+     const x=(i+.34*rnd())*(size*1.42),h=rnd()*2+1.65-j*2.14-rise*back*.42;
+     const tint=forest8[j===0?6:j===1?5:7];
+     m.ball([x,h-size,z],[size*1.51,size*1.47,size*.6],tint,4,8);
+     if(i>=-2&&i<=2)for(let k=0;k<4;k++){
+       const X=x+size*.51*(k-1.5),Y=h+size*(.13+.23*Math.sin(k*2+i));
+       m.ball([X,Y,z-1.6],[size*.64,size*.47,size*.41],mul(tint,.92+.08*Math.cos(i+k)),3,8)
+     }
+     if(j>0)m.tube([x-1,-17,z],[x,h+2.3,z],.81,.26,forest8[7],5)
+   }
+ }
+ for(let s of [-1,1]){
+   let y=-rise*6;
+   const lower=[s*5.4,-12+y,-5.5],fork=[s*5.9,4.4+y,-5.4];
+   m.tube(lower,fork,1.1,.64,forest8[8],6);
+   m.tube(fork,[s*8.1,14+y,-6],.68,.28,forest8[8],5);
+   m.tube([s*5.8,1+y,-5.5],[s*3.17,5.46+y,-5.4],.48,.14,forest8[8],5);
+   for(let i=0;i<4;i++){
+     const base=[s*(2.4+rnd()*2),4+y+i*.88,-5.2+rnd()];
+     m.ball(base,[1.62,1.3,1],forest8[1+i%4],3,6)
+   }
+   for(let i=0;i<5;i++){
+     const origin=[s*(2.75+rnd()*2),-1.1-i*.58+y*.22,-1.43+rnd()*1.1];
+     for(let j=0;j<5;j++)leaf8(m,origin,j*.65+.05*Math.sin(t+i),.83+rnd()*.95,j)
+   }
+ }
+ for(const s of [-1,1]){
+    for(let j=0;j<4;j++){
+      const x=s*(3.41+.71*j),y=4.6+.84*Math.sin(j)-rise*3.5;
+      const base=[x,y,-2.9];
+      m.tube([x+s*.91,y+2,-3.5],base,.19,.062,forest8[0],5);
+      for(let i=0;i<8;i++)leaf8(m,base,i*.77+.023*Math.sin(1.9*t+j),.81+.38*Math.sin(i+j*4),i+1)
+    }
+ }
+ for(let i=0;i<22;i++){
+    const x=rnd()*13-6,y=rnd()*10-3,z=-4.5+rnd()*3,r=.012+rnd()*.027;
+    m.tri([x,y-rise*3,z],[x+r,y+2*r-rise*3,z],[x+2*r,y-rise*3,z],forest8[14])
+ }
+}
+function roost8(m,nestScene,t){
+ const rnd=rng(71);
+ if(nestScene){
+    m.tube([-.67,-8,-.36],[-.19,-1,-.31],.88,.53,wood8[1],9);
+    for(const s of [-1,1]){
+      m.tube([-.36,-3.38,-.34],[s*2.48,-.9,-.24],.48,.25,wood8[2],7);
+      m.tube([s*1.54,-1.81,-.21],[s*4.45,-1.51,-.32],.26,.11,wood8[2],6);
+      for(let j=0;j<7;j++){
+        leaf8(m,[s*2.07,-1.8,-.1],j*.78,.78+.26*Math.sin(j),j);
+        leaf8(m,[s*.84,-1.96,.09],j*.89,.74+.26*Math.cos(j),j)
+      }
+    }
+    m.ball([0,-.967,0],[2.88,.57,1.69],wood8[1],5,18);
+    // Branches in the wall run across each other, never around the actors.
+    for(let i=0;i<67;i++){
+      let angle=2.39996*i,r=1.94+rnd()*.94,w=.035+rnd()*.052;
+      const pt=a=>[r*Math.cos(a),-.56+Math.max(0,-Math.sin(a))*.51-(2.94-r)*.31,.68*r*Math.sin(a)];
+      const center=pt(angle);
+      m.tube(pt(angle-.51),center,w*.72,w,wood8[2+i%6],4);
+      m.tube(center,pt(angle+.43),w,w*.32,wood8[2+i%5],4);
+      if(i%6===0)leaf8(m,center,angle,.33+rnd()*.47,i)
+    }
+    // Broken twigs around the near lip make the woven wall visible from above.
+    for(let i=0;i<46;i++){
+       const a=.07+i*.066,r=2.52+.15*Math.cos(i*2.4);
+       const branch=u=>[r*Math.cos(a+u),-.57-.14*Math.cos(i*2.77)+u*.28,1.71*Math.sin(a+u)];
+       m.tube(branch(-.15),branch(.21),.057,.027,wood8[2+i%7],4)
+    }
+    for(let i=0;i<60;i++){
+      const u=rnd()*TAU,r=.68+rnd()*.9;
+      const x=r*Math.cos(u),z=r*Math.sin(u)*.68,y=-.397-.09*r*r;
+      m.tube([x-.37,y,z-.08],[x+.38,y+.03,z+.16],.018,.025,wood8[3+i%6],4)
+    }
+ }else{
+   m.tube([-5.7,-1.56,.02],[5.7,-1.05,-.25],.999,.756,wood8[2],12);
+   m.tube([-2.7,-.96,-.1],[-3.63,1.24,-.4],.37,.13,wood8[1],7);
+   for(let i=0;i<32;i++){
+     const x=-3.6+7*rnd(),a=rnd()*1.6,y=-1.29+x*.045+.87*Math.cos(a),z=-.1+.87*Math.sin(a);
+     m.tube([x,y,z],[x+.67*rnd(),y+.06,z],.025,.045,wood8[1+i%4],4)
+   }
+ }
+ for(const side of [-1,1])for(let j=0;j<7;j++){
+   const H=side*(2.62+.17*rnd()),a=2.1+j*.55;
+   leaf8(m,[H,-.6,1.45],a+.049*Math.sin(t+j),.6+rnd()*.98,j)
+ }
+ for(const [x,w,z] of [[-.98,.79,-.16],[0,.81,.06],[1.5,.425,-.08]]){
+   if(x>1&&!nestScene)continue;
+   m.ball([x,-.424,z],[w,.044,.35],wood8[0],3,12)
+ }
+}
+function shoot8(m,ratio){
+ const c=cinema8,t=c.t,flight=c.kind==="catch",u=t/c.duration;
+ const calm=reduceBank?.matches;
+ const sky=worldWeather==="chuva"&&!c.demo?color("bcd7d8"):color("ffedbc");
+ const lift=flight?smooth8(.15,1.12,t):0;
+ const glide=calm?0:1;
+ const aim=flight?[0,.51+.34*(1-lift),0]:[c.feeding?0:-.31,.70,0];
+ let span=flight?Math.max(3.93+(1-lift)*.72+u*.76,4.28*ratio):Math.max(c.feeding?4.53:4.21,3.69*ratio);
+ if(!flight){
+   const real=u*(c.feeding?8.35:5.8),phase=c.feeding&&real>3.96?real-3.96:real;
+   const focusPull=smooth8(.09,1.07,phase)*(1-smooth8(1.98,2.82,phase))*glide;
+   span*=1-focusPull*.217;
+   aim[0]=mix(aim[0],-.09,focusPull);aim[1]-=.34*focusPull;
+ }
+ const dist=flight?7.46:7.18,y=flight?-.21+.72*u:1.94;
+ const sweep=glide*(flight?-1.96+3.49*smooth8(0,1,u):-.84+1.48*u);
+ const view=add(aim,[sweep,y,Math.sqrt(dist*dist-y*y-sweep*sweep)]);
+ const fov=2*Math.atan(span/(2*ratio*dist));
+ if(flight){forestScene8(m,true,t);catch8(m,c)}
+ else{
+   // Reuse the stationary nest, trunk and canopy throughout the feeding shot.
+   if(!c.environment){
+      const set=new Mesh();forestScene8(set,false,0);roost8(set,c.feeding,0);
+      c.environment=set.a
+   }
+   m.a=c.environment.slice();
+   meal8(m,c)
+ }
+ return {eye:view,at:aim,fov,sky}
+}
+
+const flesh8=["510c18","861424","ac1625","e53535","ee7b72","e3a692","902531","b83a45","6d182e","d46c69","f0aa9a","b28151","ffce94"].map(color);
+// A single continuous path drives both mandibles, the bit being pulled,
+// the transfer point and the chick's swallowing motion.
+function meal8(m,c){
+ const feeding=c.feeding,u=c.t/c.duration,t=u*(feeding?8.35:5.8);
+ const second=t>3.96&&feeding,cycle=second?t-3.96:t;
+ const S=(a,b)=>smooth8(a,b,cycle),pulse=(a,b,d,e)=>S(a,b)*(1-S(d,e));
+ const dip=pulse(.28,.95,1.13,2.02),strain=pulse(.98,1.51,1.86,2.12);
+ const nip=pulse(1.12,1.29,1.32,1.49);
+ const bend=feeding?pulse(1.99,2.95,3.16,3.55):0;
+ const offer=feeding?pulse(2.05,2.88,3.19,3.64):0;
+ const swallow=feeding?pulse(3.14,3.37,3.58,3.92):pulse(2.61,2.82,3.34,3.77);
+ const yRest=1.23+.055*Math.cos(3*t);
+ const idle=[-.225+.043*Math.sin(3*t),yRest,.167];
+ let bill=mixVec(idle,[second?.13:-.035,.126,.402],dip);
+ bill[0]-=nip*.09+.11*strain;
+ bill[1]+=.101*nip+.056*Math.sin(t*38)*strain;
+ bill[2]+=.15*strain;
+ if(feeding){
+   bill=mixVec(bill,[.981,.525,.27],bend);
+   bill[1]+=Math.sin(bend*PI)*.104
+ }else{
+   bill[1]+=.32*swallow;
+   bill[0]-=.085*swallow
+ }
+ const mouth=mixVec([1.217,.26+.053*Math.sin(7*t),.229],[1.046,.55,.241],offer);
+ mouth[1]+=.102*swallow;
+ const jaw=pulse(.55,.87,1.02,1.16)+pulse(2.88,3.09,3.24,3.4)+(!feeding?pulse(2.3,2.55,2.82,2.97):0);
+ const beg=pulse(2.04,2.45,3.08,3.28)+.3*pulse(.07,.29,.43,.61);
+ const cut=c.graphic?smooth8(1.02,1.73,t):0;
+ const tear=cut*(1+.16*strain+.19*(feeding?smooth8(5,5.82,t):smooth8(1.42,2.24,t)));
+ // The shoulders and the pinned flank follow the pull until the tissue parts.
+ const pull=strain*(1-S(1.58,1.94));
+ const shift=[-.022*pull,.047*pull-.045,0];
+ const body=localMesh8(m,(x,y,z)=>[x+shift[0],y+shift[1]+.035*pull*x,z]);
+ presa8(body,c.q,t,0,tear,1);
+ mae8(m,t,bill,jaw,strain);
+ if(feeding)cria8(m,t,mouth,beg,swallow);
+ if(cut>.001)viscera8(m,shift,bill,t,cycle,cut,strain);
+ const take=S(1.07,1.55),handoff=feeding?S(2.89,3.18):S(2.42,2.77);
+ const consume=feeding?S(3.13,3.48):S(2.67,3.04);
+ const size=take*(1-consume);
+ if(size>.005){
+   const food=c.graphic?flesh8[2]:flesh8[11],highlight=c.graphic?flesh8[4]:flesh8[12];
+   const receiver=feeding?add(mouth,[.032+consume*.18,-.032,-.016]):add(bill,[-.23,.034,-.089]);
+   const from=add(bill,[-.026,-.006,.011]);
+   const piece=mixVec(from,receiver,handoff);
+   m.ball(piece,mul([.094,.057,.086],size),food,4,8);
+   const sag=size*(.211-(feeding?.072:.026)*handoff);
+   const bottom=add(piece,[.06*size*Math.sin(cycle*10),-sag,.04]);
+   const mid=add(mixVec(piece,bottom,.55),[-.036,.009,.023]);
+   m.tube(piece,mid,.082*size,.071*size,food,7);
+   m.tube(mid,bottom,.07*size,.037*size,c.graphic?flesh8[7]:flesh8[12],7);
+   m.tube(add(piece,[0,0,.063*size]),add(mid,[0,0,.058*size]),.017*size,.008*size,highlight,4)
+ }
+ if(cut>.05){
+    m.ball(add(bill,[0,.027,0]),mul([.033,.047,.034],cut),flesh8[1],3,6);
+    if(feeding&&(second||t>3.15))m.ball(add(mouth,[0,.01,.003]),[.023,.021,.025],flesh8[2],3,6)
+ }
+}
+function viscera8(m,shift,bill,t,cycle,cut,strain){
+ const [dark,venous,red,bright,rose,cream,liver,pink,burgundy,loop,light]=flesh8;
+ const wound=add(shift,[0,.087,.34]);
+ const line=(a,b,r,s,col)=>m.tube(a,b,r,s,col,5);
+ const wet=(v,x,y,z,c)=>m.ball(v,[x,y,z],c,3,7);
+ const timeSince=t-1.02,spill=smooth8(1.52,2.35,t),stretch=smooth8(1.11,1.81,cycle);
+ // Dark cavity, lobes and the two layers of the opening.
+ wet(wound,.238*cut,.102*cut,.042,dark);
+ wet(add(wound,[-.093,.025,.035]),.128*cut,.071*cut,.077,burgundy);
+ wet(add(wound,[.11,.008,.023]),.094*cut,.088*cut,.064,liver);
+ for(let j=0;j<4;j++){
+    const x=(j-1.64)*.111,dx=Math.sin(j*47)*.04;
+    const v=add(wound,[x,.045,.045]);
+    const l=Math.min([.79,.98,.93,.85][j],timeSince*(1.13+j*.37));
+    const end=add(v,[dx*l,-.475*l,.036]);
+    const mid=add(mixVec(v,end,.47),[-dx*.63,0,.011]);
+    line(v,mid,.04*cut,.024*cut,venous);line(mid,end,.026*cut,.01*cut,red);
+    if(l>.87){
+      const dt=(t+j*.203)%.61;
+      const drop=add(end,[.006,-dt*dt*4,.058*dt]);
+      if(drop[1]>-.448)wet(drop,.018,.041,.018,bright);
+      wet([x+dx,-.407,.51+.035*Math.sin(j)],(.203+.033*j)*spill,.038,.233*spill,j%2?venous:dark)
+    }
+ }
+ // Successive loops slip over the edge of the wound and settle under gravity.
+ for(let j=0;j<3;j++){
+    const emerge=smooth8(1.45+j*.24,2.26+j*.28,t);
+    if(emerge<=.001)continue;
+    let prev;
+    for(let i=0;i<=16;i++){
+      const r=i/16,a=PI*r,s=Math.sin(a),sag=emerge*[.312,.441,.259][j];
+      const v=add(wound,[(j-1)*.123-.066*Math.cos(a)+s*(.081*Math.sin(2*a+j)+.095*Math.sin(8*t-j)*(1-emerge)+.058*Math.cos(5*a+j)+.043*Math.sin(t*3+j)),
+         -.013-s*sag+.048*Math.sin(3*a+j)*emerge+.03*s*strain,
+         .051+s*(.177+.083*j)*emerge+.078*Math.sin(a*2+1.2*j)]);
+      if(prev){
+         line(prev,v,.039*emerge,.041*emerge,j===1?pink:loop);
+         line(add(prev,[.006,.009,.033*emerge]),add(v,[.006,.009,.033*emerge]),.009*emerge,.008*emerge,j===1?rose:light)
+      }
+      prev=v
+    }
+ }
+ if(cycle>1.02&&cycle<1.95){
+    const start=add(wound,[cycle===t?-.032:.115,.029,.075]);
+    const top=add(bill,[-.035,-.056,.03]);
+    const shrink=1-smooth8(1.73,1.94,cycle);
+    const strength=cut*shrink*smooth8(1.02,1.16,cycle);
+    for(let s of [-1,1]){
+      const a=add(start,[s*.109,0,.016]),b=add(top,[.02*s,0,.01]);
+      const bend=add(mixVec(a,b,.49),[.028*Math.sin(t*18),-.092*stretch,.045]);
+      line(a,bend,.082*strength,.033*strength,s<0?red:pink);
+      if(strength>.08){
+        const flap=add(mixVec(a,bend,.4),[s*.064*strength,.01,.045*strength]);
+        m.tri(a,flap,bend,s<0?bright:venous);
+        m.tri(a,add(a,[.1*s,0,0]),flap,s<0?liver:rose)
+      }
+      line(bend,b,.032*strength,.048*strength,s<0?bright:liver)
+    }
+ }
+ // Once it separates, the drips follow ballistic arcs, never the beak.
+ const d=cycle-1.83;
+ if(d>0&&d<.7)for(let j=0;j<11;j++){
+   const v=[-.235+Math.sin(j*12.1)*1.02*d,.79+(.51+Math.sin(j)*.8)*d-5.9*d*d,.455+.6*d*Math.cos(3*j)];
+   const radius=.009+.011*(j%3);
+   if(v[1]>-.39)wet(v,radius,radius*1.56,radius,j%2?red:bright)
+ }
+}
+
 function render(){
  const w=Math.max(1,cv.clientWidth),h=Math.max(1,cv.clientHeight),dpr=Math.min(window.devicePixelRatio||1,gpu?1.45:1.12,Math.sqrt(2200000/(w*h)));
  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
  gl.viewport(0,0,cv.width,cv.height);const isHome=state==="home";
  let sky=worldWeather==="chuva"?color("9aabac"):worldWeather==="tarde"?color("e5bd91"):worldWeather==="fogo"?color("b9b8a0"):color("b8dfdc"),fog=sky,at,fov=PI/3.05;
  const m=new Mesh();
- if(isHome){
+ if(cinema8){
+  const camera8=shoot8(m,w/h);
+  eye=camera8.eye;at=camera8.at;fov=camera8.fov;sky=fog=camera8.sky
+ }else if(isHome){
   const o=[35+Math.sin(homeT*.35)*5,79+Math.sin(homeT*.6)*1.1,-145+Math.sin(homeT*.18)*11];
   const portrait=w<h;
   const radius=portrait?Math.max(18,10*h/w):14.6;
@@ -1786,13 +2728,13 @@ function render(){
   }
   m.perchFloats=m.a.length;
   const subject=activeAnimal(),tooClose=subject&&!attack&&distance(p.pos,subject.pos)<4.4;
-  if(camera!==1&&!tooClose)harpy(m,p.pos,p.yaw,p.pitch,isFlapping(),p.grabAnim>0,1.12);
+  if(camera!==1&&!tooClose)harpy(m,p.pos,p.yaw,p.pitch,isFlapping(),p.grabAnim>0,1.12,false,carry?.q?{q:carry.q,t:time-carry.since+3.1,graphic:detail8}:null);
   else if(p.grabAnim>0){
    const T=oriented(p.pos,p.yaw,p.pitch);
    for(let s of [-1,1])for(let k=0;k<3;k++)m.tube(T(s*.6+(k-1)*.09,-.6,2.8),T(s*.6+(k-1)*.1,-.76,3.6),.07,.012,C.talon,5);
   }
 
-  if(carry){let under=add(p.pos,[0,-1.4,0]);if(carry.q)animal(m,carry.q,under,.8);else m.tube(add(under,[-1,0,0]),add(under,[1,0,.5]),.14,.1,C.branch,6)}
+  if(carry&&!carry.q){let under=add(p.pos,[0,-1.4,0]);m.tube(add(under,[-1,0,0]),add(under,[1,0,.5]),.14,.1,C.branch,6)}
   for(let q of prey){
    if(q!==locked&&q!==previewPrey&&distance(q.pos,p.pos)>(cpu?145:200))continue;
    if(!q.alive||q.extraIguana)continue;
@@ -1820,7 +2762,8 @@ function render(){
   for(let o of particles){m.ball(o.pos,[.2,.055,.4],C.white,2,4)}
   if(worldWeather==="fogo")for(const q of fires){for(let j=0;j<5;j++){const yy=5+j*10+Math.sin(worldTime*1.3+j)*1.5;const dx=Math.sin(worldTime*.7+j)*2+j*.85;m.ball(add(q,[dx,yy,0]),[4+j*1.8,6+j*1.5,4+j*1.8],mul(color("8c8a79"),1-j*.028),3,7)}m.tube(add(q,[0,0,0]),add(q,[Math.sin(worldTime*7)*2,10,0]),5.2,.4,color("bc6c32"),7);m.tube(add(q,[0,1,0]),add(q,[Math.cos(worldTime*9),7,0]),2.9,.12,color("eaba56"),6)}
  }
- viewproj=matmul(perspective(fov,w/h,.3,950),lookAt(eye,at,horizonRoll()));if(cpu){renderSoftware(m,eye,at,fov,sky);return}gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);gl.uniformMatrix4fv(loc.vp,false,viewproj);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.fog,fog);gl.uniform1f(loc.atmosphere,worldWeather==="chuva"?.0058:worldWeather==="fogo"?.0047:.0036);
+ viewproj=matmul(perspective(fov,w/h,.3,950),lookAt(eye,at,horizonRoll()));if(cpu){renderSoftware(m,eye,at,fov,sky);return}gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);gl.uniformMatrix4fv(loc.vp,false,viewproj);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.fog,fog);gl.uniform1f(loc.atmosphere,cinema8?.011:worldWeather==="chuva"?.0058:worldWeather==="fogo"?.0047:.0036);
+ if(!cinema8){
  cameraUniforms();
  gl.uniform1f(loc.cut,0);bindDraw(staticBuffer,terrainCount);
  gl.uniform1f(loc.cut,isHome?0:1);
@@ -1829,6 +2772,7 @@ function render(){
  for(const chunk of staticChunks){
    const offset=[chunk.x-eye[0],0,chunk.z-eye[2]],dist=len(offset);
    if(dist<430&&dot(offset,direction)>-95)bindDraw(chunk.buffer,chunk.count);
+ }
  }
  if(m.a.length){
    gl.bindBuffer(gl.ARRAY_BUFFER,dynBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.a),gl.DYNAMIC_DRAW);
@@ -1965,6 +2909,7 @@ function updateHud(){
 function openModal(title,html,kind){modalKind=kind;$("modalTitle").textContent=title;$("modalBody").innerHTML=html;if(!$("modal").open)$("modal").showModal();$("modal").scrollTop=0;$("close").hidden=kind==="result"}
 function closeModal(){if($("modal").open)$("modal").close()}
 function home(){
+ clearScene8();
  state="home";paused=false;training=false;resetGuide();resetControls();closeModal();
  $("home").hidden=false;$("playui").hidden=true;makeWorld(609,"claro",false,false);
  $("play").textContent=records.unlock?"Continuar campanha":"Iniciar campanha";
@@ -2440,9 +3385,14 @@ function pause(){
  if(!flying())return;
  paused=true;const wasBraking=input.brake;resetControls();input.brake=wasBraking;lookPitch=p.pitch;
  openModal("Voo pausado",`<p><b>${flightSchool?"Treino de voo":mission.title}</b> · ${score} pontos</p><p>${flightSchool||training?$("nextStep").textContent:mission.desc}</p>${masteryCard(false)}
- <div class="dialogactions"><button id="resume" class="primary">Continuar voo</button><button id="reset" class="secondary">Reiniciar</button><button id="instructions" class="secondary">Guia ilustrado</button><button id="moreBtns" class="secondary" ${training||flightSchool?"hidden":""}>${extraButtons?"Menos botões":"Mais botões"}</button><button id="audioPause" class="secondary">${soundOn?"Desativar":"Ativar"} som</button><button id="exit" class="secondary">Menu</button></div>`,"pause");
+ <div class="dialogactions"><button id="resume" class="primary">Continuar voo</button><button id="reset" class="secondary">Reiniciar</button><button id="instructions" class="secondary">Guia ilustrado</button><button id="moreBtns" class="secondary" ${training||flightSchool?"hidden":""}>${extraButtons?"Menos botões":"Mais botões"}</button><button id="detailPause" class="secondary" ${training||flightSchool?"hidden":""}>Cenas de caça</button><button id="audioPause" class="secondary">${soundOn?"Desativar":"Ativar"} som</button><button id="exit" class="secondary">Menu</button></div>`,"pause");
  $("resume").onclick=()=>{paused=false;closeModal();last=0};$("reset").onclick=()=>flightSchool?trainFlight():start(mission.i,training,expedition);$("instructions").onclick=showHelp;$("exit").onclick=home;
  $("moreBtns").onclick=()=>{extraButtons=!extraButtons;syncActions();$("moreBtns").textContent=extraButtons?"Menos botões":"Mais botões"};
+ $("detailPause").onclick=()=>{showHunt8();
+   $("huntPlay").textContent="Continuar voo";$("huntPlay").onclick=()=>{closeModal();paused=false;last=0};
+   $("huntCampaign").textContent="Voltar à pausa";$("huntCampaign").onclick=()=>{paused=false;pause()};
+   $("samplePlay").hidden=true;$("samplePrey").hidden=true;$("h8demo").hidden=true
+ };
  $("audioPause").onclick=()=>{toggleSound();$("audioPause").textContent=(soundOn?"Desativar":"Ativar")+" som"};
 }
 function toggleFocus(){
@@ -2562,6 +3512,7 @@ for(const surface of [$("stick"),cv]){
  for(const ev of ["pointerup","pointercancel","lostpointercapture"])surface.addEventListener(ev,releaseSteering);
 }
 window.addEventListener("keydown",e=>{
+ if(cinema8){sceneKey8(e);return}
  if(!flying()||e.altKey||e.ctrlKey||e.metaKey)return;
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Escape"].includes(e.code))e.preventDefault();
  if(e.repeat)return;
@@ -2596,6 +3547,7 @@ function renderSoftware(mesh,cam,at,fov,sky){
  if(horizon<H+pad){const top=Math.max(-pad,horizon);ctx.fillStyle=rgba(fog(C.ground,280));ctx.fillRect(-pad,top,W+2*pad,H+pad-top)}
  for(let i=0;i<13;i++){let x=W*i/12,y=horizon+Math.sin(i*1.7)*H*.013;ellipse(x,y,W*.13,H*.055,rgba(fog(color("5e826e"),380)))}
  if(roll)ctx.restore();
+ if(!cinema8){
  // River and terrain are projected from the same 3D world coordinates.
  for(let z=-520;z<520;z+=18){let p1=proj([riverX(z)-24,3,z]),p2=proj([riverX(z)+24,3,z]),p3=proj([riverX(z+18)+24,3,z+18]),p4=proj([riverX(z+18)-24,3,z+18]);if(p1&&p2&&p3&&p4){let d=(p1.z+p3.z)/2;if(d<540)draws.push({d:d+4,draw:()=>poly([p1,p2,p3,p4],rgba(fog(C.river,d)))})}}
  const holes=openings();
@@ -2633,6 +3585,7 @@ function renderSoftware(mesh,cam,at,fov,sky){
    if(o.lesson||o.ledge||Math.abs(cam[0]-o.a[0])>145||Math.abs(cam[2]-o.a[2])>145)continue;
    solidLine(o,o.trunk?C.bark:o.vine?C.leaf[5]:C.branch)
  }
+ }
  // Dynamic polygon mesh renders articulated wings, other animals, gates and cargo.
  const a=mesh.a;for(let i=0;i<a.length;i+=27){let p0=proj([a[i],a[i+1],a[i+2]]),p1=proj([a[i+9],a[i+10],a[i+11]]),p2=proj([a[i+18],a[i+19],a[i+20]]);if(!p0||!p1||!p2)continue;if(Math.max(p0.x,p1.x,p2.x)<0||Math.min(p0.x,p1.x,p2.x)>W||Math.max(p0.y,p1.y,p2.y)<0||Math.min(p0.y,p1.y,p2.y)>H)continue;let d=(p0.z+p1.z+p2.z)/3,l=.72+.35*Math.abs(dot([a[i+3],a[i+4],a[i+5]],[-.45,.8,.4])),col=rgba(fog(mul([a[i+6],a[i+7],a[i+8]],l),d));if(i<mesh.perchFloats&&d<6)continue;
   draws.push({d,draw:()=>poly([p0,p1,p2],col)})}
@@ -2640,7 +3593,12 @@ function renderSoftware(mesh,cam,at,fov,sky){
 }
 function loop(t){
  let remaining=last?Math.min(.14,(t-last)/1000):0;last=t;
- if(state==="home"){homeT+=remaining;worldTime+=remaining}
+ if(cinema8){
+   if(cinema8.hold&&cinema8.frozenSize===cv.clientWidth+"x"+cv.clientHeight){requestAnimationFrame(loop);return}
+   cinema8.frozenSize=cinema8.hold?cv.clientWidth+"x"+cv.clientHeight:null;
+   advance8(remaining)
+ }
+ else if(state==="home"){homeT+=remaining;worldTime+=remaining}
  else while(remaining>0&&flying()){const dt=Math.min(remaining,.025);tickWorld(dt);remaining-=dt}
  render();
  if(flying()){
@@ -2654,5 +3612,5 @@ try{if(!gpu&&!cpu)throw new Error("Renderização indisponível");if(gpu)setupGL
  else if(location.hash==="#campanha")start(records.unlock);
  else if(location.hash==="#aneis")start(0);
  else if(location.hash==="#voo")trainFlight();
- else{makeWorld(609,"claro",false,false);if(location.hash==="#fases")showStages();else if(location.hash==="#guia")showHelp()}
+ else{makeWorld(609,"claro",false,false);if(location.hash==="#predacao")showHunt8();else if(location.hash==="#fases")showStages();else if(location.hash==="#guia")showHelp()}
  requestAnimationFrame(loop)}catch(e){console.error(e);$("play").disabled=true;$("free").disabled=true;$("stages").disabled=true;$("home").style.background="#f4f7e9";$("home").querySelector("p").textContent="Não foi possível iniciar o motor 3D. Tente abrir a página em um navegador com WebGL habilitado."}
