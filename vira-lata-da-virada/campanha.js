@@ -12,7 +12,7 @@ const stages=[
  '2.15 jacare | 3.55 onda | 5.15 gato | 6.65 jacare | 7.92 barril | 9.3 bar2 | 10.85 agente | 12.4 cao | 13.7 onda | 14.85 jacare | 16.1 onda | 17.62 rede'],
  ['Galerias','Escape dos jatos de vapor!',2,0,.76,19.6,
  '2.1 vapor | 3.65 bueiro | 5 agente | 6.48 gato | 7.78 vapor | 9.04 barril | 10.3 bravo | 11.65 bueiro | 12.9 vapor | 14.2 gato | 15.6 agente | 16.82 vapor | 18.1 rede'],
- ['Campinho','Corra atrás da bola e faça gols!',2,1,.73,19.6,
+ ['Campinho','Faça gols e desvie das bolas com X!',2,1,.73,19.6,
  '2.2 bola | 3.9 bola | 5.3 cao | 6.66 bola | 7.9 pipa | 9.29 agente | 10.6 bar2 | 12.16 bola | 13.37 bravo | 14.6 bueiro | 15.75 bola | 16.9 bola | 18.32 rede'],
  ['Parque de Diversões','Passe por baixo das pipas!',3,0,.772,21,
  '2 pipa | 3.42 carrinho | 4.68 cao | 5.95 agente | 7.3 pipa | 8.55 barril | 9.93 bar2 | 11.4 rede | 12.73 moto | 13.86 carrinho | 14.97 grade | 16.15 pipa | 17.34 bravo | 18.47 carrinho | 19.62 agente'],
@@ -24,7 +24,7 @@ const stages=[
 const small=['cone','grade','lixo'],dogs=['cao','bravo'],talk=['cao','bravo','gato','bola','moto']
 const h={bueiro:5,vapor:31,bola:25,bravo:24,cao:20,barril:20,agente:37,rede:32,jacare:17,carrinho:26,onda:20,cone:15,lixo:18,grade:16}
 const isBar=o=>['bar','bar2','final'].includes(o.type)
-const speed=(i)=>.17+i*.007
+const speed=(i)=>(.17+i*.007)*1.16
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const laneOf=e=>e.lane||0
 const delta=(a,e)=>e.time-a.t-(a.moveX||0)/speed(a.id)
@@ -38,7 +38,7 @@ function move(a,dt,dx=0,dy=0){
  else if(!dx)a.face=1
 }
 const windowS={bueiro:.134,vapor:.095,bravo:.091,cao:.087,bola:.073,agente:.073,jacare:.106,rede:.06}
-const near=(a)=>a.events.find(e=>!e.done&&talk.includes(e.type)&&delta(a,e)<=1.65&&delta(a,e)>=-.25&&sameLane(a,e,1.05))
+const near=(a)=>a.events.find(e=>!e.done&&!e.trap&&talk.includes(e.type)&&delta(a,e)<=1.65&&delta(a,e)>=-.25&&sameLane(a,e,1.05))
 const missions=[
  ['Faça as pazes','talk',['cao','bravo'],1],
  ['Pule os carrinhos','pass',['carrinho'],3],
@@ -62,6 +62,13 @@ function stage(id,rand=Math.random){
   const wobble=(rand()-.5)*(id<3?.18:.10)
   return {type,time:time+(isBar(o)?0:wobble),id:n,lane:type==='rede'?0:isBar(o)?-1:([0,-1,1,0,1,-1][(n+id)%6]),done:false}
  })
+ // No Campinho sobram quatro bolas válidas para a missão.
+ const balls=events.filter(e=>e.type==='bola')
+ const count=id===4?2:id===6||id===7?1:0
+ for(let i=0;i<count&&balls.length;i++){
+  const [ball]=balls.splice(Math.floor(rand()*balls.length),1)
+  ball.trap=true
+ }
  const items=[{time:PACE,alt:17,kind:'rocket',lane:0}]
  for(const e of events){
   if(isBar(e))continue

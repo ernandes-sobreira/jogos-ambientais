@@ -14,7 +14,7 @@ const lessons=[
   ['ATRÁS','A','Acerte o agente da van para deter a rede.'],
   ['FRENTE','D','Afaste o homem com o puçá antes que ele chegue.'],
   ['FRENTE','D','Intercepte o rojão antes que ele atinja o Caramelo.']]],
- ['latido','O poder do latido','paw','O latido acalma cães e chuta bolas soltas. Ao ver alguém lançar uma bola, Caramelo muda de cenário: PULAR salta; CORRER acelera.',[
+ ['latido','O poder do latido','paw','LATIR chuta bolas comuns. Bola vermelha com X tira uma vida! Pule ou desvie. No campinho, use CORRER e PULAR.',[
   ['RAIVA','','Se um rojão te atingir, a mira se inverte. Use LATIR para se acalmar.'],
   ['LATIR','F','Espere o gato chegar perto e dê um latido.'],
   ['RESGATE','','O gato corre para casa. O coração confirma o resgate.']]],
@@ -30,7 +30,7 @@ const lessons=[
   ['LATIR','F','Use LATIR quando o foguete vier para devolvê-lo.'],
   ['SOCO','Espaço','Aproveite a abertura para acertar um soco.'],
   ['COMBO','','Emende outro soco ou chute antes que o rival se defenda.']]],
- ['resgate','Escolta até o abrigo','casinha','LATIR afasta os agentes. Você mantém os animais reunidos se for pego. A terceira captura encerra o resgate.',[
+ ['resgate','Escolta até o abrigo','casinha','Encostou no agente, ele te pega! Use LATIR antes do contato. Três capturas encerram o resgate. Na campanha, resgate sem captura vale uma vida.',[
   ['BUSCAR','Espaço','Toque na chave ou use BUSCAR para abrir a gaiola.'],
   ['REUNIR','Setas','Toque em cada bicho ou use BUSCAR de novo. Siga a seta amarela.'],
   ['ABRIGO','Espaço','Com todos juntos, toque em ABRIGO. A zona da casinha é segura, sem agentes.']]],

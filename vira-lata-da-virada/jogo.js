@@ -413,7 +413,7 @@ function runEvent(evt,e){
      if(foe){
        offerEncounter(foe,e);return true
      }
-     if(e.type==='bola'&&!a.ballThrown){
+     if(e.type==='bola'&&!e.trap&&!a.ballThrown){
        a.ballThrown=true;e.done=true;e.chased=true
        enterStory(D.ball(r.id,e));return true
      }
@@ -451,7 +451,7 @@ function runEvent(evt,e){
    a.hearts--;a.shake=zoom.matches?0:.25
    Som.play(r.fall?'splash':'hit')
    if(!a.hearts){r.ended=true;a.lose=1.07;Som.music(false);Som.play('siren')}
-   else say(r.fall?'Caiu no bueiro!':e.type==='pipa'?'Passe por baixo!':C.dogs.includes(e.type)?'Use o latido!':'A carrocinha se aproximou!',.74)
+   else say(e.trap?'Bola com X! -1 vida':r.fall?'Caiu no bueiro!':e.type==='pipa'?'Passe por baixo!':C.dogs.includes(e.type)?'Use o latido!':'A carrocinha se aproximou!',.74)
    break
  }
  }
@@ -556,7 +556,8 @@ function hud(){
    const d=r.events.find(o=>!o.done&&C.delta(r,o)>=-.18&&C.delta(r,o)<1.85&&C.sameLane(r,o,.69))
    if(d&&d.type!=='caixa'&&!C.isBar(d)){
     const k=d.type,dt=C.delta(r,d)
-    if(C.talk.includes(k))info=k==='bola'?'Bola! Use LATIR!':k==='moto'?'Derrube ou use LATIR para turbo!':k==='gato'?'Gatinho! Use LATIR!':'Cão bravo! Use LATIR!'
+    if(d.trap){warn=true;info='Bola com X! Pule ou desvie!'}
+    else if(C.talk.includes(k))info=k==='bola'?'Bola! Use LATIR!':k==='moto'?'Derrube ou use LATIR para turbo!':k==='gato'?'Gatinho! Use LATIR!':'Cão bravo! Use LATIR!'
     else if(!r.boost&&k==='pipa')info='Pipa! Fique no chão!'
     else if(!r.boost&&dt<1.05){
       warn=true
@@ -586,7 +587,7 @@ function update(dt){
    const dy=Number(held.has('ArrowDown'))-Number(held.has('ArrowUp'))
    A.rescueStep(a.special,dt,specialEvent,dx,dy)
   }else if(a.special.kind==='esgoto')Esgoto.step(a.special,dt,specialEvent)
-  else A.fightStep(a.special,dt*.81,specialEvent)
+  else A.fightStep(a.special,dt*.94,specialEvent)
  }else if(m){
   const dx=(held.has('ArrowRight')?1:0)-(held.has('ArrowLeft')?1:0)
   const dy=(held.has('ArrowDown')?1:0)-(held.has('ArrowUp')?1:0)
@@ -776,6 +777,12 @@ function sceneObjects(){
     if(k==='bola'&&!calm)y-=u*abs(sin(delta*7))*8
     const phase=hole?abs(delta)<.53?1:0:calm?1:0
     Perigos.draw(g,k,x,y,u,t,phase)
+    if(e.trap){
+      g.save();g.beginPath();g.arc(x,y-10*u,11*u,0,2*PI)
+      g.fillStyle='#d20c38';g.fill();g.strokeStyle=white;g.lineWidth=1.5*u;g.stroke()
+      lettering('X',x,y-10*u,14*u,white,2*u)
+      g.restore()
+    }
     if(C.dogs.includes(k)&&!calm&&delta>0)bubble('GRRR!',x,y-44*u,'#ffb392',10*u)
    }
    if(calm&&k!=='bola')icon('heart',x,roadLaneY(e.lane)-(42+sin(t*6)*2)*u,14*u,13*u)
@@ -1232,7 +1239,7 @@ function specialEvent(key,obj){
    add(100);break
  }
  case 'bump':
-   Som.play('hit');flash('Puçá! Você está protegido!',1.12);a.shake=zoom.matches?0:.16;break
+   Som.play('hit');flash('Pegou! '+d.catches+'/3 · Fuja!',1.12);a.shake=zoom.matches?0:.16;break
  case 'win':{
    if(drain){add(350+floor(d.left)*10);Som.play('win');break}
    const n=save?d.pups.length:1
@@ -1247,7 +1254,7 @@ function specialEvent(key,obj){
    if(a.quick){miniResults();return}
    if(d.won){
     if(d.event&&d.kind==='agente')runEvent('pass',d.event)
-    if(!drain)a.hearts=min(3,a.hearts+1)
+    if(!drain&&(!save||!d.catches))a.hearts=min(3,a.hearts+1)
     say(drain?'Escapou do esgoto! +350':save?'Bichos a salvo!':'Vitória do Caramelo!',.72)
    }else{
     a.hearts--;say(drain?'Esgoto! -1 vida':save?'Resgate falhou! -1 vida':'Perdeu a luta! -1 vida',.83)
@@ -1287,7 +1294,7 @@ function miniHUD(a,d){
  $('pulo').classList.toggle('pronto',!!(save?ready||!d.route.length:hot))
  $('lance').classList.toggle('pronto',!d.barkCD&&(save?A.danger(d):!hot))
  $('lance').classList.toggle('espera',d.barkCD>0)
- $('lance').style.setProperty('--folego',round(100*(1-d.barkCD/1.2))+'%')
+ $('lance').style.setProperty('--folego',round(100*(1-d.barkCD/(save?2.25:1.2)))+'%')
  const help=save?A.rescueGoal(d):A.coach(d)
  txt(tip,help)
 }
@@ -1503,7 +1510,8 @@ function renderRescue(r){
  }
  for(const o of r.guards)layer(o.y,()=>{
    const xx=px(o.x),yy=py(o.y)
-   dot(o,o.frozen?mint:'#ff3961',18)
+   dot(o,o.frozen?mint:'#ff3961',19)
+   if(o.tell>0&&!o.frozen)dot(o,gold,35-16*min(1,o.tell))
    g.save();g.translate(xx,yy);if(o.dir>0)g.scale(-1,1)
    Captura.agente(g,0,0,s*.83,o.frozen?0:t,o.frozen?0:.13+o.tell*.87);g.restore()
    if(o.tell>0&&!o.frozen)lettering('!',xx,yy-44*s,14*s,pink)

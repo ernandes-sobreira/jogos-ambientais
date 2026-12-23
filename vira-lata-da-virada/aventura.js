@@ -162,7 +162,7 @@ function guard(p,i,gate=false){
 function rescue(level){
  const [theme,places,blocks,key,guards]=maps[level]||maps[0]
  const duration=level===0?54:level===7?68:60
- let r={kind:'resgate',level,theme,t:0,started:false,lead:level<5?2:1.5,chorus:0,duration,left:duration,home:{x:37,y:185},x:65,y:182,dir:1,
+ let r={kind:'resgate',level,theme,t:0,started:false,lead:level<5?.58:.32,chorus:0,duration,left:duration,home:{x:37,y:185},x:65,y:182,dir:1,
    pups:places.map((p,i)=>{
     const cat=i===places.length-1
     return {...pt(p),cat,id:cat?4:(i+level)%4,locked:!!key&&!i,joined:null,plan:[],refresh:0}
@@ -262,7 +262,7 @@ function advance(p,target,step){
 function movePlayer(r,dt,dx,dy){
  r.moving=false
  if(r.bump)return
- const before={x:r.x,y:r.y},step=dt*116
+ const before={x:r.x,y:r.y},step=dt*128
  if(dx||dy){
   r.assist=false;r.route=[]
   const x=clamp(r.x+dx*step,12,288),y=clamp(r.y+dy*step,24,202)
@@ -287,9 +287,9 @@ function pursue(r,p,goal,step,gap){
  if(p.plan.length&&advance(p,p.plan[0],step))p.plan.shift()
 }
 function voice(r,emit,team){
- r.wave=.48;r.shield=max(r.shield,team?1.7:1.08)
- for(const o of r.guards)if(dist(r,o)<96){
-  o.frozen=o.gate?4:r.level<5?3:2.45
+ r.wave=.48;r.shield=max(r.shield,team?1.2:.42)
+ for(const o of r.guards)if(dist(r,o)<80&&visible(r,o,r.boxes)){
+  o.frozen=r.level<5?1.15:.9
   o.tell=0
  }
  if(r.gate?.frozen)r.blocked=false
@@ -297,7 +297,7 @@ function voice(r,emit,team){
 }
 function rescueBark(r,emit){
  if(r.barkCD>0||r.ending||r.done)return
- r.started=true;r.barkCD=1.2
+ r.started=true;r.barkCD=2.25
  voice(r,emit,false)
 }
 function danger(r){
@@ -306,7 +306,7 @@ function danger(r){
 function rescueGoal(r){
  if(r.ending||r.done)return r.won?'Todos no abrigo!':r.catches===3?'Puçá te pegou!':'Fim do tempo!'
  if(!r.started)return r.key?'Toque na chave ou em BUSCAR':'Toque num bicho ou em BUSCAR'
- if(r.t<r.until&&r.shield>1.5&&r.catches)return r.flash
+ if(r.t<r.until&&r.shield>.15&&r.catches)return r.flash
  if(r.followers.length===r.pups.length){
   if(dist(r,r.home)<27)return 'Espere a turma entrar no abrigo!'
   if(!r.route.length||dist(r.route.at(-1),r.home)>26)return 'Todos juntos! Toque em ABRIGO'
@@ -319,9 +319,9 @@ function rescueGoal(r){
  return r.assist?'BUSCAR ativo — LATIR para defender!':r.route.length?'Siga os círculos amarelos':'Toque num bicho ou em BUSCAR'
 }
 function bump(r,emit){
- r.shield=2.65;r.bump=.2;r.catches++
+ r.shield=1.18;r.bump=.2;r.catches++
  // Pausa a perseguição enquanto o jogador escolhe a próxima rota.
- for(const o of r.guards){o.tell=0;if(!o.gate)o.frozen=max(o.frozen,1.65)}
+ for(const o of r.guards){o.tell=0;if(!o.gate)o.frozen=max(o.frozen,.56)}
  if(r.catches>=3)r.left=0
  emit('bump')
 }
@@ -373,30 +373,30 @@ function rescueStep(r,dt,emit,dx=0,dy=0){
   if(arrival){
    let target={x:r.home.x-10+(i%3)*8,y:r.home.y-10+Math.floor(i/3)*15}
    if(r.boxes.some(b=>inside(target,b)))target=r.home
-   pursue(r,p,target,dt*142,4)
-  }else pursue(r,p,leader,dt*129,leader===r?34:28)
+   pursue(r,p,target,dt*155,4)
+  }else pursue(r,p,leader,dt*141,leader===r?34:28)
   leader=p
  }
  // A casinha e toda sua área de chegada são território seguro.
  const safe=58
  for(const o of r.guards){
-  if(r.lead)continue
+  if(r.lead&&dist(r,o)>35)continue
   o.frozen=max(0,o.frozen-dt)
   let target=r
-  if(o.i&&r.route.length&&dist(r,o)>48){
-   const f=min(1,24/(dist(r,r.route[0])||1))
+  if((o.i||r.level>=2)&&r.route.length&&dist(r,o)>48){
+   const f=min(1,40/(dist(r,r.route[0])||1))
    target={x:r.x+(r.route[0].x-r.x)*f,y:r.y+(r.route[0].y-r.y)*f}
   }
   if(dist(target,r.home)<safe+12)target=outsideShelter(r,o,safe+10)
-  const pace=r.level===0?24:r.level<5?32:r.level===7?43:37
+  const pace=r.level===0?65:r.level<5?86:r.level===7?107:98
   if(!o.frozen)pursue(r,o,target,dt*(pace-o.i*3),0)
   if(dist(o,r.home)<safe){const p=outsideShelter(r,o,safe+5);o.x=p.x;o.y=p.y;o.plan=[];o.tell=0}
   if(o.frozen){o.tell=0;continue}
 
-  // A rede só cai depois do aviso. Dá tempo de desviar ou usar o latido.
-  if(dist(r,r.home)>safe&&!r.shield&&dist(r,o)<23&&visible(r,o,r.boxes)){
-   o.tell+=dt/(r.level===0?1.08:r.level<5?.87:.73)
-   if(o.tell>=1){o.tell=0;bump(r,emit);break}
+  // Contato direto captura. Na borda do puçá há tempo de reagir.
+  if(dist(r,r.home)>safe&&!r.shield&&dist(r,o)<35&&visible(r,o,r.boxes)){
+   o.tell+=dt/(r.level===0?.38:r.level<5?.32:.27)
+   if(dist(r,o)<=19||o.tell>=1){o.tell=0;bump(r,emit);break}
   }else o.tell=0
  }
  r.blocked=false
