@@ -1772,7 +1772,7 @@ function beginScene8(kind,q,after){
  $("animal8").textContent=q.sp.name;
  $("pause8").textContent="Pausar";$("bar8").style.transform="scaleX(0)";
  $("next8").textContent=kind==="catch"&&(demo||after==="eat")?"Avançar":demo?"Voltar":"Pular";
- updateStory8();last=0
+ syncMusic10();updateStory8();last=0
 }
 function endScene8(){
  const c=cinema8;
@@ -1786,7 +1786,7 @@ function endScene8(){
  if(c.after==="nest"&&M()===25)finalGuard();
  else if(c.after==="nest"||c.after==="eat"||c.after==="pair")checkWin();
  if(!flying())return;
- if(c.after==="cargo"){
+ syncMusic10();if(c.after==="cargo"){
     specificHint(trailTarget()?"Passe pela árvore azul antes da entrega.":M()===24?"Você tem 55 s para chegar ao ninho.":"Presa nas garras. Voe até o ninho.",2.2)
  }
  syncActions();updateHud()
@@ -1827,7 +1827,7 @@ function rustle8(length,hz){
 }
 function hold8(){
  if(!cinema8)return;
- cinema8.hold=!cinema8.hold;
+ cinema8.hold=!cinema8.hold;syncMusic10();
  $("pause8").textContent=cinema8.hold?"Continuar":"Pausar";last=0
 }
 $("pause8").onclick=hold8;$("next8").onclick=endScene8;
@@ -4046,8 +4046,8 @@ function updateHud(){
  pista9();syncActions();drawRadar();updateMarkers();
 }
 
-function openModal(title,html,kind){modalKind=kind;$("modalTitle").textContent=title;$("modalBody").innerHTML=html;if(!$("modal").open)$("modal").showModal();$("modal").scrollTop=0;$("close").hidden=kind==="result"}
-function closeModal(){if($("modal").open)$("modal").close()}
+function openModal(title,html,kind){syncMusic10();modalKind=kind;$("modalTitle").textContent=title;$("modalBody").innerHTML=html;if(!$("modal").open)$("modal").showModal();$("modal").scrollTop=0;$("close").hidden=kind==="result"}
+function closeModal(){if($("modal").open)$("modal").close();syncMusic10()}
 function home(){
  clearScene8();
  state="home";mission=missions[0];paused=false;training=false;resetGuide();resetControls();closeModal();
@@ -4495,7 +4495,7 @@ function showHelp(){
  ${playing?"":'<div class="gf-trials"><button id="gfFly">Treinar voo</button><button id="gfHunt">Caça guiada</button></div>'}</section>`,"help");
  function leave(){
    closeModal();
-   if(playing){last=0;paused=false}
+   if(playing){last=0;paused=false;syncMusic10()}
  }
  function paint(){
   const pages=chapters[group].pages,[code,head,body]=pages[step],end=step===pages.length-1;
@@ -4545,15 +4545,20 @@ function pause(){
  if(!flying())return;
  paused=true;const wasBraking=input.brake;resetControls();input.brake=wasBraking;lookPitch=p.pitch;
  openModal("Voo pausado",`<p><b>${flightSchool?"Treino de voo":mission.title}</b> · ${score} pontos</p><p>${flightSchool||training?$("nextStep").textContent:mission.desc}</p>${masteryCard(false)}
- <div class="dialogactions"><button id="resume" class="primary">Continuar voo</button><button id="reset" class="secondary">Reiniciar</button><button id="instructions" class="secondary">Guia ilustrado</button><button id="moreBtns" class="secondary" ${training||flightSchool?"hidden":""}>${extraButtons?"Menos botões":"Mais botões"}</button><button id="detailPause" class="secondary" ${training||flightSchool?"hidden":""}>Cenas de caça</button><button id="audioPause" class="secondary">${soundOn?"Desativar":"Ativar"} som</button><button id="exit" class="secondary">Menu</button></div>${registro9()?pagina9(M()):""}`,"pause");
+ <div id="panel10" role="group" aria-label="Áudio do jogo">
+   <div class="mix10"><button id="musicPause">Música</button><button id="audioPause">Efeitos</button></div>
+   <label for="volume10"><span>Vigília nas copas <small id="songTime10"></small></span><output id="volumeValue10" for="volume10"></output></label>
+   <input id="volume10" type="range" min="5" max="100" step="5" aria-label="Volume da música">
+ </div>
+ <div class="dialogactions"><button id="resume" class="primary">Continuar voo</button><button id="reset" class="secondary">Reiniciar</button><button id="instructions" class="secondary">Guia ilustrado</button><button id="moreBtns" class="secondary" ${training||flightSchool?"hidden":""}>${extraButtons?"Menos botões":"Mais botões"}</button><button id="detailPause" class="secondary" ${training||flightSchool?"hidden":""}>Cenas de caça</button><button id="exit" class="secondary">Menu</button></div>${registro9()?pagina9(M()):""}`,"pause");
  $("resume").onclick=()=>{paused=false;closeModal();last=0};$("reset").onclick=()=>flightSchool?trainFlight():start(mission.i,training,expedition,mission.legacy);$("instructions").onclick=showHelp;$("exit").onclick=home;
  $("moreBtns").onclick=()=>{extraButtons=!extraButtons;syncActions();$("moreBtns").textContent=extraButtons?"Menos botões":"Mais botões"};
  $("detailPause").onclick=()=>{showHunt8();
-   $("huntPlay").textContent="Continuar voo";$("huntPlay").onclick=()=>{closeModal();paused=false;last=0};
+   $("huntPlay").textContent="Continuar voo";$("huntPlay").onclick=()=>{closeModal();paused=false;syncMusic10();last=0};
    $("huntCampaign").textContent="Voltar à pausa";$("huntCampaign").onclick=()=>{paused=false;pause()};
    $("samplePlay").hidden=true;$("samplePrey").hidden=true;$("h8demo").hidden=true
  };
- $("audioPause").onclick=()=>{toggleSound();$("audioPause").textContent=(soundOn?"Desativar":"Ativar")+" som"};
+ soundPanel10();
 }
 function toggleFocus(){
  if(manualMode()&&flying()){precisionMode();return}
@@ -4569,9 +4574,143 @@ function toggleView(){
  showNotice(["Câmera atrás da harpia","Pelos olhos da harpia","Vista do alto"][camera],1.25);
  syncActions();tone(400+camera*70,.08)
 }
+// One score for the full campaign. Let the HTML player stream and loop the
+// track. Web Audio changes the mix without touching the game's effects bus.
+const prefKey10="senhora-copas-audio";
+let musicOn10=true,musicVolume10=.55,musicReady10=false;
+let track10=null,gain10=null,level10=-1,pending10=0,failed10=false,unloaded10=false;
+try{
+ const pref=JSON.parse(localStorage.getItem(prefKey10)||"{}");
+ musicOn10=pref.music!==false;
+ soundOn=pref.fx===true;
+ if(Number.isFinite(pref.volume))musicVolume10=clamp(pref.volume,.05,1)
+}catch{}
+function saveAudio10(){
+ try{localStorage.setItem(prefKey10,JSON.stringify({music:musicOn10,volume:musicVolume10,fx:soundOn}))}catch{}
+}
+function audioLabels10(){
+ const on=musicOn10&&!failed10;
+ const label=failed10?"Tentar música":on?"Música ligada":"Música desligada";
+ $("musicHome").setAttribute("aria-pressed",String(on));
+ $("musicHome").title="Vigília nas copas · "+(on?"Desligar música":"Ligar música");
+ write("musicText10",label);
+ const desc=soundOn?"Desativar efeitos":"Ativar efeitos";
+ $("sound").title=desc;$("sound").setAttribute("aria-label",desc);setActive("sound",soundOn);
+ if($("musicPause")){
+   $("musicPause").textContent=label;
+   $("musicPause").setAttribute("aria-pressed",String(on));
+   $("audioPause").textContent=soundOn?"Efeitos ligados":"Efeitos desligados";
+   $("audioPause").setAttribute("aria-pressed",String(soundOn));
+   $("volume10").value=String(Math.round(musicVolume10*100));
+   $("volume10").disabled=!on;
+   write("volumeValue10",Math.round(musicVolume10*100)+"%")
+ }
+}
+function setLevel10(v){
+ if(!track10||v===level10)return;
+ level10=v;
+ if(gain10){
+   const g=gain10.gain,t=audio.currentTime;
+   g.cancelScheduledValues(t);
+   g.setTargetAtTime(v,t,.14)
+ }else track10.volume=v
+}
+function musicError10(){
+ failed10=true;pending10=0;
+ if(track10)track10.pause();
+ audioLabels10()
+}
+function createTrack10(){
+ const player=new Audio();
+ player.loop=true;
+ player.preload="auto";
+ player.addEventListener("error",musicError10);
+ // Routing through a GainNode also supports devices with fixed media volume.
+ try{
+   const Ctx=window.AudioContext||window.webkitAudioContext;
+   if(Ctx){
+     audio=audio||new Ctx();
+     if(audio.createMediaElementSource){
+       const g=audio.createGain();
+       g.gain.value=0;g.connect(audio.destination);
+       audio.createMediaElementSource(player).connect(g);
+       gain10=g
+     }
+   }
+ }catch{}
+ player.src="vigilia.mp3";
+ return player
+}
+function shouldPlay10(){
+ return musicOn10&&musicReady10&&!failed10&&!unloaded10&&!document.hidden&&
+   (cinema8?!cinema8.hold:state==="play"&&!paused)
+}
+function syncMusic10(){
+ if(!shouldPlay10()){
+   if(track10&&(pending10||!track10.paused)){
+     pending10=0;track10.pause()
+   }
+   return
+ }
+ try{
+   if(!track10)track10=createTrack10();
+   // Lower the score for wing, prey and nest sounds. Let it rise on approach.
+   const dramatic=mission.weather==="fogo"||mission.type==="watch"||attack||scout?.mark;
+   const mix=cinema8 ? .48 : dramatic ? 1 : .82;
+   setLevel10(musicVolume10*mix);
+   if(pending10||!track10.paused)return;
+   const mark={};pending10=mark;
+   const started=track10.play();
+   const done=()=>{if(pending10===mark)pending10=0};
+   const rejected=err=>{
+     if(pending10!==mark)return;
+     pending10=0;
+     if(err?.name==="NotAllowedError"||err?.name==="AbortError")musicReady10=false;
+     else musicError10()
+   };
+   if(started?.then)started.then(done,rejected);else done()
+ }catch{musicError10()}
+}
+function gesture10(e){
+ if(document.hidden||e?.repeat||e?.isTrusted===false)return;
+ musicReady10=true;
+ syncMusic10();
+ if((musicOn10||soundOn)&&audio&&(audio.state==="suspended"||audio.state==="interrupted")){
+   try{audio.resume()?.catch?.(()=>{})}catch{}
+ }
+}
+function toggleMusic10(){
+ if(failed10){
+   failed10=false;musicOn10=true;
+   if(track10)track10.load()
+ }else musicOn10=!musicOn10;
+ saveAudio10();audioLabels10();syncMusic10()
+}
+function soundPanel10(){
+ const elapsed=Math.floor(track10?.currentTime||0);
+ write("songTime10",elapsed?"· "+Math.floor(elapsed/60)+":"+String(elapsed%60).padStart(2,"0"):"");
+ $("musicPause").onclick=toggleMusic10;
+ $("audioPause").onclick=toggleSound;
+ $("volume10").oninput=e=>{
+   musicVolume10=clamp(Number(e.target.value)/100,.05,1);
+   write("volumeValue10",Math.round(musicVolume10*100)+"%");
+   saveAudio10();syncMusic10()
+ };
+ audioLabels10()
+}
+$("musicHome").onclick=toggleMusic10;
+audioLabels10();
+for(const event of ["pointerdown","pointerup","keydown","click"])
+ document.addEventListener(event,gesture10,true);
+// In a click handler the player can be mounted after capture (e.g. Start).
+document.addEventListener("click",gesture10);
+document.addEventListener("visibilitychange",syncMusic10);
+window.addEventListener("pagehide",()=>{unloaded10=true;syncMusic10()});
+window.addEventListener("pageshow",()=>{unloaded10=false;syncMusic10()});
+
+
 function toggleSound(){
- soundOn=!soundOn;const desc=soundOn?"Desativar som":"Ativar som";
- $("sound").title=desc;$("sound").setAttribute("aria-label",desc);setActive("sound",soundOn);tone(420,.12)
+ soundOn=!soundOn;saveAudio10();audioLabels10();tone(420,.12)
 }
 function cancelPower(){
  input.flap=input.dive=false;p.flapAnim=p.diveAnim=0;
@@ -4607,8 +4746,8 @@ function stopPower(token,cancel=false){
 }
 $("play").onclick=()=>start(records.unlock);$("training").onclick=()=>start(3,true);
 $("stages").onclick=showStages;$("free").onclick=()=>start(25);$("ranking").onclick=showRanking;$("help").onclick=showHelp;
-$("close").onclick=()=>{closeModal();if(state==="play")paused=false};
-$("modal").addEventListener("cancel",e=>{if(modalKind==="result"){e.preventDefault();return}if(state==="play")paused=false});
+$("close").onclick=()=>{closeModal();if(state==="play")paused=false;syncMusic10()};
+$("modal").addEventListener("cancel",e=>{if(modalKind==="result"){e.preventDefault();return}if(state==="play")paused=false;syncMusic10()});
 // Use pointerdown so a second finger works while the first is steering. A
 // synthetic mouse click following the touch must not toggle the action again.
 function bindButton(id,action,held=false){
@@ -4674,6 +4813,7 @@ for(const surface of [$("stick"),cv]){
 window.addEventListener("keydown",e=>{
  if(cinema8){sceneKey8(e);return}
  if(!flying()||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.code==="KeyM"&&!e.repeat){toggleMusic10();return}
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Escape"].includes(e.code))e.preventDefault();
  if(e.repeat)return;
  if((training||flightSchool&&!["Space","KeyG","ArrowLeft","ArrowRight","KeyA","KeyD"].includes(e.code))&&!["KeyH","KeyC","KeyE","KeyP","Escape"].includes(e.code))return;
@@ -4752,6 +4892,7 @@ function renderSoftware(mesh,cam,at,fov,sky){
  draws.sort((a,b)=>b.d-a.d);for(const entry of draws){if(entry.opacity!=null)ctx.globalAlpha=entry.opacity;entry.draw();if(entry.opacity!=null)ctx.globalAlpha=1}
 }
 function loop(t){
+ syncMusic10();
  let remaining=last?Math.min(.14,(t-last)/1000):0;last=t;
  if(cinema8){
    if(cinema8.hold&&cinema8.frozenSize===cv.clientWidth+"x"+cv.clientHeight){requestAnimationFrame(loop);return}
@@ -4773,4 +4914,14 @@ try{if(!gpu&&!cpu)throw new Error("Renderização indisponível");if(gpu)setupGL
  else if(location.hash==="#aneis")start(0);
  else if(location.hash==="#voo")trainFlight();
  else{makeWorld(609,"claro",false,false);if(location.hash==="#predacao")showHunt8();else if(location.hash==="#fases")showStages();else if(location.hash==="#ciclo"||location.hash==="#diario")diario9(location.hash==="#diario");else if(location.hash==="#guia")showHelp()}
+ try{
+   const url=new URL(location.href);
+   const versionTag=/^#(?:v(?:er(?:s[aã]o|sion)?)?[-_]?\d+|vers[aã]o.*)$/i.test(decodeURIComponent(url.hash));
+   const routeTag=/^#(?:ciclo|diario|fases|guia|treino|iguana|campanha|aneis|voo|predacao|fase-[0-9]+)$/.test(url.hash);
+   if(url.searchParams.has("v")||url.searchParams.has("versao")||versionTag||routeTag){
+     url.searchParams.delete("v");url.searchParams.delete("versao");
+     if(versionTag||routeTag)url.hash="";
+     history.replaceState(history.state,"",url.pathname+url.search+url.hash)
+   }
+ }catch{}
  requestAnimationFrame(loop)}catch(e){console.error(e);$("play").disabled=true;$("free").disabled=true;$("stages").disabled=true;$("home").style.background="#f4f7e9";$("home").querySelector("p").textContent="Não foi possível iniciar o motor 3D. Tente abrir a página em um navegador com WebGL habilitado."}
