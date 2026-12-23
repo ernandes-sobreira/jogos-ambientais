@@ -126,7 +126,19 @@ body{background:#eef3fa}
 </div>
 <dialog class="menu-modal" id="menuDialog"><div class="menu-head"><h2>Mente em Jogo</h2><button class="iconbtn" id="closeMenu" aria-label="Fechar menu">×</button></div>
 <nav class="tabs" aria-label="Jogos"><button class="tab active" data-tab="run"><span aria-hidden="true">×3</span>Corrida numérica</button><button class="tab" data-tab="words"><span aria-hidden="true">Aa</span>Letras soltas</button><button class="tab" data-tab="memory"><span aria-hidden="true">◆</span>Memória de pares</button><button class="tab" data-tab="focus"><span aria-hidden="true">16</span>Caça-números</button><button class="tab" data-tab="sum"><span aria-hidden="true">Σ</span>Soma exata</button><button class="tab" data-tab="trail"><span aria-hidden="true">↗</span>Rastro de luz</button><button class="tab" data-tab="lights"><span aria-hidden="true">✦</span>Apaga-luzes</button><button class="tab" data-tab="ink"><span aria-hidden="true">Ab</span>Cores em conflito</button></nav>
-<div class="menu-menu"><button class="small-btn" id="profile">Recordes <b id="recordTop">0</b></button><button class="small-btn" id="sound" aria-label="Ativar som">Som ♪</button></div>
+<div class="menu-menu"><button class="small-btn" id="profile">Recordes <b id="recordTop">0</b></button></div>
+<div class="mix"><button id="sound">Som ligado</button><details><summary>Volume</summary><div><label>Música<input type="range" id="bgVolume" min="0" max="100"></label><label>Efeitos<input type="range" id="fxVolume" min="0" max="100"></label></div></details></div>
+<style>
+#menuDialog .mix details{display:block;border:0;padding:0}#menuDialog .mix summary{margin-bottom:0}
+.mix{display:flex;align-items:flex-start;justify-content:center;gap:8px;margin:12px 0 0;flex-wrap:wrap}
+.mix button,.mix summary{cursor:pointer;border:0;font:600 14px/20px system-ui;border-radius:18px;padding:10px 15px;color:#475473;background:#f1f3fa}
+.mix button[aria-pressed=true]{color:#4430ad;background:#eae6ff}
+.mix button:before{content:"♫ ";margin-right:4px}
+.mix details[open]{flex-basis:100%;text-align:center}
+.mix details[open] summary{width:fit-content;margin:auto}
+.mix label{display:flex;align-items:center;justify-content:space-between;font:600 14px system-ui;padding:0 10px}
+.mix input{width:70%;height:34px;accent-color:#6047d4}
+</style>
 <details id="phaseDetails"><summary>Fases da corrida <span class="phase-total">30</span></summary><section class="panel" id="levelsPanel"><label for="chapterSelect" class="chapter-caption">Grupo de fases</label><select id="chapterSelect" class="chapter-select"><option value="0">1–5 · Fundamentos</option><option value="1">6–10 · Multiplicação e divisão</option><option value="2">11–15 · Raízes e potências</option><option value="3">16–20 · Porcentagens e frações</option><option value="4">21–25 · Expressões e cubos</option><option value="5">26–30 · Desafios de mestre</option></select><p id="chapterProgress" class="chapter-progress"></p><div class="level-grid" id="levels"></div></section></details>
 <a class="back" href="../">‹ Jogos Ambientais</a><div hidden><span id="gameTitle"></span><span id="gameSubtitle"></span><span id="levelTag"></span><span id="record"></span><span id="recordUnit"></span><span id="played"></span><span id="clearRow"><span id="cleared"></span></span><div id="tips"></div></div>
 </dialog>
@@ -162,7 +174,7 @@ body{background:#eef3fa}
 #menuDialog .tab:after{content:'›';margin-left:auto;color:#616e90;font-size:23px}
 .back{display:block;text-align:center;padding:12px 0 2px;font-weight:650;color:#5143bc;text-decoration:none;font-size:14px}
 #menuDialog.home::backdrop{background:radial-gradient(ellipse at top left,#dfd9ff,transparent 70%),linear-gradient(#f7f9ff,#d5f7ef)}
-#menuDialog.home :is(.menu-menu,details,#closeMenu){display:none}
+#menuDialog.home :is(.menu-menu,#phaseDetails,#closeMenu){display:none}
 #menuDialog.home h2{margin:6px auto 10px;font-size:28px;letter-spacing:-.055em}
 #menuDialog.home .tab{background:#f3f5fc;color:#182342;border:1px solid #e8ebf5;box-shadow:none}
 #menuDialog .tab:hover{background:#ebe7ff}
@@ -226,9 +238,112 @@ const LEVEL_COUNT=levels.length;
 data.cleared=[...new Set(data.cleared.filter(n=>Number.isInteger(n)&&n>=1&&n<=LEVEL_COUNT))];
 data.unlocked=Math.min(LEVEL_COUNT,Math.max(1,Number(data.unlocked)||1,...data.cleared.map(n=>n+1)));
 data.run.phaseBests??={};
-let tab='run',level=1,state='ready',value=10,score=0,correct=0,mistakes=0,combo=0,distance=0,rows=[],nextRow=0,playerLane=0,targetLane=0,last=performance.now(),clock=0,flash=0,particles=[],sound=false,audioCtx,toastTimer,runToken=0,viewW=800,viewH=500,runGoal=0,hits=0,mathCount=0,avoided=0,runSpeed=3.8,maxValue=99999999,runMaximum=0,chapterView=0;
+let tab='run',level=1,state='ready',value=10,score=0,correct=0,mistakes=0,combo=0,distance=0,rows=[],nextRow=0,playerLane=0,targetLane=0,last=performance.now(),clock=0,flash=0,particles=[],toastTimer,runToken=0,viewW=800,viewH=500,runGoal=0,hits=0,mathCount=0,avoided=0,runSpeed=3.8,maxValue=99999999,runMaximum=0,chapterView=0;
 const random=(a,b)=>Math.floor(Math.random()*(b-a+1))+a, shuffle=items=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=random(0,i);[a[i],a[j]]=[a[j],a[i]]}return a}, fmt=n=>Math.round(n).toLocaleString('pt-BR');
-function beep(f=490,t=.08){if(!sound)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();let osc=audioCtx.createOscillator(),g=audioCtx.createGain();osc.type='sine';osc.frequency.value=f;g.gain.setValueAtTime(.10,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+t);osc.connect(g);g.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+t)}catch{}}
+// Várzea • 68 bpm, compasso de quatro tempos. Cada volta alterna a resposta do piano.
+const music=(()=>{
+ const key='mente-mix-1',beat=60/68;
+ let volume=[55,60],on=true,c,piano,fx,out,next,bar=0,timer,stop;
+ try{
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(saved&&[saved.m,saved.f].every(x=>Number.isFinite(x)&&x>=0&&x<=100)){
+   volume=[saved.m,saved.f];on=!!saved.on
+  }
+ }catch{}
+ const knobs=[$('bgVolume'),$('fxVolume')],toggle=$('sound');
+ function sync(){
+  toggle.textContent=on?'Som ligado':'Som desligado';toggle.setAttribute('aria-pressed',String(on));
+  knobs.forEach((k,i)=>k.value=volume[i]);
+  try{localStorage.setItem(key,JSON.stringify({on,m:volume[0],f:volume[1]}))}catch{}
+  if(!c)return;
+  const t=c.currentTime;
+  piano.gain.setTargetAtTime((volume[0]/100)**1.4*(tab==='trail'?.38:1),t,.075);
+  fx.gain.setTargetAtTime((volume[1]/100)**1.4,t,.025);
+ }
+ function build(){
+  c=new (window.AudioContext||window.webkitAudioContext)();
+  out=c.createGain();out.gain.value=0;
+  const limit=c.createDynamicsCompressor();limit.threshold.value=-11;limit.knee.value=9;limit.ratio.value=5;
+  out.connect(limit).connect(c.destination);
+  piano=c.createGain();fx=c.createGain();piano.connect(out);fx.connect(out);
+  // Reflexões estéreo com agudos amortecidos.
+  for(const side of [-1,1]){
+   const delay=c.createDelay(),filter=c.createBiquadFilter(),send=c.createGain(),pan=c.createStereoPanner();
+   delay.delayTime.value=beat*(side<0?.375:.625);filter.frequency.value=1450;
+   send.gain.value=.23;pan.pan.value=side*.68;
+   piano.connect(delay);delay.connect(filter).connect(send);send.connect(delay);send.connect(pan).connect(out)
+  }
+  next=c.currentTime+.04;sync()
+ }
+ function voice(bus,midi,t,d,a,v,pan=0){
+  const dest=c.createStereoPanner();dest.pan.value=pan;dest.connect(bus);
+  const hz=440*2**((midi-69)/12);
+  function partial(r,amp,duration,attack){
+   const o=c.createOscillator(),g=c.createGain();o.frequency.value=hz*r;
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+attack);
+   g.gain.exponentialRampToValueAtTime(.00004,t+duration);
+   g.gain.linearRampToValueAtTime(0,t+duration+.03);
+   o.connect(g).connect(dest);o.start(t);o.stop(t+duration+.04)
+  }
+  partial(1,v,d,a);
+  if(a>.15)partial(1.003,v*.48,d,a*1.13);
+  else{partial(2.003,v*.23,d*.59,a*.75);partial(3.01,v*.075,d*.32,a*.55)}
+ }
+ const chords=[[38,57,62,66,76],[35,54,57,62,73],[31,55,59,62,69],[33,52,57,62,71],
+ [35,54,59,62,69],[42,57,62,66,76],[40,55,59,62,71],[33,57,59,64,69]];
+ const lines=[[78,76,74],[73,69],[71,74,78],[76],[74,73,69],[66,69],[71,76,74],[69],
+ [69,74],[78,81,78],[74,71],[69,71,76],[78,74],[76,74,69],[71,69],[64,69,74]];
+ function schedule(){
+  const now=c.currentTime;
+  if(next<now)next=now+.025;
+  while(next<now+.45){
+   const [bass,...h]=chords[bar%8],t=next;
+   voice(piano,bass,t,5,.1,.15);
+   h.forEach((n,i)=>voice(piano,n,t+i*.05,6.6,.88,.055,(i-1.5)*.34));
+   voice(piano,h[1],t+.08,3.6,.026,.1,-.22);
+   if(bar%4!==3)voice(piano,h[2],t+beat*.52,3,.028,.075,.22);
+   const line=lines[bar%16];
+   line.forEach((n,i)=>{
+    if(i===2&&bar>=16&&bar%3===0)return;
+    voice(piano,n,t+beat*(bar%2?[1.48,2.05,3.02]:[1,2.48,3.05])[i],3.8,.026,.108-i*.016,.14)
+   });
+   next+=beat*4;bar++
+  }
+ }
+ function play(){
+  if(!on||document.hidden||!volume.some(Boolean))return;
+  try{
+   if(!c)build();
+   if(c.state!=='running')c.resume().catch(()=>{});
+   if(timer)return;
+   clearTimeout(stop);out.gain.setTargetAtTime(.92,c.currentTime,.06);
+   schedule();timer=setInterval(schedule,160)
+  }catch{on=false;toggle.textContent='Áudio indisponível'}
+ }
+ function quiet(){
+  if(!c)return;
+  clearInterval(timer);timer=null;clearTimeout(stop);
+  out.gain.setTargetAtTime(0,c.currentTime,.016);
+  stop=setTimeout(()=>c.suspend().catch(()=>{}),120)
+ }
+ function cue(kind,i=0){
+  if(!on||!c||!volume[1]||document.hidden)return;
+  const scale=[50,52,54,57,59,62,64,66,69,71,74,76,78,81,83,86];
+  const notes={win:[62,66,69,76,74],yes:[69,74],miss:[57,52],start:[62,69],tap:[scale[5+i%5]],trail:[scale[i]],combo:[scale[5+i%9]]}[kind];
+  notes.forEach((n,j)=>voice(fx,n,c.currentTime+.008+j*(kind==='win'?.145:.098),
+   kind==='win'?1.95:kind==='trail'?.82:.64,.013,(kind==='tap'?.105:.17)*Math.min(1,660/(440*2**((n-69)/12))),kind==='trail'?((i%4)-1.5)*.19:0))
+ }
+ toggle.onclick=()=>{on=!on;if(on&&!volume.some(Boolean))volume=[55,60];sync();if(on){play();cue('start')}else quiet()};
+ knobs.forEach((k,i)=>{
+  k.oninput=()=>{volume[i]=+k.value;on=volume.some(Boolean);sync();on?play():quiet()};
+  if(i)k.onchange=()=>cue('yes')
+ });
+ function unlock(e){if(e.target!==toggle&&(!timer||c?.state!=='running'))play()}
+ for(const event of ['click','keydown','pointerup'])document.addEventListener(event,unlock,true);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)quiet();else if(c)play()});
+ sync();return {cue,sync}
+})();
+
 const op=(type,n=0,d=0)=>({type,n,d});
 const obstacleKinds=['barrier','spikes','pit'];
 const isObstacle=o=>obstacleKinds.includes(o.type);
@@ -429,7 +544,7 @@ function startSpeed(){return 3.8+Math.min(8,level-1)*.16+Math.max(0,level-9)*.04
 function speedAt(progress){return startSpeed()*(1+.83*Math.max(0,Math.min(1,progress)))}
 function start(){
  if(tab!=='run')return;if(state!=='ready')prepare(level);
- state='running';resting(false);data.run.played++;save();updateSide();$('overlay').hidden=true;last=performance.now();beep(700)
+ state='running';resting(false);data.run.played++;save();updateSide();$('overlay').hidden=true;last=performance.now();music.cue('start')
 }
 function move(delta){if(state!=='running'||tab!=='run')return;targetLane=Math.max(-1,Math.min(1,targetLane+delta))}
 function pauseRun(){
@@ -454,7 +569,7 @@ function endRun(win,reason){
  const accuracy=mathCount?Math.round(correct/mathCount*100):0;
  const phaseBest=data.run.phaseBests[level]??{efficiency:0,score:0};
  if(complete){data.run.phaseBests[level]={efficiency:Math.max(phaseBest.efficiency,efficiency),score:Math.max(phaseBest.score,score)};}
- let record=score>data.run.best;data.run.best=Math.max(data.run.best,score);save();updateStats();beep(win?920:185,.25);
+ let record=score>data.run.best;data.run.best=Math.max(data.run.best,score);save();updateStats();music.cue(win?'win':'miss');
  const compareLabel=complete?'Máximo possível nesta pista':'Máximo até este ponto';
  const percentage=(Math.round(efficiency*10)/10).toLocaleString('pt-BR',{maximumFractionDigits:1});
  showDialog('<h2>'+(win?(level===LEVEL_COUNT?'Campanha concluída!':'Fase '+level+' concluída!'):'Fim da corrida')+'</h2><p class="result-reason">'+reason+(record?' · Novo recorde!':'')+'</p><div class="result-values"><div><span>Seu número final</span><strong>'+fmt(value)+'</strong></div><div><span>'+compareLabel+'</span><strong>'+fmt(benchmark)+'</strong></div></div><div class="result-percent"><strong>'+percentage+'%</strong><span>do máximo '+(complete?'da pista':'até aqui')+'</span></div><div class="result-bar"><i style="width:'+efficiency+'%"></i></div><p class="result-gap">'+(delta?'Faltaram '+fmt(delta)+' para o máximo.':'Você atingiu o máximo possível!')+(!complete?'<br>Máximo da pista inteira: <b>'+fmt(runMaximum)+'</b>.':'')+'</p><div class="result-meta"><span>Pontos <b>'+fmt(score)+'</b></span><span>Melhores escolhas <b>'+accuracy+'%</b></span><span>Desvios <b>'+avoided+'</b></span></div>'+(win&&level<LEVEL_COUNT?'<button class="primary" data-act="next">Próxima fase</button><button class="secondary" data-act="same">Repetir esta pista</button>':'<button class="primary" data-act="same">Repetir esta pista</button><button class="secondary" data-act="retry">Sortear outra pista</button>')+resultReview(),'result');
@@ -464,12 +579,12 @@ function collide(r){
  r.done=true;r.chosen=lane;r.actualBefore=old;r.actualAfter=apply(old,o);r.revealed=true;r.revealAt??=distance-1;nextRow++;
  let color='#14c9a1';
  if(r.kind==='obstacle'){
-   if(o.type==='safe'){avoided++;score+=75;showToast('Desviou!');beep(720);updateStats();return;}
-   hits++;combo=0;value=apply(old,o);score=Math.max(0,score-90);flash=-1;color='#ff668c';showToast('Impacto '+hits+'/3 · '+label(o));beep(135,.15);
+   if(o.type==='safe'){avoided++;score+=75;showToast('Desviou!');music.cue('yes');updateStats();return;}
+   hits++;combo=0;value=apply(old,o);score=Math.max(0,score-90);flash=-1;color='#ff668c';showToast('Impacto '+hits+'/3 · '+label(o));music.cue('miss');
  }else{
    mathCount++;value=apply(old,o);const good=value===best;
-   if(good){correct++;combo++;score+=85+Math.min(combo,10)*12+Math.max(0,Math.min(300,value-old));showToast(label(o)+(combo>1?'  ·  Combo '+combo+'!':'  ·  Melhor escolha!'));flash=1;beep(520+Math.min(combo,8)*30)}
-   else{mistakes++;combo=0;score=Math.max(0,score+(value>old?30:-45));showToast(label(o)+(value<old?'  ·  Perdeu valor':'  ·  Havia opção melhor'));flash=value<old?-1:.35;beep(value<old?180:350);color=value<old?'#ff668c':'#a689ff';}
+   if(good){correct++;combo++;score+=85+Math.min(combo,10)*12+Math.max(0,Math.min(300,value-old));showToast(label(o)+(combo>1?'  ·  Combo '+combo+'!':'  ·  Melhor escolha!'));flash=1;music.cue('combo',Math.min(combo,8))}
+   else{mistakes++;combo=0;score=Math.max(0,score+(value>old?30:-45));showToast(label(o)+(value<old?'  ·  Perdeu valor':'  ·  Havia opção melhor'));flash=value<old?-1:.35;music.cue('miss');color=value<old?'#ff668c':'#a689ff';}
  }
  const p=project(0,lane-1),size=Math.min(viewW*.12,60);
  for(let j=0;j<24;j++)particles.push({x:p.x+(Math.random()-.5)*size,y:p.y-12-Math.random()*size,vx:(Math.random()-.5)*340,vy:-Math.random()*190-35,t:0,life:.35+Math.random()*.55,c:color,s:3+Math.random()*6,a:Math.random()*6.28});
@@ -582,7 +697,7 @@ document.addEventListener('keydown',e=>{if(tab!=='run'||$('menuDialog').open||do
 $('dialog').addEventListener('click',e=>{let a=e.target.closest('[data-act]')?.dataset.act;if(a==='start'||a==='retry'||a==='same'){if(a==='retry')prepare(level);if(a==='same')prepare(level,true);start()}if(a==='levels')openMenu(true);if(a==='next'){prepare(Math.min(LEVEL_COUNT,level+1));start()}if(a==='resume')pauseRun();if(a==='closehelp'){if(state==='paused')pauseRun();else if(state==='ready')readyDialog();else prepare(level)}});
 $('chapterSelect').addEventListener('change',e=>{chapterView=Number(e.target.value);updateSide()});
 $('levels').addEventListener('click',e=>{let b=e.target.closest('[data-level]');if(b&&!b.disabled){if(tab!=='run')selectTab('run');prepare(Number(b.dataset.level));$('menuDialog').close()}});
-$('pause').addEventListener('click',()=>{if(tab==='run')pauseRun()});$('sound').addEventListener('click',()=>{sound=!sound;$('sound').textContent=sound?'Som ♫':'Som ♪';$('sound').setAttribute('aria-label',sound?'Desativar som':'Ativar som');beep(550)});
+$('pause').addEventListener('click',()=>{if(tab==='run')pauseRun()});
 $('help').addEventListener('click',()=>{if(gym[tab])return gymHelp();if(tab==='words'){wordHelp();return;}if(tab==='run'){if(state==='running')state='paused';showDialog('<h2>Como jogar</h2><p>Arraste para mudar de faixa. Escolha a operação que deixa seu número maior (ou reduz menos). √x é raiz quadrada, ∛x é raiz cúbica, x² e x³ são potências. Frações, porcentagens e logaritmos surgem nas fases avançadas. Resultados fracionários são arredondados para baixo. Evite três impactos. Na chegada, compare seu número com o máximo da pista.</p><button class="primary" data-act="closehelp">Entendi</button>')}else alert(tab==='memory'?'Toque dois cartões por vez. Encontre todos os pares usando poucos movimentos.':'Toque os números de 1 a 16 na ordem correta, o mais rápido possível.')});
 $('profile').addEventListener('click',()=>{if($('menuDialog').open)$('menuDialog').close();let dialog=document.createElement('dialog');dialog.style.cssText='border:1px solid #dce3f3;border-radius:20px;padding:22px;width:min(90vw,380px);color:#172342;';dialog.innerHTML='<h2 style="margin:0 0 18px">Meus recordes</h2>'+[['run','Corrida numérica'],['memory','Memória de pares'],['focus','Caça-números'],['words','Letras soltas'],...Object.entries(gym).map(([key,v])=>[key,v[0]])].map(([key,title])=>'<div class="scoreline"><span>'+title+'</span><strong>'+fmt(data[key].best)+' pts</strong></div>').join('')+'<p class="muted">Salvos somente neste navegador.</p><button class="primary">Fechar</button>';document.body.append(dialog);dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.showModal()});
 let miniToken=0,miniTimer=null,miniActive=false;function stopMini(){miniToken++;clearInterval(miniTimer);miniActive=false}
@@ -596,7 +711,7 @@ $('closeMenu').addEventListener('click',()=>$('menuDialog').close());
 function selectTab(which){
  if(which===tab){if($('menuDialog').open)$('menuDialog').close();return;}
  stopMini();if(state==='running'||state==='paused')prepare(level);
- $('other').classList.toggle('gymMode',!!gym[which]);$('other').classList.toggle('wordmode',which==='words');tab=which;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ $('other').classList.toggle('gymMode',!!gym[which]);$('other').classList.toggle('wordmode',which==='words');tab=which;music.sync();document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  const run=tab==='run';['hud','stage','progress','controls'].forEach(x=>$(x).classList.toggle('hide',!run));
  $('pause').classList.toggle('hide',!run);$('other').hidden=run;$('arcade').classList.toggle('mini-mode',!run);
  $('phaseDetails').hidden=!run;
@@ -605,9 +720,9 @@ function selectTab(which){
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
 function miniIntro(){stopMini();if(gym[tab])return gymIntro();if(tab==='words'){wordIntro();return;}let memory=tab==='memory';$('other').innerHTML='<div class="inside-card"><h2>'+(memory?'Memória de pares':'Caça-números')+'</h2><button class="primary" id="miniStart">Jogar</button></div>';$('miniStart').onclick=memory?memoryStart:focusStart}
-function miniEnd(points,title,desc){stopMini();let r=data[tab],isBest=points>r.best;r.best=Math.max(r.best,points);save();updateSide();$('other').innerHTML='<div class="inside-card"><h2>'+title+'</h2><div class="record">'+fmt(points)+' pts</div><p>'+desc+(isBest?'<br><strong>Novo recorde!</strong>':'')+'</p><button class="primary" id="miniAgain">Jogar novamente</button></div>';$('miniAgain').onclick=tab==='memory'?memoryStart:focusStart;beep(900,.2)}
-function memoryStart(){stopMini();let token=miniToken;miniActive=true;data.memory.played++;save();updateSide();let cards=shuffle([1,2,3,4,5,6,7,8,1,2,3,4,5,6,7,8]);let first=-1,locked=false,matched=new Set(),moves=0,startTime=performance.now();let syms=['','●','▲','◆','★','✚','⬟','✦','☾'];$('other').innerHTML='<div class="board"><div class="subhud"><span id="moves">Jogadas: 0</span><span id="miniTime">0 s</span></div><div class="memorygrid">'+cards.map((_,i)=>'<button aria-label="Carta '+(i+1)+'" data-i="'+i+'">?</button>').join('')+'</div><p class="other-note" id="pairCount">0 de 8 pares</p></div>';const btns=[...$('other').querySelectorAll('[data-i]')];miniTimer=setInterval(()=>{if(miniToken===token)$('miniTime').textContent=Math.floor((performance.now()-startTime)/1000)+' s'},250);function reveal(i){btns[i].classList.add('face');btns[i].textContent=syms[cards[i]];btns[i].setAttribute('aria-label','Carta '+(i+1)+': '+syms[cards[i]])}function hide(i){btns[i].classList.remove('face');btns[i].textContent='?';btns[i].setAttribute('aria-label','Carta '+(i+1))}btns.forEach((b,i)=>b.onclick=()=>{if(locked||matched.has(i)||i===first||miniToken!==token)return;reveal(i);beep(500);if(first<0){first=i;return}moves++;$('moves').textContent='Jogadas: '+moves;let a=first;first=-1;if(cards[a]===cards[i]){[a,i].forEach(k=>{matched.add(k);btns[k].classList.add('matched');btns[k].disabled=true});$('pairCount').textContent=matched.size/2+' de 8 pares';beep(690);if(matched.size===16){const secs=Math.round((performance.now()-startTime)/1000);miniEnd(Math.max(50,2000-moves*45-secs*5),'Todos os pares!','Você fez '+moves+' jogadas em '+secs+' segundos.')}}else{locked=true;setTimeout(()=>{if(miniToken!==token)return;hide(a);hide(i);locked=false},700)}})}
-function focusStart(){stopMini();let token=miniToken;miniActive=true;data.focus.played++;save();updateSide();let nums=shuffle(Array.from({length:16},(_,i)=>i+1)),n=1,errors=0,begin=performance.now();$('other').innerHTML='<div class="board"><div class="subhud"><span>Próximo: <strong id="nextNum">1</strong></span><span id="miniTime">0,0 s</span></div><div class="reflex-grid">'+nums.map(n=>'<button data-num="'+n+'">'+n+'</button>').join('')+'</div><p class="other-note" id="errorCount">Erros: 0</p></div>';miniTimer=setInterval(()=>{if(miniToken===token)$('miniTime').textContent=((performance.now()-begin)/1000).toFixed(1).replace('.',',')+' s'},100);$('other').querySelectorAll('[data-num]').forEach(b=>b.onclick=()=>{if(miniToken!==token||b.disabled)return;if(+b.dataset.num===n){b.disabled=true;b.classList.add('done');n++;beep(510+n*14);if(n===17){let sec=(performance.now()-begin)/1000;miniEnd(Math.max(50,Math.round(2500-sec*65-errors*100)),'Sequência completa!','Tempo: '+sec.toFixed(1).replace('.',',')+' s · '+errors+' erros.')}else $('nextNum').textContent=n}else{errors++;$('errorCount').textContent='Erros: '+errors;b.classList.add('bad');beep(180);setTimeout(()=>b.classList.remove('bad'),300)}})}
+function miniEnd(points,title,desc){stopMini();let r=data[tab],isBest=points>r.best;r.best=Math.max(r.best,points);save();updateSide();$('other').innerHTML='<div class="inside-card"><h2>'+title+'</h2><div class="record">'+fmt(points)+' pts</div><p>'+desc+(isBest?'<br><strong>Novo recorde!</strong>':'')+'</p><button class="primary" id="miniAgain">Jogar novamente</button></div>';$('miniAgain').onclick=tab==='memory'?memoryStart:focusStart;music.cue('win')}
+function memoryStart(){stopMini();let token=miniToken;miniActive=true;data.memory.played++;save();updateSide();let cards=shuffle([1,2,3,4,5,6,7,8,1,2,3,4,5,6,7,8]);let first=-1,locked=false,matched=new Set(),moves=0,startTime=performance.now();let syms=['','●','▲','◆','★','✚','⬟','✦','☾'];$('other').innerHTML='<div class="board"><div class="subhud"><span id="moves">Jogadas: 0</span><span id="miniTime">0 s</span></div><div class="memorygrid">'+cards.map((_,i)=>'<button aria-label="Carta '+(i+1)+'" data-i="'+i+'">?</button>').join('')+'</div><p class="other-note" id="pairCount">0 de 8 pares</p></div>';const btns=[...$('other').querySelectorAll('[data-i]')];miniTimer=setInterval(()=>{if(miniToken===token)$('miniTime').textContent=Math.floor((performance.now()-startTime)/1000)+' s'},250);function reveal(i){btns[i].classList.add('face');btns[i].textContent=syms[cards[i]];btns[i].setAttribute('aria-label','Carta '+(i+1)+': '+syms[cards[i]])}function hide(i){btns[i].classList.remove('face');btns[i].textContent='?';btns[i].setAttribute('aria-label','Carta '+(i+1))}btns.forEach((b,i)=>b.onclick=()=>{if(locked||matched.has(i)||i===first||miniToken!==token)return;reveal(i);music.cue('tap',cards[i]);if(first<0){first=i;return}moves++;$('moves').textContent='Jogadas: '+moves;let a=first;first=-1;if(cards[a]===cards[i]){[a,i].forEach(k=>{matched.add(k);btns[k].classList.add('matched');btns[k].disabled=true});$('pairCount').textContent=matched.size/2+' de 8 pares';music.cue('yes');if(matched.size===16){const secs=Math.round((performance.now()-startTime)/1000);miniEnd(Math.max(50,2000-moves*45-secs*5),'Todos os pares!','Você fez '+moves+' jogadas em '+secs+' segundos.')}}else{locked=true;music.cue("miss");setTimeout(()=>{if(miniToken!==token)return;hide(a);hide(i);locked=false},700)}})}
+function focusStart(){stopMini();let token=miniToken;miniActive=true;data.focus.played++;save();updateSide();let nums=shuffle(Array.from({length:16},(_,i)=>i+1)),n=1,errors=0,begin=performance.now();$('other').innerHTML='<div class="board"><div class="subhud"><span>Próximo: <strong id="nextNum">1</strong></span><span id="miniTime">0,0 s</span></div><div class="reflex-grid">'+nums.map(n=>'<button data-num="'+n+'">'+n+'</button>').join('')+'</div><p class="other-note" id="errorCount">Erros: 0</p></div>';miniTimer=setInterval(()=>{if(miniToken===token)$('miniTime').textContent=((performance.now()-begin)/1000).toFixed(1).replace('.',',')+' s'},100);$('other').querySelectorAll('[data-num]').forEach(b=>b.onclick=()=>{if(miniToken!==token||b.disabled)return;if(+b.dataset.num===n){b.disabled=true;b.classList.add('done');n++;music.cue('combo',n-2);if(n===17){let sec=(performance.now()-begin)/1000;miniEnd(Math.max(50,Math.round(2500-sec*65-errors*100)),'Sequência completa!','Tempo: '+sec.toFixed(1).replace('.',',')+' s · '+errors+' erros.')}else $('nextNum').textContent=n}else{errors++;$('errorCount').textContent='Erros: '+errors;b.classList.add('bad');music.cue('miss');setTimeout(()=>b.classList.remove('bad'),300)}})}
 prepare(Math.max(1,Math.min(LEVEL_COUNT,data.unlocked||1)));document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='running'&&tab==='run')pauseRun()});
 
 </script>
@@ -648,7 +763,7 @@ function playW(i){
  $('draft').onclick=e=>{const b=e.target.closest('[data-drop]');if(b){picked.splice(+b.dataset.drop,1);paintW()}};
  paintW();statsW()
 }
-function chooseW(j){if(!picked.includes(j)&&tiles[j]){picked.push(j);beep(440+30*picked.length);paintW()}}
+function chooseW(j){if(!picked.includes(j)&&tiles[j]){picked.push(j);music.cue('tap',picked.length-1);paintW()}}
 function paintW(msg=''){
  $('draft').innerHTML=picked.length?picked.map((j,k)=>'<button data-drop="'+k+'">'+tiles[j]+'</button>').join(''):'<span>Forme uma palavra</span>';
  $('letters').innerHTML=tiles.map((c,j)=>'<button data-tile="'+j+'" '+(picked.includes(j)?'disabled':'')+'>'+c+'</button>').join('');
@@ -656,9 +771,9 @@ function paintW(msg=''){
 }
 function submitW(){
  const k=picked.map(j=>tiles[j]).join('');if(k.length<3)return;
- if(!dict.has(k)){beep(180);picked=[];paintW(k+' não consta no banco desta fase.');return}
+ if(!dict.has(k)){music.cue('miss');picked=[];paintW(k+' não consta no banco desta fase.');return}
  picked=[];if(found.has(k)){paintW('Você já encontrou essa palavra.');return}
- found.add(k);pts+=k.length**2;progressW[wi]=[...found];data.words.best=Math.max(data.words.best,pts);save();updateSide();beep(760);
+ found.add(k);pts+=k.length**2;progressW[wi]=[...found];data.words.best=Math.max(data.words.best,pts);save();updateSide();music.cue('yes');
  paintW(dict.get(k)+'  +'+k.length**2+' pts');statsW()
 }
 function statsW(){
@@ -727,18 +842,18 @@ function gymPlay(p){
  return items.map((v,i)=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>{if(!busy)click(i,b)};grid.append(b);return b})
  }
  function done(){
- stopMini();d.best=Math.max(d.best,pts);d.stars[p]=Math.max(d.stars[p]||0,pts);save();updateSide();beep(920,.2);
+ stopMini();d.best=Math.max(d.best,pts);d.stars[p]=Math.max(d.stars[p]||0,pts);save();updateSide();music.cue('win');
  $('other').innerHTML='<section class="gx"><h2>Fase '+p+' concluída!</h2><div class="gxPts">'+pts+' / 1.000</div><p>Seu recorde nesta fase é '+d.stars[p]+' pontos.</p><button class="primary" id="gNext">'+(p===12?'Escolher fase':'Próxima fase')+'</button><button class="gxAgain" id="gAgain">Jogar novamente</button></section>';
  $('gNext').onclick=()=>p===12?gymIntro():gymPlay(p+1);$('gAgain').onclick=()=>gymPlay(p)
  }
- function right(max,next){busy=true;beep(760);msg.textContent='Acertou!';later(580,()=>{busy=false;msg.textContent='';if(++step===max)done();else next()})}
- function error(){score(50);beep(165);msg.textContent='Tente de novo · −50 pts'}
+ function right(max,next){busy=true;music.cue('yes');msg.textContent='Acertou!';later(580,()=>{busy=false;msg.textContent='';if(++step===max)done();else next()})}
+ function error(){score(50);music.cue('miss');msg.textContent='Tente de novo · −50 pts'}
  function sum(){
  let need=2+Math.floor((p-1)/4),nums=shuffle(Array.from({length:9+p*5},(_,i)=>i+1)).slice(0,p<5?9:12),target=shuffle(nums).slice(0,need).reduce((a,b)=>a+b),set=new Set();
  status.textContent='Rodada '+(step+1)+'/5 · Escolha '+need+' números';prompt.textContent='Alvo '+target;
  function show(){msg.textContent=[...set].map(x=>nums[x]).join(' + ')||'Toque nos números'}
  let bs=cells(nums,p<5?3:4,(i,b)=>{
- if(set.has(i))set.delete(i);else set.add(i);b.classList.toggle('pick');show();
+ if(set.size+1<need||set.has(i))music.cue('tap',i);if(set.has(i))set.delete(i);else set.add(i);b.classList.toggle('pick');show();
  if(set.size===need){
  if([...set].reduce((s,i)=>s+nums[i],0)===target)right(5,sum);
  else{busy=true;error();later(800,()=>{set.clear();bs.forEach(b=>b.classList.remove('pick'));busy=false;show()})}
@@ -750,7 +865,7 @@ function gymPlay(p){
  let at=0;
  let bs=cells(Array(n*n).fill(''),n,(i,b)=>{
  if(i!==seq[at]){error();busy=true;b.classList.add('miss');later(650,()=>{b.classList.remove('miss');play()});return}
- beep(370+30*i);b.textContent=++at;b.classList.add('pick');if(at===len)right(3,trail)
+ music.cue('trail',i);b.textContent=++at;b.classList.add('pick');if(at===len)right(3,trail)
  });
  bs.forEach((b,i)=>b.setAttribute('aria-label','Casa '+(i+1)));
  status.textContent='Sequência '+(step+1)+'/3 · '+len+' luzes';a.innerHTML='<button>Rever · −25 pts</button>';let replay=a.querySelector('button');
@@ -758,7 +873,7 @@ function gymPlay(p){
  function play(){
  busy=true;replay.disabled=true;at=0;bs.forEach(b=>{b.className='';b.textContent=''});msg.textContent='';prompt.textContent='Observe';
  function light(){
- let i=seq[at];bs[i].classList.add('lit');bs[i].textContent=at+1;beep(370+30*i);
+ let i=seq[at];bs[i].classList.add('lit');bs[i].textContent=at+1;music.cue('trail',i);
  later(610-p*23,()=>{bs[i].classList.remove('lit');bs[i].textContent='';if(++at<len)later(130,light);else{at=0;busy=false;replay.disabled=false;prompt.textContent='Sua vez'}})
  }
  later(540,light)
@@ -767,7 +882,7 @@ function gymPlay(p){
  function lights(){
  const {board,n,goal}=puzzleLight(p);let state=board,history=[];
  status.textContent='Apague tudo · Mínimo de '+goal+(goal===1?' toque':' toques');
- let bs=cells(Array(n*n).fill(''),n,i=>{history.push(state);state^=pressMask(i,n);beep(400);paint();if(!state){busy=true;later(450,done)}});
+ let bs=cells(Array(n*n).fill(''),n,i=>{history.push(state);state^=pressMask(i,n);music.cue('tap',i);paint();if(!state){busy=true;later(450,done)}});
  a.innerHTML='<button>Desfazer</button><button>Recomeçar</button>';
  let [undo,reset]=a.children;
  undo.onclick=()=>{if(!busy&&history.length){state=history.pop();paint()}};
