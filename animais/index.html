@@ -1,0 +1,195 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Animais · Jogos Ambientais</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui,sans-serif;color:#113e41;background:linear-gradient(150deg,#ecfaf2,#fff8e6);margin:0;min-height:100dvh}main{max-width:550px;margin:auto;padding:0 10px 12px}button,select,a{font:inherit;color:inherit;font-weight:750;cursor:pointer;touch-action:manipulation;text-decoration:none}button,select{border:1px solid #cce3da;background:white;border-radius:14px;padding:11px}button:active{transform:translateY(2px)}button:disabled{opacity:.5;cursor:default}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:5px}header{height:57px;font-size:14px}header button{padding:8px 13px}h1,h2,p{margin:0}h1{font-size:clamp(16px,4.6vw,23px);letter-spacing:-.04em}h2{letter-spacing:-.04em;font-size:28px}p{line-height:1.45;margin:9px auto;color:#39585a}.panel,dialog{color:inherit;text-align:center;background:#fffffff5;border:1px solid #cde5db;border-radius:24px;padding:18px;box-shadow:0 12px 30px #05444112}dialog{width:min(92vw,390px)}dialog::backdrop{background:#032d3d88;backdrop-filter:blur(3px)}.act{background:#006e5b;color:white;border:0;padding:14px 17px;width:100%;margin:10px 0 4px;box-shadow:0 4px #03483e}.big{font-size:38px;letter-spacing:-.055em;font-weight:900}.bar{padding:6px 0 10px;font-size:14px}.bar select{padding:8px}#sky{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 9px 26px #12443729;background:#88dedf;touch-action:none;user-select:none;height:clamp(330px,calc(100dvh - 130px),740px)}canvas{display:block;width:100%;height:100%}[hidden]{display:none!important}#gates,#pads{position:absolute;left:0;width:100%;display:flex;gap:5px;padding:0 6px}#gates{pointer-events:none;top:20%}.gate,#pads button{flex:1;min-width:0;text-align:center;border-radius:13px;background:#fffffff2;border:2px solid white;color:#123942;font-weight:800;font-size:clamp(10px,3vw,15px);box-shadow:0 5px #10322944;padding:7px 0}.gate b{display:block;font-size:clamp(20px,6.2vw,32px);letter-spacing:-.05em}.gate.neg b{color:#af3724}.gate.pos b{color:#03795d}#pads{bottom:12px}#pads button{font-size:17px;min-height:46px;background:#073c48cb;color:white;border-color:#ffffff70}.gate.chosen,#pads .chosen{background:#ffdc70;border-color:#ffbc31;color:#362c18}.gate.taken{opacity:0;transform:scale(.45);transition:.18s}#event,#notice{position:absolute;top:10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#083745df;color:white;padding:7px 12px;border-radius:20px;font-weight:750;font-size:14px}#notice{top:auto;bottom:73px;background:#fff;color:#134645;font-size:13px}#notice:empty{display:none}#splash{position:absolute;top:7%;width:90%;left:5%;text-align:center;padding:17px;color:#063c46;background:#fffef5ed;border:1px solid white;border-radius:22px}#splash p{font-size:14px}#splash .act{max-width:240px}#board{display:grid;touch-action:none;user-select:none;-webkit-user-select:none;background:white;border-radius:15px;box-shadow:0 5px 24px #01423913;padding:5px;margin:8px 0}#board button{padding:0;border:0;aspect-ratio:1;border-radius:9px;font-weight:750;font-size:clamp(13px,4vw,21px)}.hit{background:#baf2ce;color:#05644e}.sel{background:#ffda75!important;color:#513617}#list{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}#list span{padding:6px 9px;background:white;border-radius:9px;font-size:14px;font-weight:700}#list .done{background:#c8f2e1;text-decoration:line-through;color:#117058}.note{font-size:14px;text-align:center;min-height:21px;font-weight:650}.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px auto}.choices button{min-height:64px}button.correct{background:#007864;color:white;opacity:1}button.wrong{background:#ffe1db;color:#b93420;opacity:1}.clue{background:#e8f6ef;padding:23px 12px;border-radius:17px;font-size:20px;font-weight:700;color:#163e40}.link{display:block;background:white;border-radius:16px;margin:13px 0;padding:19px;text-align:left;border:1px solid #c8e0d8}.link small{display:block;margin-top:4px;color:#48666a}#board button:active{transform:none}@media(max-height:650px){#splash{top:3%;padding:9px}#splash p{margin:4px}#splash h2{font-size:22px}#board{max-width:65dvh;margin:5px auto}}
+</style>
+<main><header><a href="../#animais">‹ Animais</a><h1 id="title">Jogos Ambientais</h1><button id="help" aria-label="Como jogar">?</button></header><section id="game"></section></main><dialog id="modal"></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),mode=location.hash.slice(1),screenGame=$('game'),modal=$('modal');
+function rng(n){return ()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)}
+function shuffle(a,r=Math.random){a=a.slice();for(let i=a.length-1;i;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let records={};try{records=JSON.parse(localStorage.getItem('animais-v1'))||{}}catch{}
+function save(id,n){records[id]=Math.max(records[id]||0,n);try{localStorage.setItem('animais-v1',JSON.stringify(records))}catch{}}
+function choose(n,i){return '<select aria-label="Escolher fase" id="phase">'+Array.from({length:n},(_,j)=>'<option value="'+j+'" '+(i===j?'selected':'')+'>Fase '+(j+1)+(records[mode+j]?' ✓':'')+'</option>').join('')+'</select>'}
+function popup(title,body,go,fn,again){modal.innerHTML='<h2>'+title+'</h2>'+body+'<button class="act" id="go">'+go+'</button>'+(again?'<button style="margin-top:12px" id="again">Repetir fase</button>':'');modal.showModal();$('go').onclick=()=>{modal.close();fn?.()};if(again)$('again').onclick=()=>{modal.close();again()}}
+function help(body){$('help').onclick=()=>popup('Como jogar','<p>'+body+'</p>','Entendi')}
+const titles={bandos:'Batalha de Bandos',palavras:'Caça-palavras',pistas:'Que bicho sou eu?'};
+function home(){screenGame.innerHTML='<div class="panel"><h2>Animais</h2>'+Object.keys(titles).map((k,i)=>'<a class="link" href="#'+k+'">'+titles[k]+'<small>'+['Guie 100 aves até o refúgio','Encontre nomes de animais','Descubra o animal pelas pistas'][i]+'</small></a>').join('')+'</div>';$('help').hidden=true}
+window.onhashchange=()=>location.reload();modal.oncancel=e=>{e.preventDefault();$("go").click()};
+function route(i){
+ const r=rng(7139+i*1341),rows=[],n=9+i;
+ for(let j=0;j<n;j++){
+ let a=12+Math.floor(r()*39)+i,b=10+Math.floor(r()*35),p=10+5*Math.floor(r()*6),q=2+Math.floor(r()*3);
+ if(j>2)p=10+5*Math.floor(r()*3);let plus=x=>['Outro bando','+'+x,v=>v+x],minus=(x,t='Disputa')=>[t,'−'+x,v=>Math.max(0,v-x)],pct=(x,t)=>[t,'−'+x+'%',v=>Math.floor(v*(100-x)/100)],join=x=>['Reforço','+'+x+'%',v=>v+Math.floor(v*x/100)],split=x=>['Divisão','÷'+x,v=>Math.floor(v/x)];
+ let type=j===0?0:j===1?1:j===2?2:j===n-1?3:[0,1,2,3,4,5][Math.floor(r()*6)];
+ if(j<n-1&&(j===4||j===10||j===16))type=6;
+ let rival=x=>['Rival · '+x,'±'+Math.floor(x/3),v=>Math.max(0,v+(v>=x?1:-1)*Math.floor(x/3))];
+ let [name,opts]=[
+ ['Encontro de bandos',[plus(a),plus(b),join(p)]],
+ ['Competição por alimento',[minus(b),pct(p,'Disputa'),minus(a)]],
+ ['Predação',[pct(p,'Gavião'),minus(b,'Falcão'),pct(45-p,'Gavião')]],
+ ['União no refúgio',[plus(a+35),join(15),plus(b+30)]],
+ ['Rotas de migração',[split(q),minus(a,'Desvio'),pct(p+10,'Dispersão')]],
+ ['Encontro no rio',[join(p),plus(a+20),join(30-p)]],
+ ['Disputa por território',[rival(55+b),rival(95+a+j*3),rival(165+i*10+j*4)]]
+ ][type];
+ if(i>=3&&type===0&&j===0)opts[1]=["Outro bando","×2",v=>v*2];
+ rows.push({name,opts:shuffle(opts,r),type})
+ }
+ return rows
+}
+function optimal(rows){return rows.reduce((v,row)=>Math.max(...row.opts.map(o=>o[2](v))),100)}
+function race(i=0){
+ const rows=route(i),max=optimal(rows),goal=Math.ceil(max*(.64+i*.022));
+ let n=100,j=0,lane=1,x=.5,t=0,last=0,clock=0,playing=false,paused=false,resolved=false,finished=false,raf;
+ screenGame.innerHTML='<div class="bar">'+choose(12,i)+'<b id="total">100 aves</b><span>Meta '+goal+'</span><button id="pause" aria-label="Pausar">Ⅱ</button></div><div id="sky"><canvas></canvas><div id="gates"></div><div id="event" hidden></div><div id="notice"></div><div id="pads" hidden></div><div id="splash"><h2>Batalha de Bandos</h2><p>Você lidera 100 aves. Chegue ao refúgio com pelo menos <b>'+goal+'</b>.</p><button id="fly" class="act">Voar</button><p>Toque na rota ou deslize para mudar.</p></div></div>';
+ const sky=$('sky'),cv=sky.querySelector('canvas'),c=cv.getContext('2d'),g=$('gates'),pads=$('pads');
+ $('phase').onchange=e=>{cancelAnimationFrame(raf);race(+e.target.value)};
+ $('pause').disabled=true;
+ function select(k){lane=Math.max(0,Math.min(2,k));[...pads.children,...g.children].forEach((b,h)=>b.classList.toggle('chosen',h%3===lane))}
+ function row(){resolved=false;t=0;let a=rows[j];$('event').textContent=(j+1)+'/'+rows.length+' · '+a.name;g.innerHTML=a.opts.map(o=>'<div class="gate '+('−÷'.includes(o[1][0])?'neg':'pos')+'">'+o[0]+'<b>'+o[1]+'</b></div>').join('');select(lane);if(a.type===6)$('notice').textContent='Iguale ou supere o rival para ganhar.'}
+ function end(){
+ finished=true;playing=false;$('pause').disabled=true;
+ let win=n>=goal;if(win)save(mode+i,n);
+ popup(win?(n===max?'Voo perfeito!':'Refúgio alcançado'):n?'Faltaram '+(goal-n)+' aves':'Bando disperso','<div class="big">'+n+' aves</div><p>Máximo possível · '+max+'<br>Meta · '+goal+' &nbsp; Recorde · '+(records[mode+i]||0)+'</p>',win?(i===11?'Voltar às fases':'Próxima fase'):'Tentar novamente',()=>race(win?(i+1)%12:i),win?()=>race(i):null)
+ }
+ function pause(info=false){if(paused||finished)return;paused=true;popup(info?'Como voar':'Voo pausado',info?'<p>Toque em uma das três faixas ou deslize uma vez por faixa. A amarela vale quando chega às aves. Bandos se unem, competidores dispersam aves e predadores capturam parte delas.</p><p>Na disputa por território, se seu bando for igual ou maior que o rival, você ganha a quantidade indicada. Se for menor, perde essa quantidade.</p><p>As contas valem sobre o bando atual. Arredondamos o total para baixo. As imagens representam o grupo. O contador mostra o total exato. Os valores simulam situações de jogo.</p>':'<p>'+n+' aves · '+(j+1)+' de '+rows.length+'</p>',playing?'Continuar':'Entendi',()=>{paused=false;last=performance.now()})}
+ modal.oncancel=e=>{e.preventDefault();$('go').click()};
+ $('help').onclick=()=>pause(true);$('pause').onclick=()=>pause();
+ document.onvisibilitychange=()=>{if(document.hidden&&playing)pause()};
+ $('fly').onclick=()=>{$('splash').remove();playing=true;$('pause').disabled=true;$('event').hidden=false;pads.hidden=false;pads.innerHTML=['‹ Esquerda','Centro','Direita ›'].map((s,k)=>'<button data-lane="'+k+'">'+s+'</button>').join('');row();last=performance.now()};
+ let down;
+ sky.onpointerdown=e=>{if(playing&&!resolved&&!paused&&e.isPrimary){down=[e.clientX,e.clientY];sky.setPointerCapture(e.pointerId)}};
+ sky.onpointercancel=()=>down=null;
+ sky.onpointerup=e=>{if(!e.isPrimary||!down)return;let dx=e.clientX-down[0],dy=e.clientY-down[1];down=null;if(!playing||paused||resolved||Math.abs(dy)>Math.max(30,Math.abs(dx)))return;if(Math.abs(dx)>42)select(lane+Math.sign(dx));else if(Math.abs(dx)<15)select(Math.floor(3*(e.clientX-sky.getBoundingClientRect().left)/sky.clientWidth))};
+ pads.onclick=e=>{if(!e.detail&&e.target.dataset.lane&&!resolved)select(+e.target.dataset.lane)};
+ document.onkeydown=e=>{if(paused||!playing||resolved||e.repeat||e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')select(lane-1);if(e.key==='ArrowRight')select(lane+1);if(e.key==='Escape'||e.key==='p')pause()};
+ function bird(bx,by,s,phase,dark=false){
+ c.save();c.translate(bx,by);c.scale(s,s);let h=Math.sin(clock*7+phase)*.57;
+ for(let d of [-1,1]){c.save();c.scale(d,1);c.fillStyle=dark?'#523c46':'#e7faff';c.beginPath();c.moveTo(0,1);c.quadraticCurveTo(4,-4+h*7,11,-2+h*11);c.lineTo(8,1+h*9);c.quadraticCurveTo(5,h*5,0,3);c.fill();c.fillStyle=dark?'#192943':'#164058';c.beginPath();c.moveTo(7,-2+h*8);c.lineTo(12,-3+h*11);c.lineTo(9,1+h*10);c.lineTo(7,1+h*8);c.fill();c.restore()}
+ c.fillStyle=dark?'#201e2e':'#fff';c.beginPath();c.ellipse(0,0,1.45,4,0,0,7);c.fill();c.fillStyle='#ff9129';c.fillRect(-.55,-5,1.1,2);c.restore()
+ }
+ function draw(){
+ const w=sky.clientWidth,h=sky.clientHeight,d=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+ c.setTransform(d,0,0,d,0,0);
+ let grad=c.createLinearGradient(0,0,0,h);['#56c4e6','#ffeab4','#4aafa5','#107787','#134955'].forEach((v,k)=>grad.addColorStop([0,.29,.34,.76,1][k],v));c.fillStyle=grad;c.fillRect(0,0,w,h);
+ function oval(x,y,a,b,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()}
+ oval(w*.76,h*.21,34,34,'#fff5cc');
+ for(let k=0;k<14;k++)oval(((k*137+clock*3)%(w+100))-50,h*(.09+.043*(k%4)),30+k,4+k%6,'#ffffff55');
+ for(let k=0;k<42;k++)oval(k*w/40,h*.32,19,6+Math.sin(k*9)*4+Math.abs(k-20)*1.1,'#357970');
+ for(let k=0;k<82;k++){let z=(k*.618+clock*.13)%1;oval((k*73)%w,h*(.33+.67*z*z),4+14*z,.7+z,'#c6fcfa55')}
+ for(let side of [0,1])for(let k=0;k<12;k++){
+ let z=((k+clock*1.35)/12)%1,px=w*(side+(side?-1:1)*(.29*(1-z)-.08)),py=h*(.32+.72*z*z),s=4+z*34;
+ oval(px,py,2*s,s*.48,'#144e48');oval(px,py-s*.4,s*1.6,s*.66,'#319268');oval(px+s*.4,py-s*.76,s*.9,s*.44,'#83be59');
+ if(k%3===0){c.save();c.translate(px,py);c.scale(s/20,s/20);c.fillStyle='#55483b';c.fillRect(-2,-50,4,48);for(let a=-3;a<=3;a++){c.save();c.translate(0,-49);c.rotate(a*.67);oval(0,-11,4,16,'#125948');c.restore()}c.restore()}
+ }
+ c.strokeStyle='#ffffff80';c.setLineDash([6,10]);c.lineDashOffset=-clock*24;for(let v of [1/3,2/3]){c.beginPath();c.moveTo(w*v,h*.33);c.lineTo(w*v,h);c.stroke()}c.setLineDash([]);
+ if(playing&&!resolved){let type=rows[j].type;for(let b=0;b<3;b++)for(let k=0;k<(type===2?1:5);k++)bird(w*(b+.5)/3+(k-2)*(type===2?0:13),h*(.13+.47*t)+Math.abs(k-2)*4,type===2?1.55:.72,k,type===2||type===1||type===6)}
+ let amount=Math.min(45,Math.ceil(n/5)),size=Math.min(1.4,w/350);for(let k=0;k<amount;k++){let r=Math.floor(Math.sqrt(k)),col=k-r*r-r;bird(w*x+col*size*10+Math.sin(clock*3+k)*2,h*.665+size*(r*9+Math.abs(col)*4)+Math.sin(clock*2+k)*2,size*.94,k*.86)}
+ }
+ function loop(now){
+ let dt=Math.min(.08,(now-last)/1000)||0;last=now;
+ if(!paused){
+ clock+=dt;x+=((lane+.5)/3-x)*Math.min(1,dt*14);
+ if(playing){
+ let duration=Math.max(1.65,4.3-i*.13-j*.077);t+=dt/(resolved?1:duration);
+ if(!resolved){
+ g.style.top=(12+Math.min(1,t)*48)+'%';if(t>.16&&rows[j].type!==6)$('notice').textContent='';
+ if(t>=1){resolved=true;t=0;down=null;let o=rows[j].opts[lane],before=n;n=o[2](n);$('total').textContent=n+' aves';g.children[lane].classList.add('taken');$('notice').textContent=before+' '+(o[1].startsWith('±')?(n>=before?'+':'−')+Math.abs(n-before):o[1])+' → '+n+' aves';x=(lane+.5)/3}
+ }else if(t>.75){if(n===0||j+1===rows.length){end();return}j++;row()}
+ }
+ draw()}
+ if(!finished)raf=requestAnimationFrame(loop)
+ }
+ raf=requestAnimationFrame(loop)
+}
+const groups=[
+ ['Na lagoa','sapo pato peixe rã paca'],
+ ['Aves','arara ema garça tucano seriema'],
+ ['Mamíferos','anta onça lobo veado macaco tatu'],
+ ['No rio','dourado pacu pintado jacaré piranha lontra'],
+ ['Répteis','sucuri jiboia jabuti lagarto teiú iguana'],
+ ['Insetos','abelha besouro formiga grilo vespa cupim mosca'],
+ ['No Pantanal','tuiuiú capivara ariranha quati tamanduá cervo arara'],
+ ['Na floresta','preguiça harpia cutia bugio jaguatirica anta tucano'],
+ ['No oceano','tubarão baleia polvo golfinho sardinha arraia lagosta'],
+ ['À noite','coruja morcego gambá jaritataca vaga-lume jaguatirica tatu rato'],
+ ['Aves brasileiras','colhereiro carcará gavião curicaca canário periquito papagaio mutum'],
+ ['Desafio final','tamanduá onça-pintada arara-azul tuiuiú capivara sucuri jacaré ariranha anta']
+].map(([name,line])=>[name,line.split(' ')]);
+const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f-]/g,'').toUpperCase();
+function puzzle(i){
+ const names=groups[i][1],size=Math.max(7+Math.floor(i/2),...names.map(x=>clean(x).length)),dirs=[[1,0],[0,1],[1,1],[-1,1],[-1,0],[0,-1],[-1,-1],[1,-1]].slice(0,i<2?2:i<5?4:8);
+ const rand=rng(489+i);
+ for(let retry=0;retry<100;retry++){
+ let cells=Array(size*size).fill(''),paths=[];
+ for(let word of names.slice().sort((a,b)=>b.length-a.length)){
+ let s=clean(word),opts=[];
+ for(let [dx,dy] of dirs)for(let x=0;x<size;x++)for(let y=0;y<size;y++){
+ let ex=x+dx*(s.length-1),ey=y+dy*(s.length-1);if(Math.min(ex,ey)<0||Math.max(ex,ey)>=size)continue;
+ let path=Array.from(s,(_,k)=>x+k*dx+(y+k*dy)*size);if(path.every((p,k)=>!cells[p]||cells[p]===s[k]))opts.push(path)
+ }
+ if(!opts.length)break;
+ let path=opts[Math.floor(rand()*opts.length)];path.forEach((p,k)=>cells[p]=s[k]);paths.push([word,path])
+ }
+ if(paths.length===names.length)return {size,paths,cells:cells.map(ch=>ch||'AEIOURSTNLCMPBDG'[Math.floor(rand()*16)])}
+ }
+ throw Error('Grade indisponível')
+}
+function search(i=0){
+ let {cells,size,paths}=puzzle(i),names=groups[i][1],got=new Set(),start=null,drag=false,first=null,hints=0;
+ screenGame.innerHTML='<div class="bar">'+choose(groups.length,i)+'<b>'+groups[i][0]+'</b><button id="hint">Dica</button></div><div id="list">'+names.map((s,k)=>'<span id="w'+k+'">'+s.toUpperCase()+'</span>').join('')+'</div><div id="board" style="grid-template-columns:repeat('+size+',1fr)">'+cells.map((ch,k)=>'<button data-cell="'+k+'">'+ch+'</button>').join('')+'</div><div class="note" id="note">Arraste ou toque no início e no fim.</div>';
+ $('phase').onchange=e=>search(+e.target.value);
+ help('Encontre os animais em linha reta. Arraste sobre a palavra ou toque na primeira e na última letra. A partir da fase 3 há diagonais e, da fase 6 em diante, palavras invertidas. Ignore acentos e hífens.');
+ let board=$('board'),btn=board.children;
+ function trace(a,b){let x=b%size-a%size,y=Math.floor(b/size)-Math.floor(a/size);if(x&&y&&Math.abs(x)!==Math.abs(y))return [];return Array.from({length:Math.max(Math.abs(x),Math.abs(y))+1},(_,k)=>a+k*(Math.sign(y)*size+Math.sign(x)))}
+ function mark(path){for(let k=0;k<btn.length;k++)btn[k].classList.toggle('sel',path.includes(k))}
+ function submit(a,b){first=null;mark([]);let path=trace(a,b),str=path.map(k=>cells[k]).join(''),s=names.find(n=>clean(n)===str||clean(n)===[...str].reverse().join(''));
+ if(!s||got.has(s)){$('note').textContent=s?'Já encontrou esse animal.':'Tente outra direção.';return}
+ path.forEach(k=>btn[k].classList.add('hit'));got.add(s);$('w'+names.indexOf(s)).className='done';$('note').textContent=s.toUpperCase()+' · '+got.size+' de '+names.length;
+ if(got.size===names.length){save(mode+i,1);popup('Todos encontrados!','<p>'+names.length+' animais · '+hints+' dicas</p>',i===11?'Jogar desde o início':'Próxima fase',()=>search((i+1)%12),()=>search(i))}
+ }
+ function tap(b){if(first===null){first=b;mark([b])}else submit(first,b)}
+ const at=e=>{let cell=document.elementFromPoint(e.clientX,e.clientY)?.dataset.cell;return cell==null?null:+cell};
+ board.onpointerdown=e=>{if(!e.isPrimary||!e.target.hasAttribute('data-cell'))return;start=+e.target.dataset.cell;drag=false;board.setPointerCapture(e.pointerId);mark([start])};
+ board.onpointermove=e=>{if(start===null||!e.isPrimary)return;let b=at(e);if(b!==null&&b!==start){drag=true;mark(trace(start,b))}};
+ board.onpointerup=e=>{if(start===null||!e.isPrimary)return;let b=at(e);if(b===null){first=null;mark([])}else if(drag||b!==start)submit(start,b);else tap(b);start=null};
+ board.onpointercancel=()=>{start=first=null;mark([])};
+ board.onclick=e=>{if(!e.detail&&e.target.hasAttribute('data-cell'))tap(+e.target.dataset.cell)};
+ $('hint').onclick=()=>{let [word,path]=paths.find(([s])=>!got.has(s));first=path[0];mark([first]);hints++;$('note').textContent=word.toUpperCase()+' começa aqui. Toque no final.'}
+}
+const quiz=[
+ ['Tuiuiú','Meu pescoço preto tem uma faixa vermelha. Faço ninhos enormes no alto das árvores.'],
+ ['Arara-azul','Tenho plumagem azul, pele amarela em torno dos olhos e quebro cocos com o bico.'],
+ ['Capivara','Sou o maior roedor do mundo. Vivo em grupos e gosto de mergulhar.'],
+ ['Onça-pintada','Sou um felino das Américas. Minhas manchas parecem rosetas com pintas por dentro.'],
+ ['Tamanduá-bandeira','Abro cupinzeiros com as garras e uso a língua comprida. Minha cauda parece uma bandeira.'],
+ ['Sucuri','Não tenho patas. Espero na água e aperto minhas presas com o corpo.'],
+ ['Ariranha','Pesco em grupos familiares. Sou uma lontra gigante com uma mancha clara na garganta.'],
+ ['Anta','Sou o maior mamífero terrestre brasileiro. Tenho uma pequena tromba e espalho sementes.'],
+ ['Ema','Sou uma ave corredora que não voa. O macho choca os ovos de várias fêmeas.'],
+ ['Jacaré','Tenho placas ósseas na pele e uma cauda forte. Espio a superfície da água só com os olhos e as narinas de fora.'],
+ ['Quati','Procuro comida com meu focinho alongado. Costumo andar com minha cauda anelada levantada.'],
+ ['Harpia','Tenho uma crista de penas e garras poderosas. Caço macacos e preguiças nas copas.'],
+ ['Colhereiro','Minha plumagem é rosada e a ponta do meu bico se abre como uma colher.'],
+ ['Piranha','Sou um peixe de água doce. Meus dentes triangulares se encaixam como uma tesoura.'],
+ ['Lobo-guará','Tenho pernas longas e escuras, pelagem avermelhada e adoro o fruto da lobeira.'],
+ ['Jabuti','Carrego um casco e caminho em terra firme com patas grossas que lembram as de um elefante.'],
+ ['Morcego','Sou um mamífero que voa batendo asas. Muitos do meu grupo usam ecos para se orientar.'],
+ ['Bugio','Sou um primata conhecido pelo rugido que ecoa pela mata e uso a cauda para me segurar nos galhos.']
+];
+function clues(i=0){
+ help('Leia a pista e escolha entre quatro animais. Cada acerto vale 10 pontos. Faça pelo menos quatro acertos para passar.');
+ let qs=shuffle(quiz.slice(i*6,i*6+6)),score=0,k=0;
+ function ask(){
+ const [answer,q]=qs[k],answers=shuffle([answer,...shuffle(quiz.map(a=>a[0]).filter(n=>n!==answer)).slice(0,3)]);
+ screenGame.innerHTML='<div class="bar">'+choose(3,i)+'<b>Pista '+(k+1)+'/6</b><b>'+score+' pts</b></div><div class="panel"><p class="clue">'+q+'</p><div class="choices">'+answers.map(s=>'<button>'+s+'</button>').join('')+'</div><div id="feedback" role="status"></div></div>';
+ $('phase').onchange=e=>clues(+e.target.value);
+ const buttons=document.querySelectorAll('.choices button');buttons.forEach(b=>b.onclick=()=>{let ok=b.textContent===answer;if(ok)score+=10;else b.className='wrong';buttons.forEach(x=>{x.disabled=true;if(x.textContent===answer)x.className='correct'});
+ $('feedback').innerHTML=(ok?'Acertou! +10 pts':'Resposta correta · '+answer)+'<button class="act" id="next">'+(k===5?'Ver resultado':'Próxima pista')+'</button>';
+ $('next').onclick=()=>{if(++k<6)return ask();let pass=score>=40;if(pass)save(mode+i,score);popup(pass?'Fase concluída':'Tente outra vez','<p>'+score/10+' de 6 acertos · '+score+' pontos</p>',pass?(i===2?'Jogar de novo':'Próxima fase'):'Repetir fase',()=>clues(pass?(i+1)%3:i),pass?()=>clues(i):null)}
+ })
+ }ask()
+}
+if(Object.hasOwn(titles,mode)){$('title').textContent=titles[mode];document.title=titles[mode]+' · Jogos Ambientais';({bandos:race,palavras:search,pistas:clues})[mode]()}else home()
+</script></html>
