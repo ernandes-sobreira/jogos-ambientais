@@ -1,0 +1,128 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Olho de Tucano</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fffae9;color:#113f36;font:16px system-ui,sans-serif;text-align:center}button{font:inherit;cursor:pointer;color:inherit;border:none;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid #3485c8}main{min-height:100svh;display:grid;place-items:center;position:relative;overflow:hidden}header{position:absolute;top:0;width:min(94%,960px);display:flex;align-items:center;justify-content:space-between;padding:16px 5px;z-index:3}small,header b{font-size:11px;letter-spacing:2px;font-weight:850;text-transform:uppercase}#help{border:1.6px solid;border-radius:50%;width:36px;height:36px;font-weight:bold;font-size:20px}h1,h2{font-family:Georgia,serif;margin:0;line-height:.93;letter-spacing:-.055em}h1{font-size:clamp(52px,min(13vw,10svh),98px)}h1 i{color:#d84c22}h2{font-size:36px}p{line-height:1.5;margin:16px auto}.cta{background:#104638;color:white;box-shadow:0 5px 0 #062e27;padding:16px 36px;border-radius:36px;font-weight:750;font-size:18px;min-width:230px}.cta:active{transform:translateY(3px);box-shadow:none}.hero{width:min(88vw,42svh,430px);display:block;margin:auto}section{position:relative;z-index:1;padding:64px 0 38px;width:min(94vw,550px)}#forest{position:absolute;width:100%;height:100%;bottom:0;pointer-events:none}.record{font-weight:650;font-size:14px;margin-top:23px}#grid{display:grid;margin:15px auto;width:min(93vw,56svh,510px);aspect-ratio:1;gap:2px}#grid button{border-radius:20%;padding:3%;display:grid;place-items:center;min-width:0}svg{display:block;width:100%}.bad{background:#ffdfd3;animation:shake .23s}.good{background:#ceefd1;transform:scale(1.05)}@keyframes shake{35%{transform:translateX(-4px)}70%{transform:translateX(4px)}}.stats{display:flex;justify-content:space-around;margin:12px auto 20px;max-width:450px;font-variant-numeric:tabular-nums}.stats strong{display:block;font-size:20px}.stats small{letter-spacing:1px}.bar{display:flex;gap:3px;margin:10px auto 14px;max-width:440px}.bar i{flex:1;height:5px;background:#e3e3c9;border-radius:4px}#feedback{font-weight:700;min-height:26px}dialog{border:0;border-radius:24px;background:#fffbea;color:inherit;width:min(90%,390px);padding:30px}dialog::backdrop{background:#092f2dde;backdrop-filter:blur(9px)}.link{text-decoration:underline;padding:14px}#play{padding-bottom:10px}#play p{margin:6px auto;font-size:15px}body.playing #forest{opacity:.08}body.playing main{background:#fffdf4}#points{font:bold 48px Georgia;color:#cb4821}#end .hero{max-height:29svh} @media(max-width:700px){#forest{height:58%;width:145%}}@media(max-height:680px){.hero{width:32svh}.stats{margin:0 auto 8px}#grid{margin:5px auto;width:min(90vw,52svh)}#play h2{font-size:27px}.bar{margin:5px auto}header{padding:8px}section{padding-top:50px}}
+.record{margin-top:12px}#feedback{font-size:15px;min-height:45px}.bar{height:6px;background:#e0e4cc;border-radius:6px}.bar i{flex:none;background:#278465;height:6px}#play h2{font-size:clamp(24px,7.8vw,36px)}#home p{max-width:330px}header b{letter-spacing:1px}a{color:inherit}.hero{max-height:37svh}@media(max-width:700px){#forest{opacity:.32}} </style>
+<main><svg id="forest" preserveAspectRatio="none" viewBox="0 0 1200 800"></svg><header><b id="brand">Jogos ambientais</b><button id="help" aria-label="Como jogar">?</button></header>
+<section id="home"><div class="art"></div><h1>Olho de <i>Tucano</i></h1><p>Qual figura tem uma cor ou um detalhe diferente?<br>Quanto mais rápido e preciso, melhor.</p><button class="cta" id="start">Jogar agora</button><div><button hidden class="link" id="newgame">Nova partida</button></div><div class="record" id="best"></div><a class="link" style="display:inline-block;font-size:14px" href="https://ernandes-sobreira.github.io/jogos-ambientais/#animais">Jogos Ambientais</a></section>
+<section hidden id="play"><div class="stats" id="stats"></div><div class="bar" id="bar"></div><h2 id="name"></h2><p id="hint"></p><div id="grid"></div><div role="status" id="feedback"></div></section>
+<section hidden id="end"><div class="art"></div><small id="result"></small><h2>Desafio completo!</h2><p id="points"></p><div class="stats" id="summary"></div><p id="detail"></p><button class="cta" id="again">Jogar de novo</button></section></main>
+<dialog id="modal"><h2>Como jogar</h2><p>Toque na figura diferente. Observe cores, quantidades, formas e padrões. Após cada acerto, veja o que mudou.</p><p>São 144 fases em três níveis. O progresso é salvo neste navegador. Os mapas são ilustrativos.</p><p>Cada acerto vale até 1.000 pontos. Cada segundo tira 15 pontos e cada toque errado tira 120 da rodada, até o mínimo de 50 pontos.</p><p>O relógio para durante a pausa e a troca de figuras.</p><button class="cta" id="resume">Entendi</button><br><button class="link" id="restart">Voltar ao início</button></dialog>
+<script>
+const $=id=>document.getElementById(id), repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''), path=(d,c='currentColor')=>'<path fill="'+c+'" d="'+d+'"/>',circle=(x,y,r,c='currentColor')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>',dark='#102f32',cream='#fff8d9',gold='#ffb52b',line=(d,w=1,c=dark)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" fill="none"/>',group=(t,s)=>'<g transform="'+t+'">'+s+'</g>'
+const bird=path('M35 65L7 98Q21 100 45 77Z',dark)+path('M27 78Q17 56 31 27C34 8 55 6 65 22L61 44Q77 76 46 82Z',dark)+path('M53 16Q35 16 42 38Q56 68 65 58L60 35Z',cream)+path('M57 17C86 13 101 25 94 44Q91 48 90 40L58 38Q54 29 57 17Z')+path('M85 19Q101 25 94 44Q91 48 90 40L83 39Q91 28 85 19',dark)+path('M59 32L90 35L86 40L58 38Z','#a52c214f')+line('M59 34L91 36',.8)+line('M61 20Q73 18 81 21',1.5,'#ffffff88')+circle(48,25,7,gold)+circle(48,25,4.7,'#42a7ae')+circle(48,25,3,dark)+circle(49,24,1,'white')+path('M27 73Q25 32 45 44Q58 59 27 73','#20514c')+line('M32 65Q42 57 42 51M31 59L36 52',1,'#50827a')+path('M31 77L46 77L41 84L27 82','#e74725')+line('M26 84L74 80',4,'#653d29')+line('M48 84L48 79M52 84L52 79M59 83L59 78',2,'#519496')
+const leaf=path('M0 0Q-25 -30 0 -67Q25 -24 0 0','currentColor')+line('M0 0L0 -54M0 -20L9 -32M0 -31L-7 -41',1.2,'#fff7d64d')
+function bush(x,y,s){return group('translate('+x+' '+y+') scale('+s+')',repeat(7,i=>'<g color="'+['#23594c','#56a278','#17483e','#88b65d','#1f6956','#35846c','#114336'][i]+'">'+group('rotate('+(i*28-86)+') scale('+(1+i%3*.25)+')',leaf)+'</g>'))}
+$('forest').innerHTML=repeat(2,i=>group(i?'translate(1200 0) scale(-1 1)':'',path('M0 220Q160 330 176 595Q320 503 481 800H0','#f6efcb')+bush(0,740,4.5)+bush(198,840,3)+bush(25,845,3.6)))
+document.querySelectorAll('.art').forEach(a=>a.innerHTML='<svg class="hero" viewBox="0 0 130 110" color="#ff9522">'+circle(64,53,48,'#ffdc72')+line('M4 92Q51 93 128 82',5,'#653d29')+bush(105,87,.36)+bush(22,92,.29)+group('translate(10 5) scale(1.04)',bird)+repeat(3,i=>circle(111+i*5,85-i%2*4,3,'#ef5125'))+'</svg>')
+const tree=path('M39 94Q52 87 45 65L20 45L45 57L43 30L52 62L73 40L59 63Q50 76 60 94','#714334')+repeat(14,i=>{let x=[17,23,34,51,69,79,85,68,53,37,22,44,60,73][i],y=[43,30,22,18,22,33,46,50,42,47,53,31,32,40][i];return circle(x,y,12)+repeat(6,j=>circle(x+11*Math.cos(j*1.047),y+10*Math.sin(j*1.047),4.5))+circle(x-4,y-5,2,'#ffffff73')+circle(x+4,y+4,2,'#72290024')})+path('M29 95Q48 89 69 95','#61844a')
+const butterfly=repeat(2,i=>group(i?'translate(100 0) scale(-1 1)':'',path('M49 53Q7 -18 6 26Q4 49 24 56Q6 80 28 88Q43 93 49 64Z')+line('M48 54L15 24M46 55L17 42M48 58L24 56M46 60L27 80M47 45Q42 29 36 29',1.6)+circle(23,34,6,dark)+circle(23,34,3,cream)+circle(31,70,5,dark)))+line('M50 44V73',5)
+const fish=path('M71 47L96 24L91 53L97 79L70 64M32 34L53 15L70 37M43 72L65 86L70 66','#ed762e')+path('M3 53Q39 3 82 53Q45 99 3 53')+circle(23,46,6,cream)+circle(23,46,3,dark)+line('M6 56L18 56M32 40Q42 53 32 64',1.5)+path('M42 52L61 48L58 61','#ffffff7d')
+const frog=circle(28,32,17)+circle(72,32,17)+path('M7 55Q9 28 50 28Q95 28 93 58Q90 84 50 84Q7 83 7 55')+repeat(2,i=>circle(28+44*i,32,11,cream)+circle(28+44*i,32,6,dark)+circle(30+44*i,30,2,'white'))+line('M22 59Q50 78 78 59',2)+circle(45,50,1.7,dark)+circle(55,50,1.7,dark)
+const pant=path('M32 8L47 11L51 5L62 9L66 17L83 19L79 29L69 32L73 44L66 50L80 57L72 67L62 66L57 80L48 82L41 96L30 93L33 79L23 73L24 62L17 57L23 47L18 39L31 35L32 24L27 19Z')+line('M43 13Q33 31 42 45T36 88M42 45L64 36M41 64L67 58',1.6,'#ffffffa6')
+const amaz=path('M5 53L14 46L18 32L14 23L25 22L30 26L40 21L37 13L49 12L54 7L58 22L69 21L74 12L79 26L91 33L97 42L88 54L85 72L70 68L63 86L55 76L48 80L45 73L37 76L29 65L20 66L19 72L11 64Z')+line('M12 53Q24 47 34 49T60 42T86 34M34 49L25 31M37 50L45 66M61 42L58 66M72 39L76 57',1.6,'#ffffffa6')
+const mirror=f=>f+group('translate(100 0) scale(-1 1)',f)
+const eyes=(x,y)=>mirror(circle(x,y,6,dark)+circle(x+1,y-2,2,'white'))
+const lady=mirror(line('M43 22L32 6M30 42L12 30M22 54L6 55M24 69L11 82',4)+circle(32,6,4,dark))+circle(50,29,21,dark)+eyes(40,20)+circle(50,56,37,dark)+circle(50,56,34)+line('M50 22V90',4)
+const owl=path('M17 7L38 20H62L83 7L79 36Q95 94 50 94Q5 94 21 36Z')+mirror(circle(33,39,18,cream)+circle(33,39,12,gold))+eyes(33,39)+path('M43 51L57 51L50 62Z','#e76821')
+const cat=mirror(circle(19,23,15)+circle(19,23,9,dark))+path('M8 45Q7 13 50 13Q95 13 92 45Q94 85 50 92Q5 85 8 45')+eyes(29,50)+mirror(circle(37,70,15,cream)+circle(16,64,4,dark)+circle(23,76,3,dark))+path('M39 62Q50 57 61 62L50 73Z',dark)
+const turtle=mirror(path('M34 40Q-3 20 5 61L26 54M29 70Q6 90 24 95L40 80','#56965c'))+circle(50,21,17,'#69ab60')+eyes(42,18)+circle(50,59,35,'#174b3a')+circle(50,59,31)
+const bee=mirror(path('M45 44Q-2 7 6 40Q9 63 47 54','#97dcdf')+line('M45 21L33 7',3))+path('M50 98L32 71H68Z',dark)+circle(50,59,32)+line('M23 50H77M24 70H76',7)+circle(50,28,20,dark)+mirror(circle(41,25,4,cream))
+const crab=mirror(line('M34 60L17 49L11 37M22 65L10 75M30 72L20 88M34 48L31 31',5)+path('M20 43Q-4 42 4 12L15 25L24 8Q35 32 20 43')+circle(31,31,9,cream))+eyes(31,31)+path('M13 55Q50 28 87 55Q84 83 50 83Q16 83 13 55')
+const capy=mirror(circle(25,21,11,dark))+path('M17 33Q50 -5 80 31L92 68Q95 90 64 90H31Q5 91 8 67Z')+eyes(29,39)+path('M17 67Q50 39 83 67L77 84H23Z','#684035')+mirror(circle(42,63,4,dark))
+const ara=path('M12 96L23 41Q23 3 60 9Q83 10 86 42L62 59L67 96Z')+circle(59,37,20,cream)+circle(60,32,6,dark)+circle(62,31,2,'white')+path('M71 24Q101 26 88 65Q78 49 65 49Z',dark)+path('M15 77Q31 40 58 72L55 96H12','#1d649a')
+const trunk=path('M44 95L48 18L54 18L58 95Z','#73432a')
+const pine=trunk+repeat(3,i=>group('translate(0 '+(i*19)+')',path('M9 11Q28 3 50 13Q73 3 91 11Q83 28 50 27Q17 28 9 11')+line('M15 17L50 31L85 17',3,'#744128')))
+const palm=trunk+repeat(7,i=>group('translate(50 37) rotate('+(i*42-126)+')',path('M0 0Q-18 -19 1 -36Q13 -19 0 0')+line('M0 0V-27',1.7,'#154c4088')))
+const fruitTree=trunk+line('M51 76L23 42M51 66L79 39',6,'#794728')+circle(31,46,26)+circle(70,46,26)+circle(50,29,26)
+const berry=trunk+circle(50,33,31)+circle(25,37,20)+circle(75,37,20)+line('M49 69L19 32M51 62L80 32M51 65L51 21',6,'#67412c')
+const mata=path('M84 5L91 9L83 24L81 44L70 60L58 66L51 83L34 96L39 77L30 62L13 61L11 52L40 44L54 53L68 44L74 28L79 30Z')
+const cerrado=path('M9 44L22 25L41 29L51 13L64 7L77 14L90 26L78 40L83 60L68 68L61 87L40 94L29 80L34 62L17 56Z')
+const pamp=path('M5 57L29 35L37 16L59 19L75 28L90 27L84 46L75 58L68 74L45 94L40 77L27 67Z')+path('M79 39L66 54L63 67L73 58Z','#c7eafa')
+const caat=path('M9 28L25 9L51 13L62 24L83 21L94 35L86 51L64 56L60 75L43 94L32 81L29 62L14 50Z')
+const roster=[]
+function add(name,part,art,h,spots,ink,label,r=5,l=49,s=76){
+roster.push({name,part,art,h,spots,ink,label,r,l,s})}
+const crown=[[23,35],[49,19],[76,33],[34,51],[61,47],[49,35]]
+const dots=[[34,39],[66,39],[29,57],[71,57],[37,74],[63,74]]
+add('Ipê-amarelo','as flores',tree,45,crown,'#982e23','flores vermelhas',5,53,98)
+add('Tucano-toco','o bico',bird,29,[[63,27],[73,27],[83,27]],dark,'marcas no bico',3.8,55,98)
+add('Joaninha','as asas',lady,3,dots,dark,'pintas',6,51,86)
+add('Borboleta','as asas',butterfly,204,[[15,20],[85,20],[22,51],[78,51],[39,58],[61,58]],cream,'manchas claras',4.5)
+add('Peixe','o corpo',fish,15,[[43,40],[57,43],[68,52],[46,65]],'#682431','manchas',4)
+add('Perereca','a pele',frog,91,[[19,52],[30,54],[70,54],[81,52]],'#215039','pintas',4)
+add('Coruja','as penas',owl,25,[[32,68],[50,70],[68,68],[41,82],[59,82]],cream,'manchas no peito',5,39,51)
+add('Onça-pintada','a pelagem',cat,39,[[21,35],[35,27],[50,35],[65,27],[79,35]],dark,'pintas na testa',5.4,57,94)
+add('Tartaruga','o casco',turtle,155,[[36,45],[57,42],[69,59],[55,76],[34,70],[48,58]],'#fbdb72','placas claras',6,36,59)
+add('Abelha','o abdômen',bee,47,[[30,60],[43,60],[56,60],[69,60]],dark,'pontos na faixa',4.4,53,99)
+add('Caranguejo','as pinças e o corpo',crab,11,[[26,59],[42,55],[58,55],[74,59],[42,71],[58,71]],cream,'manchas claras',5)
+add('Capivara','a pelagem',capy,27,[[26,74],[37,79],[63,79],[74,74]],cream,'pontos no focinho',4,42,52)
+add('Arara','a cabeça',ara,357,[[23,84],[36,73],[48,83]],gold,'marcas na asa',5)
+add('Araucária','a copa',pine,151,[[27,15],[72,15],[27,34],[72,34],[27,53],[72,53]],gold,'pontos dourados',5,32,55)
+add('Coqueiro','as folhas',palm,113,[[39,43],[53,42],[66,45],[47,55],[60,57]],'#713d25','cocos',6,40,61)
+add('Limoeiro','as folhas',fruitTree,132,crown,'#ffed57','limões',6,37,62)
+add('Jabuticabeira','a copa',berry,102,[[27,38],[43,49],[52,29],[69,43],[56,63],[46,76]],'#311836','jabuticabas',5.8)
+add('Ipê-rosa','as flores',tree,326,crown,cream,'flores claras',5,62)
+;[['Pantanal',pant,179,[[33,21],[56,22],[31,46],[55,53],[43,72]]],['Amazônia',amaz,143,[[22,39],[40,29],[55,34],[73,42],[48,60]]],['Cerrado',cerrado,36,[[28,40],[54,26],[71,37],[46,52],[52,73]]],['Mata Atlântica',mata,163,[[83,17],[76,38],[61,55],[34,54],[45,75]]],['Pampa',pamp,83,[[43,30],[63,35],[24,52],[48,53],[49,73]]],['Caatinga',caat,18,[[25,28],[50,31],[76,38],[36,49],[48,69]]]].forEach(([n,a,h,p])=>add(n,'o mapa ilustrativo',a,h,p,'#102948','marcadores',5,47,62))
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const count=roster.length*6,key='tucano144v1'
+function deck(){
+let cards=[]
+for(let k=0;k<3;k++){
+ let colors=shuffle(roster.map((_,i)=>i)),details=shuffle(colors.slice())
+ if(!k){for(let [a,b] of [[colors,0],[details,2]])a.splice(a.indexOf(b),1),a.unshift(b)}
+ while(details.some((d,i)=>d===colors[i]||d===colors[i+1])||cards.at(-1)?.[0]===colors[0]){
+ if(cards.at(-1)?.[0]===colors[0])colors.reverse()
+ shuffle(details);if(!k){details.splice(details.indexOf(2),1);details.unshift(2);if(colors[1]===2)colors.push(colors.splice(1,1)[0])}}
+ colors.forEach((id,i)=>cards.push([id,0],[details[i],k+1]))
+}return cards}
+let level,total,moves,elapsed,start,wrong,answer,active=false,paused=false,locked=false,record=0,delay,cards,saved,explain,frozen
+try{record=Number(localStorage.tucanoRecord144)||0;saved=JSON.parse(localStorage.getItem(key))}catch{}
+function show(id){for(let k of ['home','play','end'])$(k).hidden=k!==id;active=id==='play';document.body.classList.toggle('playing',active);$('brand').textContent='Jogos ambientais';$('best').textContent='144 fases · 6 biomas'+(record?' · Recorde '+fmt(record):'');$('start').textContent=saved?'Continuar · Fase '+(saved.level+1):'Jogar agora';$('newgame').hidden=!saved}
+function save(){saved=level<count?{cards,level,total,moves,elapsed:clock(),carry:carry+clock()-elapsed,wrong}:null;try{if(saved)localStorage.setItem(key,JSON.stringify(saved));else localStorage.removeItem(key)}catch{}}
+const now=()=>performance.now(),fmt=n=>n.toLocaleString('pt-BR'),seconds=n=>n.toFixed(1).replace('.',',')+' s',stat=(key,value)=>'<div><small>'+key+'</small><strong>'+value+'</strong></div>'
+function clock(){return elapsed+(locked?0:((paused?frozen:now())-start)/1000)}
+function draw(){if(active)$('stats').innerHTML=stat('Tempo',seconds(clock()))+stat('Jogadas',moves)+stat('Pontos',fmt(total))}
+setInterval(draw,100)
+function round(resuming=false){
+if(level===count){show('end');$('result').textContent=total>record?'Novo recorde pessoal':'144 fases completas';record=Math.max(record,total);try{localStorage.tucanoRecord144=record}catch{}$('points').textContent=fmt(total)+' pts';$('summary').innerHTML=stat('Tempo',seconds(elapsed))+stat('Jogadas',moves)+stat('Precisão',Math.round(count*100/moves)+'%');$('detail').textContent=(moves-count)+(moves===count+1?' erro':' erros')+' · Recorde de '+fmt(record)+' pontos';return}
+const stage=Math.floor(level/48),size=3+stage,[id,mode]=cards[level],{name,part,art,h,spots,ink,label,r,l,s}=roster[id]
+const target=Math.floor(Math.random()*spots.length),diff=mode?0:Math.max(1.7,23*Math.pow(.963,level/2)),sign=Math.random()<.5?-1:1
+const mark=(odd)=>!mode?'':spots.map(([x,y],i)=>{
+const changed=odd&&i===target
+if(mode===2&&id%3===1)return path('M'+x+' '+y+'m-'+r+' 0l'+r+' '+(changed?r*1.35:-r*1.35)+' l'+r+' '+(changed?-r*1.35:r*1.35)+'Z',ink)
+if(mode===2&&id%3===2)return changed?circle(x,y,r*.42,ink):circle(x,y,r,ink)
+if(mode===3&&id%3===1)return line('M'+(x-r*.72)+' '+(y+(changed?-1:1)*r*.72)+'L'+(x+r*.72)+' '+(y+(changed?1:-1)*r*.72),r*.85,ink)
+if(mode===3&&id%3===2)return circle(x,y,r,ink)+circle(x+(changed?-1:1)*r*.49,y,r*.45,ink===cream?dark:cream)
+if(changed&&mode===1)return ''
+if(changed&&mode===2)return path('M'+x+' '+(y-r*1.4)+' l'+r*1.25+' '+r*2.35+' h-'+r*2.5+'Z',ink)
+if(mode===3&&changed)return circle(x,y,r,ink)+circle(x,y,r*.54,ink===cream?dark:cream)
+return circle(x,y,r,ink)
+}).join('')
+explain=[sign>0?'Tom mais claro':'Tom mais escuro',spots.length-1+' '+label+' em vez de '+spots.length,['Um triângulo entre círculos','Um triângulo invertido','Um ponto menor'][id%3],['Um círculo vazado','Um traço invertido','Um ponto interno à esquerda'][id%3]][mode]
+$('brand').textContent='Fase '+(level+1)+' / '+count+'  ·  '+['Fácil','Médio','Difícil'][stage]
+$('bar').innerHTML='<i style="width:'+100*(level+1)/count+'%"></i>'
+$('name').textContent=name;$('hint').textContent=mode?'Qual figura tem um detalhe diferente?':'Compare '+part+'. Qual tom é diferente?'
+$('grid').style.gridTemplateColumns='repeat('+size+',1fr)'
+answer=Math.floor(Math.random()*size*size)
+$('grid').innerHTML=repeat(size*size,i=>'<button aria-label="Figura '+(i+1)+'"><svg viewBox="0 0 100 100" style="color:hsl('+h+' '+s+'% '+(l+(i===answer?sign*diff:0))+'%)">'+art+mark(i===answer)+'</svg></button>')
+$('feedback').textContent='';if(!resuming)wrong=0;locked=false;start=now();draw()
+}
+$('grid').onclick=e=>{
+const b=e.target.closest('button');if(!b||locked||paused||!active)return
+moves++
+if(b!==$('grid').children[answer]){wrong++;b.className='bad';setTimeout(()=>b.className='',320);$('feedback').textContent='Tente outra figura · −120 pts';draw();save();return}
+const t=(now()-start)/1000+carry;elapsed+=(now()-start)/1000;carry=0;locked=true;level++;const pts=Math.max(50,Math.round(1000-15*t-120*wrong));total+=pts;b.className='good';$('feedback').textContent=explain+' · +'+fmt(pts)+' pts';draw();wrong=0;save();delay=setTimeout(()=>round(),1150)
+}
+let carry=0
+function begin(resume){if(resume){({cards,level,total,moves,elapsed,wrong,carry=0}=saved)}else{cards=deck();level=total=moves=elapsed=wrong=carry=0}paused=false;show('play');round(resume);save()}
+$('start').onclick=()=>begin(!!saved)
+$('again').onclick=()=>begin(false)
+$('newgame').onclick=()=>{if(confirm('Substituir o progresso atual por uma nova partida?'))begin(false)}
+$('help').onclick=()=>{if(active&&locked)return;paused=true;frozen=now();$('restart').hidden=!active;$('resume').textContent=active?'Continuar':'Entendi';$('modal').showModal();if(active){save();$('grid').style.visibility='hidden'}}
+$('modal').onclose=()=>{if(active)start+=now()-frozen;paused=false;$('grid').style.visibility=''}
+$('resume').onclick=()=>$('modal').close()
+$('restart').onclick=()=>{clearTimeout(delay);show('home');$('modal').close()}
+document.onvisibilitychange=()=>{if(document.hidden&&active&&!paused&&!locked)$('help').click()}
+window.addEventListener('pagehide',()=>{if(active)save()})
+show('home')
+</script></html>
