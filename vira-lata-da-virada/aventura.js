@@ -14,7 +14,7 @@ const agenda=[
  [[.04,'agente'],[7.99,'resgate'],[22.08,'festeiro']]
 ]
 function fila(level){
- return agenda[level].map(([time,kind])=>({time,kind}))
+ return agenda[level].map(([time,kind])=>({time:time*2.2,kind}))
 }
 // O centro da van permanece dentro da tela. A folga extra fica à frente dela.
 function camera(w,portrait,unit,boost,hearts,clock){
@@ -28,7 +28,7 @@ function duel(kind,level){
  const hard=level>=5,agent=kind==='agente',boss=level===7
  const hp=boss?9:hard?7:level>=2?6:4
  const name=(agent?['Seu Puçá','Capitão Rede','Chefe da Frota']:['Zé Rojão','Tião Foguete','Rei do Estouro'])[boss?2:hard?1:0]
- const duration=boss?25:21
+ const duration=boss?36:30
  return {kind,level,agent,boss,name,hp,initial:hp,life:3,t:0,duration,left:duration,
    state:'guard',remaining:level<2?2.15:1.53,span:level<2?2.15:1.53,
    attackNo:0,flyCD:0,barkCD:0,pose:'idle',age:1,length:1,lag:0,impact:0,foeImpact:0,
@@ -161,7 +161,7 @@ function guard(p,i,gate=false){
 }
 function rescue(level){
  const [theme,places,blocks,key,guards]=maps[level]||maps[0]
- const duration=level===0?32:level===7?40:36
+ const duration=level===0?54:level===7?68:60
  let r={kind:'resgate',level,theme,t:0,started:false,lead:level<5?2:1.5,chorus:0,duration,left:duration,home:{x:37,y:185},x:65,y:182,dir:1,
    pups:places.map((p,i)=>{
     const cat=i===places.length-1
@@ -171,6 +171,7 @@ function rescue(level){
    followers:[],assist:false,barkCD:0,wave:0,catches:0,blocked:false,gate:null,
    flash:'',until:0,moving:false,shield:0,bump:0,done:false,won:false,ending:0}
  r.boxes=regions(r)
+ for(const o of r.guards)if(dist(o,r.home)<58){const p=outsideShelter(r,o,63);o.x=p.x;o.y=p.y}
  return r
 }
 const regions=r=>r.blocks.map(b=>({l:b.x-7,t:b.y-6,r:b.x+b.w+7,b:b.y+b.h+6}))
@@ -300,17 +301,16 @@ function rescueBark(r,emit){
  voice(r,emit,false)
 }
 function danger(r){
- return !r.shield&&r.guards.some(o=>!o.frozen&&!o.gate&&dist(o,r)<80)
+ return dist(r,r.home)>58&&!r.shield&&r.guards.some(o=>!o.frozen&&dist(o,r)<80)
 }
 function rescueGoal(r){
  if(r.ending||r.done)return r.won?'Todos no abrigo!':r.catches===3?'Puçá te pegou!':'Fim do tempo!'
  if(!r.started)return r.key?'Toque na chave ou em BUSCAR':'Toque num bicho ou em BUSCAR'
  if(r.t<r.until&&r.shield>1.5&&r.catches)return r.flash
  if(r.followers.length===r.pups.length){
-  if(dist(r,r.home)<27&&!r.blocked)return 'Espere a turma entrar no abrigo!'
+  if(dist(r,r.home)<27)return 'Espere a turma entrar no abrigo!'
   if(!r.route.length||dist(r.route.at(-1),r.home)>26)return 'Todos juntos! Toque em ABRIGO'
-  if(r.chorus>0)return 'A turma abriu o caminho!'
-  if(dist(r,r.home)<62&&!r.blocked)return 'Caminho livre!'
+  if(dist(r,r.home)<75)return 'Abrigo seguro! Continue até a casinha!'
   return danger(r)?'Defenda a turma com LATIR!':'Rumo ao abrigo!'
  }
  if(danger(r))return r.barkCD?'Fuja do puçá!':'Puçá! Use LATIR!'
@@ -324,6 +324,15 @@ function bump(r,emit){
  for(const o of r.guards){o.tell=0;if(!o.gate)o.frozen=max(o.frozen,1.65)}
  if(r.catches>=3)r.left=0
  emit('bump')
+}
+function outsideShelter(r,o,radius){
+ const base=Math.atan2(o.y-r.home.y,o.x-r.home.x),choices=[]
+ for(let i=0;i<24;i++){
+  const angle=base+(i%2?1:-1)*Math.ceil(i/2)*PI/12
+  const q={x:r.home.x+cos(angle)*radius,y:r.home.y+sin(angle)*radius}
+  if(q.x>=12&&q.x<=288&&q.y>=24&&q.y<=202&&!r.boxes.some(b=>inside(q,b)))choices.push(q)
+ }
+ return choices[0]||{x:115,y:185}
 }
 function rescueStep(r,dt,emit,dx=0,dy=0){
  if(r.done)return
@@ -368,41 +377,30 @@ function rescueStep(r,dt,emit,dx=0,dy=0){
   }else pursue(r,p,leader,dt*129,leader===r?34:28)
   leader=p
  }
- // O grupo enfrenta o vigia na volta, mesmo quando o latido do jogador está recarregando.
- if(r.followers.length===r.pups.length&&!r.gate){
-  r.gate=guard({x:r.home.x+7,y:r.home.y+1},r.guards.length,true)
-  r.gate.dir=1;r.guards.push(r.gate)
- }
- if(r.gate&&!r.gate.frozen&&dist(r,r.home)<56){
-  r.chorus=1.25
-  voice(r,emit,true)
- }
+ // A casinha e toda sua área de chegada são território seguro.
+ const safe=58
  for(const o of r.guards){
-  if(r.lead&&!o.gate)continue
+  if(r.lead)continue
   o.frozen=max(0,o.frozen-dt)
-  if(o.frozen){o.tell=0;continue}
-  if(o.gate){
-    const n=dist(r,r.home)
-    if(n>0)advance(o,{x:r.home.x+14*(r.x-r.home.x)/n,y:r.home.y+14*(r.y-r.home.y)/n},dt*53)
-    o.dir=r.x>o.x?1:-1
-  }else{
-    // O segundo agente tenta interceptar o jogador adiante na trajetória.
-    let target=r
-    if(o.i&&r.route.length&&dist(r,o)>48){
-     const f=min(1,24/(dist(r,r.route[0])||1))
-     target={x:r.x+(r.route[0].x-r.x)*f,y:r.y+(r.route[0].y-r.y)*f}
-    }
-    const pace=r.level===0?29:r.level<5?41:r.level===7?55:49
-    pursue(r,o,target,dt*(pace-o.i*3),0)
+  let target=r
+  if(o.i&&r.route.length&&dist(r,o)>48){
+   const f=min(1,24/(dist(r,r.route[0])||1))
+   target={x:r.x+(r.route[0].x-r.x)*f,y:r.y+(r.route[0].y-r.y)*f}
   }
+  if(dist(target,r.home)<safe+12)target=outsideShelter(r,o,safe+10)
+  const pace=r.level===0?24:r.level<5?32:r.level===7?43:37
+  if(!o.frozen)pursue(r,o,target,dt*(pace-o.i*3),0)
+  if(dist(o,r.home)<safe){const p=outsideShelter(r,o,safe+5);o.x=p.x;o.y=p.y;o.plan=[];o.tell=0}
+  if(o.frozen){o.tell=0;continue}
+
   // A rede só cai depois do aviso. Dá tempo de desviar ou usar o latido.
-  if(!r.shield&&dist(r,o)<23&&visible(r,o,r.boxes)){
+  if(dist(r,r.home)>safe&&!r.shield&&dist(r,o)<23&&visible(r,o,r.boxes)){
    o.tell+=dt/(r.level===0?1.08:r.level<5?.87:.73)
    if(o.tell>=1){o.tell=0;bump(r,emit);break}
   }else o.tell=0
  }
- r.blocked=!!r.gate&&!r.gate.frozen
- r.won=r.left>0&&!!r.gate&&!r.blocked&&dist(r,r.home)<27&&r.followers.every(p=>dist(p,r.home)<37)
+ r.blocked=false
+ r.won=r.left>0&&all&&dist(r,r.home)<27&&r.followers.every(p=>dist(p,r.home)<37)
  if(r.won||!r.left){r.ending=r.won?1.95:1.42;r.route=[];emit(r.won?'win':'lost')}
 }
 return {maps,petNames,fila,camera,duel,action,fightStep,coach,rescue,objective,guide,danger,route,rescueStep,rescueBark,rescueGoal}

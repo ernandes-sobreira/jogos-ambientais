@@ -3,11 +3,11 @@ const Guia=(()=>{
 'use strict'
 const lessons=[
  ['mira','Mira na calçada','mirar','Na última fase, apague os fogos das três mesas.',[
-  ['MIRAR','Setas','Toque ou arraste a mira para qualquer ponto da cena.'],
-  ['SOLTAR','F','Solte onde quiser. Só o balde marcado dá pontos e bônus de precisão.'],
-  ['SEGUIR','F','A mesa explode em cores. A turma pede desculpas por escrito; sem áudio.']]],
+  ['MIRAR','Setas','Toque e arraste a mira; mantenha pressionado para disparar sem parar.'],
+  ['SOLTAR','F','Munição infinita. Só o balde marcado dá pontos e bônus de precisão.'],
+  ['SEGUIR','F','A turma cai das cadeiras. Continue atirando ou toque SEGUIR; sem áudio.']]],
  ['pulo','Salto e mortal','jump','Na corrida, cumpra a missão da fase para ganhar uma estrela e 500 pontos.',[
-  ['ATENÇÃO','','Espere o bueiro chegar perto das patas.'],
+  ['ATENÇÃO','','Use o direcional ou arraste na rua: desvie para cima, baixo, frente ou trás.'],
   ['PULAR','Espaço','Pule antes da borda. Toque de novo no ar para subir mais.'],
   ['MORTAL','R','Use o mortal para passar por cima de obstáculos altos.']]],
  ['tiro','Disparos na corrida','rocket','Você também pode tocar no alvo. Pegue foguetes para repor a munição.',[
@@ -22,7 +22,7 @@ const lessons=[
   ['APROXIMAR','','Espere a moto aparecer e escolha entre turbo e arrancada.'],
   ['LATIR','F','Use LATIR perto da moto para ganhar velocidade e proteção.'],
   ['DERRUBAR','M','Toque na moto ou em DERRUBAR MOTO para alcançá-la.']]],
- ['luta','Guarda e golpes','luva','A luta começa após uma ameaça de alguém na rua. Espere a voadeira recarregar para repetir.',[
+ ['luta','Guarda e golpes','luva','Veja o adversário na rua e escolha LUTAR ou FUGIR. A luta acontece no mesmo local. Espere a voadeira recarregar para repetir.',[
   ['MORDIDA','R','Morda a canela para abrir a guarda do rival.'],
   ['CHUTE','A','Chute enquanto a guarda estiver aberta.'],
   ['VOADEIRA','D','Com a guarda aberta, salte e acerte um golpe forte.']]],
@@ -33,7 +33,7 @@ const lessons=[
  ['resgate','Escolta até o abrigo','casinha','LATIR afasta os agentes. Você mantém os animais reunidos se for pego. A terceira captura encerra o resgate.',[
   ['BUSCAR','Espaço','Toque na chave ou use BUSCAR para abrir a gaiola.'],
   ['REUNIR','Setas','Toque em cada bicho ou use BUSCAR de novo. Siga a seta amarela.'],
-  ['ABRIGO','Espaço','Com todos juntos, toque em ABRIGO. Os cães vão latir e abrir caminho.']]],
+  ['ABRIGO','Espaço','Com todos juntos, toque em ABRIGO. A zona da casinha é segura, sem agentes.']]],
  ['esgoto','Fuga do esgoto','bueiro','Caiu no bueiro? Encontre a escada em 16 segundos para voltar à rua sem perder vida.',[
   ['PULAR','Espaço','Salte sobre os buracos e os canos. Dois toques dão um mortal.'],
   ['ATIRAR','F','Dispare contra os ratos que vêm pelo túnel.'],

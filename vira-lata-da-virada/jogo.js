@@ -10,6 +10,8 @@ const stateKey='virada.caramelo.v1'
 const files=['rua.png','feira.webp','galeria.webp','parque.webp','palco.webp','calcada.webp']
 const sheets=files.map((src,i)=>{const img=i?new Image():rua;img.src=src;return img})
 let completed=[],badges=[],held=new Set(),pointer=null,practiceBest=0
+let joy={id:null,x:0,y:0}
+function resetJoy(){joy={id:null,x:0,y:0};const p=$('polegar');if(p)p.style.transform='translate(-50%,-50%)'}
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 function write(key,v){try{localStorage.setItem(key,JSON.stringify(v))}catch{}}
 let blood=read('virada.sangue',false)
@@ -78,7 +80,7 @@ function home(){
  silence()
  if(dialog.open)closePanel()
  Som.music(false);Som.quiet(false);mode='inicio';game=null;pending=0
- $('partida').classList.remove('aim','special','fight','rescue','bola','bola-intro','encontro','sewer','runner');visible('inicio');visible('partida',false);visible('ajuda');visible('pausa',false)
+ $('partida').classList.remove('aim','special','fight','rescue','bola','bola-intro','encontro','sewer','runner','escolha');resetJoy();visible('direcional',false);visible('escolhaLuta',false);visible('inicio');visible('partida',false);visible('ajuda');visible('pausa',false)
  txt($('melhor'),format(best()));txt(tip,'')
 }
 function closeDialog(){
@@ -105,6 +107,9 @@ function pause(quiet=false){
  if(!active())return
  silence()
  $('lembrete').textContent=game.aim?'Toque ou arraste e solte em qualquer ponto para lançar fogos de luz. Acerte o balde marcado para ganhar pontos. Use as setas e F no teclado.':'ATRÁS (A) acerta o agente na van. FRENTE (D) acerta o perseguidor à frente ou intercepta o rojão. LATIR (F) acalma o gato e a raiva. MORTAL (R) salta alto. M derruba a moto. Se cair no bueiro, procure a escada.'
+ if(game.aim)$('lembrete').textContent='Mantenha o dedo na tela ou em LANÇAR para disparar continuamente. A munição é infinita. Acerte o balde para pontuar; depois pode continuar disparando ou tocar em SEGUIR.'
+ else if(game.encounter)$('lembrete').textContent='O adversário aparece na rua. Escolha FUGIR para continuar ou LUTAR para enfrentá-lo no mesmo local.'
+ else if(!game.special)$('lembrete').textContent='Use o direcional para mover para cima, baixo, frente e trás; arraste no cenário para escolher um ponto da rua. PULAR, MORTAL, LATIR e ATIRAR continuam disponíveis.'
  if(game.special)$('lembrete').textContent=game.special.kind==='resgate'?
    'Toque em BUSCAR uma vez para seguir a chave e reunir os animais. Toque no mapa ou use as setas para assumir o controle. LATIR afasta os agentes. Com todos reunidos, toque em ABRIGO e espere a turma chegar. Evite a terceira captura.':
    'Use LATIR para abrir a guarda, deter o puçá ou devolver um foguete. A mordida na canela abre a guarda. Combine soco, chute e voadeira. Teclado · F late, espaço soca, R morde, A chuta e D dá voadeira.'
@@ -112,7 +117,7 @@ function pause(quiet=false){
  if(game.special?.kind==='encontro')txt($('lembrete'),'O adversário ameaçou os animais e bloqueou a rua. Veja a cena antes de enfrentar a ameaça.')
  if(game.special?.kind==='esgoto')txt($('lembrete'),'Pule duas vezes para dar um mortal. Atire nos ratos e na comporta. Chegue à escada antes que a água suba. No teclado, use espaço e F.')
  txt($('reiniciar'),game.quick?'RECOMEÇAR':game.practice?'NOVO TREINO':'REINICIAR FASE')
- mode='pausa';Som.music(false);if(!quiet)tap()
+ if(game.aim){game.aim.holding=false;game.aim.holdingButton=false}resetJoy();mode='pausa';Som.music(false);if(!quiet)tap()
  openPanel('intervalo','PAUSA')
 }
 function resume(){
@@ -132,6 +137,7 @@ function burst(x,y,n){
  }
 }
 function firework(x,y,radius=min(W,H)*.18,detail=1){
+ if(game.fx.filter(f=>f.type==='firework').length>=9){const i=game.fx.findIndex(f=>f.type==='firework');game.fx.splice(i,1)}
  game.fx.push({type:'firework',x,y,radius,detail,seed:x*.031+y*.023+game.age,age:0,life:Fogos.duration})
 }
 function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
@@ -245,17 +251,18 @@ function beginStage(id,check){
  Rua.init(a.run)
  if(a.road)a.run.events=a.run.events.filter(e=>!C.isBar(e))
  const encounters=a.road||a.practice||a.quick?[]:A.fila(id)
- a.special=null;a.agenda=encounters.filter(e=>e.kind==='resgate');a.encounters=D.plan(encounters);a.ballThrown=false;a.resumeDelay=0;a.lostFight=false;a.failedBar=false
+ a.special=null;a.encounter=null;a.agenda=encounters.filter(e=>e.kind==='resgate');a.encounters=D.plan(encounters);a.ballThrown=false;a.resumeDelay=0;a.lostFight=false;a.failedBar=false
  if(check){a.rescued=check.rescued;a.wins=check.wins;a.count=check.count;a.score=check.score;a.ammo=check.ammo;a.elapsed=check.elapsed;a.perfect=check.perfect;a.accuracy=check.accuracy;a.stars=check.stars}
  a.check={wins:a.wins,rescued:a.rescued,stars:a.stars,score:a.score,count:a.count,ammo:a.ammo,elapsed:a.elapsed,accuracy:a.accuracy,perfect:a.perfect}
  Som.theme(id);if(!a.quick&&!a.practice)Som.play(id===0?'siren':'level')
- say(a.stage.motto,1.44)
- pointer=null;held.clear()
+ say(a.stage.motto+' · Use o direcional',3.1)
+ pointer=null;held.clear();resetJoy()
 }
 // Os treinos de rua isolam cada comando sem alterar recordes nem progresso da campanha.
 function contextGuide(){
  if(game.tutor)return game.tutor
  if(game.aim)return 'mira'
+ if(game.encounter)return game.encounter.foe==='agente'?'luta':'defesa'
  const d=game.special
  if(d)return d.kind==='bola'?'latido':d.kind==='encontro'?(d.foe==='agente'?'luta':'defesa'):d.kind==='agente'?'luta':d.kind==='festeiro'?'defesa':d.kind
  const r=game.run
@@ -320,7 +327,7 @@ function restart(){
 }
 function enterAim(kind){
  const a=game
- pointer=null;held.clear()
+ pointer=null;held.clear();resetJoy()
  a.aim=Mira.reset(kind,a.stage.id)
  a.ammo=max(a.ammo,a.aim.tables.length)
  a.labels=[];a.fx=[];a.shake=0
@@ -369,15 +376,13 @@ function aimEvent(evt,data){
  if(evt==='launch'||evt==='reload'||evt==='sorry')return
  if(evt==='back'){silence();a.labels=[];a.fx=[];return}
  if(evt==='strike'){
-   pointer=null;held.clear()
    const {q,value,bonus}=data
-   // A explosão do acerto acompanha o balde durante o enquadramento da mesa.
-   a.fx=[];a.labels=[];
+   firework(q.u*W,q.v*H,min(W,H)*.36,2);label('+'+value,q.u*W,clamp(q.v*H-18*unit,18*unit,H-30*unit),mint,1.15)
    a.count++;a.accuracy+=bonus
    if(bonus>=112)a.perfect++
    add(value);return
  }
- if(evt==='wide'){firework(data.u*W,data.v*H,min(W,H)*.27,2);label('+0',data.u*W,clamp(data.v*H-15*unit,18*unit,H-30*unit),gold,.85);return}
+ if(evt==='wide'){firework(data.u*W,data.v*H,min(W,H)*.27,1);if(m.t-(m.lastMissLabel??-2)>.6){m.lastMissLabel=m.t;label('+0',data.u*W,clamp(data.v*H-15*unit,18*unit,H-30*unit),gold,.65)}return}
  if(evt==='exit'){
    if(a.practice){finish(m.won);return}
    if(m.kind==='final'&&!m.won){a.failedBar=true;finish(false);return}
@@ -406,8 +411,7 @@ function runEvent(evt,e){
    if(!a.special&&!a.aim&&!a.lose&&!a.road&&!a.drill&&!r.drain&&!r.fall){
      const foe=D.encounter(a.encounters,e)
      if(foe){
-       if(foe==='agente')e.done=true
-       enterStory(D.intro(foe,r.id,e));return true
+       offerEncounter(foe,e);return true
      }
      if(e.type==='bola'&&!a.ballThrown){
        a.ballThrown=true;e.done=true;e.chased=true
@@ -453,6 +457,7 @@ function runEvent(evt,e){
  }
 }
 function jump(){
+ if(active()&&game.encounter)return
  if(active()&&game.special){
    const d=game.special
    if(d.kind==='bola'){if(D.jump(d))Som.play('jump')}
@@ -470,6 +475,7 @@ function jump(){
 function shoot(){
  if(!active())return
  const a=game
+ if(a.encounter)return
  if(a.special){
   if(a.special.kind==='bola'){if(D.dash(a.special)){if(a.special.phase==='chase'&&a.special.t===0)Som.theme(4);Som.play('jump')}}
   else if(a.special.kind==='encontro'){if(a.special.t>=1.8)a.special.t=a.special.duration}
@@ -492,6 +498,7 @@ function hud(){
  const sp=a.special,part=$('partida').classList
  part.toggle('special',!!sp)
  const fight=!!sp&&['agente','festeiro'].includes(sp.kind),runner=!sp&&!m
+ part.toggle('escolha',!!a.encounter);visible('escolhaLuta',!!a.encounter);visible('direcional',runner&&!a.encounter&&!a.lose&&!a.transition)
  part.toggle('bola',sp?.kind==='bola');part.toggle('bola-intro',sp?.kind==='bola'&&sp.phase!=='chase');part.toggle('encontro',sp?.kind==='encontro')
  part.toggle('fight',fight);part.toggle('rescue',sp?.kind==='resgate')
  part.toggle('sewer',sp?.kind==='esgoto');part.toggle('runner',runner);part.toggle('bravo',runner&&!!r.rage)
@@ -512,7 +519,7 @@ function hud(){
  const z=$('zona')
  z.classList.toggle('feito',bonus)
  txt(z,r.t<1.52?a.stage.name:bonus?'Missão cumprida!':goal.text+' '+r.progress+'/'+goal.goal)
- txt(clock,m?(m.practice?'MIRA ':'')+Math.ceil(m.left)+' s':'FASE '+(a.stage.id+1)+'/8')
+ txt(clock,m?(m.practice?'MIRA ':'')+Math.ceil(m.left)+' s':'FASE '+(a.stage.id+1)+'/8 · '+ceil(max(0,a.stage.duration-r.t))+' s')
  $('avanco').style.transform='scaleX('+min(1,m?m.left/m.duration:r.t/a.stage.duration)+')'
  if(a.hearts!==a.oldHearts){
    Array.from($('vidas').children).forEach((im,i)=>im.classList.toggle('perdido',i>=a.hearts))
@@ -521,8 +528,9 @@ function hud(){
  const d=a.drill
  if(d){txt(clock,'TREINO');txt(z,d.name+' '+d.n+'/'+d.goal);z.classList.toggle('feito',d.n===d.goal)}
  part.toggle('fala',!!m?.apology)
- visible('seguirCena',!!m?.apology&&m.apology.age>=Mira.minScene)
+ visible('seguirCena',!!m?.complete&&!m.done);if(m?.complete){$('seguirCena').firstChild.data=m.practice?'PRÓXIMAS':'SEGUIR'}
  if(m?.apology){txt(tip,m.apology.speaking?m.apology.quote:'');return}
+ if(a.encounter){txt(tip,a.encounter.foe==='agente'?'O agente está na rua! Lutar ou fugir?':'O festeiro se aproxima! Lutar ou fugir?');return}
  if(sp){if(sp.kind==='bola'||sp.kind==='encontro')storyHUD(a,sp);else miniHUD(a,sp);return}
  if(a.tag===''){
    const p=$('pulo')
@@ -537,23 +545,22 @@ function hud(){
    Icons.put(b.querySelector('img'),m?'rocket':'paw')
    visible('estoque',!!m);a.tag=kind
  }
- txt($('estoque'),a.ammo)
- b.classList.toggle('pronto',!!(m?!m.shot&&!m.reload&&!m.delay&&a.ammo>0:C.near(r)))
+ txt($('estoque'),m?'∞':a.ammo)
+ b.classList.toggle('pronto',!!(m?!m.delay:C.near(r)))
  let info='',warn=false
  if(m){
-   info=m.reload>0?'Recarregando...':m.t<m.flashUntil?m.flash:
-     m.kind==='final'?'Apague os 3 baldes de fogos!':m.practice&&m.t>2.5?(m.hits>=6?'Ouro! '+m.hits+' acertos':'Mira de ouro · '+m.hits+'/6'):m.t>4?'Qualquer ponto explode · balde vale pontos':'Toque onde quiser · balde vale pontos'
+   info=m.complete?(m.practice?'Continue atirando ou toque PRÓXIMAS':'Todos os baldes! Atire à vontade ou SEGUIR'):m.t<m.flashUntil?m.flash:'Segure para atirar sem parar · balde vale pontos'
  }else if(a.transition)info=''
  else if(a.lose)info=a.lostFight?'Luta perdida!':'A carrocinha te pegou!'
  else{
-   const d=r.events.find(o=>!o.done&&o.time>=r.t-.08&&o.time-r.t<1.09)
+   const d=r.events.find(o=>!o.done&&C.delta(r,o)>=-.18&&C.delta(r,o)<1.85&&C.sameLane(r,o,.69))
    if(d&&d.type!=='caixa'&&!C.isBar(d)){
-    const k=d.type,dt=d.time-r.t
+    const k=d.type,dt=C.delta(r,d)
     if(C.talk.includes(k))info=k==='bola'?'Bola! Use LATIR!':k==='moto'?'Derrube ou use LATIR para turbo!':k==='gato'?'Gatinho! Use LATIR!':'Cão bravo! Use LATIR!'
     else if(!r.boost&&k==='pipa')info='Pipa! Fique no chão!'
-    else if(!r.boost&&dt<.68){
+    else if(!r.boost&&dt<1.05){
       warn=true
-      if(!r.z)info=k==='agente'||k==='rede'?'Puçá! Pule agora!':k==='bueiro'||k==='vapor'?'Bueiro! Pule!':k==='jacare'?'Jacaré! Pule!':'Pule agora!'
+      if(!r.z)info=k==='agente'||k==='rede'?'Puçá! Desvie ou pule!':k==='bueiro'||k==='vapor'?'Bueiro! Desvie ou pule!':k==='jacare'?'Jacaré! Desvie ou pule!':'Pule agora!'
     }
    }
    const danger=Rua.target(r)
@@ -573,21 +580,21 @@ function update(dt){
  a.age+=dt;if(!m?.apology&&!(a.special?.kind==='resgate'&&!a.special.started))a.elapsed+=dt
  a.shake=max(0,a.shake-dt)
  if(a.special){
-  if(a.special.kind==='encontro'){
-   const d=a.special;d.t+=dt
-   if(d.t>=d.duration){enterSpecial(d.foe);a.special.event=d.event}
-  }else if(a.special.kind==='bola')D.step(a.special,dt,ballEvent)
+  if(a.special.kind==='bola')D.step(a.special,dt,ballEvent)
   else if(a.special.kind==='resgate'){
    const dx=Number(held.has('ArrowRight'))-Number(held.has('ArrowLeft'))
    const dy=Number(held.has('ArrowDown'))-Number(held.has('ArrowUp'))
    A.rescueStep(a.special,dt,specialEvent,dx,dy)
   }else if(a.special.kind==='esgoto')Esgoto.step(a.special,dt,specialEvent)
-  else A.fightStep(a.special,dt,specialEvent)
+  else A.fightStep(a.special,dt*.81,specialEvent)
  }else if(m){
   const dx=(held.has('ArrowRight')?1:0)-(held.has('ArrowLeft')?1:0)
   const dy=(held.has('ArrowDown')?1:0)-(held.has('ArrowUp')?1:0)
   if(dx||dy)Mira.point(m,m.u+dx*.65*dt,m.v+dy*.65*dt)
+  if(m.holding||m.holdingButton||held.has('KeyF'))Mira.fire(m,W,H,a,aimEvent)
   Mira.step(m,dt,a,aimEvent)
+ }else if(a.encounter){
+  // O cenário permanece visível e espera a decisão explícita do jogador.
  }else if(a.lose){
   a.lose-=dt;if(a.lose<=0)finish(false)
  }else if(a.transition){
@@ -598,6 +605,8 @@ function update(dt){
  }else if(!r.drain&&a.agenda.length&&r.t>=a.agenda[0].time){
   enterSpecial(a.agenda.shift().kind)
  }else{
+  const dx=(held.has('ArrowRight')?1:0)-(held.has('ArrowLeft')?1:0)+joy.x,dy=(held.has('ArrowDown')?1:0)-(held.has('ArrowUp')?1:0)+joy.y
+  C.move(r,dt,dx,dy)
   a.dist+=dt*C.speed(r.id)*(1+(r.boost>0?.48:0))
   Rua.step(r,dt,a,roadEvent)
   C.step(r,dt,runEvent)
@@ -606,7 +615,7 @@ function update(dt){
     enterSpecial('esgoto')
   }
   if(a.drill&&r.t>=a.drill.duration){practiceResult(a);return}
-  if(!r.z&&!r.fall){a.dust-=dt;if(a.dust<=0){dust(X-18*unit,Y-1);a.dust=.065}}
+  if(!r.z&&!r.fall){a.dust-=dt;if(a.dust<=0){dust(X-18*unit,roadLaneY(r.lane)-1);a.dust=.065}}
  }
  a.fx=a.fx.filter(f=>{
   f.age+=dt;if(f.type==='firework')return f.age<f.life
@@ -678,9 +687,11 @@ function street(){
    rect(round(x),round(yy),i%4===0?2*u:2+(i%7),i%4===0?1.5:1,i%4?i%3?'#2b1b4a42':'#ffe18b55':['#ff479a','#ffd45b','#93eeed'][i%3])
  }
 }
-function world(t){
- return X+(t-game.run.t)*C.speed(game.stage.id)*W
-}
+function roadAnchor(){return vanPos().x}
+function laneSpan(){return max(14*unit,min(38*unit,(H*.855-Y)*.88,(Y-sidewalk)-8*unit))}
+function roadLaneY(lane=0){return Y+clamp(lane,-1,1)*laneSpan()}
+function world(t){return roadAnchor()+(t-game.run.t)*C.speed(game.stage.id)*W}
+function streetTarget(e){const b=draw.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;game.run.destination={x:clamp((x-roadAnchor())/W,-.22,.25),y:clamp((y-Y)/laneSpan(),-1,1)}}
 function chase(){
  const a=game,r=a.run,clock=a.age,net=r.events.find(e=>!e.struck&&!r.stun&&e.type==='rede'&&abs(e.time-r.t)<1.28)
  const dist=net?abs(net.time-r.t):4
@@ -706,8 +717,8 @@ function sceneObjects(){
     if(!e.done)bubble('BOTECO',x,sidewalk-61*u,gold,11*u)
     continue
    }
-   if(k==='rede'||k==='caixa'||e.chased)continue
-   let x=world(e.time),y=Y
+   if(k==='rede'||k==='caixa'||e.chased||e===a.special?.event&&a.special?.street)continue
+   let x=world(e.time),y=roadLaneY(e.lane)
    const delta=e.time-r.t,calm=e.calm!=null,ago=r.t-e.calm
    if(k==='moto'){
     if(e.tumble!=null){
@@ -717,17 +728,17 @@ function sceneObjects(){
     }
     if(delta>1.52||delta<-.94)continue
     const bx=bikeX(e),top=u*(6+clamp((delta-.37)*12,0,13)*(r.charge?max(0,1-(r.t-r.charge.start)/.27):1))
-    shadow(bx,Y-top,23*u);Vila.moto(g,bx,Y-top,u,t)
-    if(!e.done)bubble('VRUM!',bx,Y-top-56*u,gold,11*u)
+    shadow(bx,y-top,23*u);Vila.moto(g,bx,y-top,u,t)
+    if(!e.done)bubble('VRUM!',bx,y-top-56*u,gold,11*u)
     continue
    }
    if(k==='agente'&&e.struck!=null){
     const f=(r.t-e.struck)/.88
     if(f<1){
      const xx=x+delta*W*.033+W*.38*f
-     g.save();g.translate(xx,Y-29*u*sin(f*PI));g.rotate(min(1,f*1.55)*1.25)
+     g.save();g.translate(xx,y-29*u*sin(f*PI));g.rotate(min(1,f*1.55)*1.25)
      Captura.agente(g,0,0,u,t,0);g.restore()
-     icon('star',xx+4*u,Y-62*u+sin(f*20)*6*u,14*u)
+     icon('star',xx+4*u,y-62*u+sin(f*20)*6*u,14*u)
     }
     continue
    }
@@ -747,11 +758,11 @@ function sceneObjects(){
    if(e.collided&&k!=='bueiro'&&k!=='vapor'&&k!=='agente')continue
    if((k==='bravo'||k==='cao'||k==='agente')&&!calm)x+=delta*W*.033
    if(k==='bola'&&calm){
-     x=e.startX+ago*W*.97;y=Y-u*(11+sin(min(1,ago)*PI)*64)
+     x=e.startX+ago*W*.97;y=roadLaneY(e.lane)-u*(11+sin(min(1,ago)*PI)*64)
    }
    if(x< -48*u||x>W+50*u)continue
    const hole=k==='bueiro'||k==='vapor'
-   if(!hole)shadow(x,Y,17*u)
+   if(!hole)shadow(x,y,17*u)
    if(k==='gato'){
     Pets.pet(g,x,y,u*1.09,t,'cat',calm)
     if(!calm)bubble('Miau!',x,y-39*u,white,11*u)
@@ -759,7 +770,7 @@ function sceneObjects(){
     Captura.agente(g,x,y,u,t,clamp(1.45-abs(delta)*2.1,0,1))
     if(delta>.28)lettering('!',x+13*u,y-55*u,15*u,gold)
    }else if(C.small.includes(k)){
-    oldProp(k,x,u)
+    oldProp(k,x,u,y)
    }else{
     if(k==='pipa')y-=u*(42+sin(t*3)*2)
     if(k==='bola'&&!calm)y-=u*abs(sin(delta*7))*8
@@ -767,13 +778,13 @@ function sceneObjects(){
     Perigos.draw(g,k,x,y,u,t,phase)
     if(C.dogs.includes(k)&&!calm&&delta>0)bubble('GRRR!',x,y-44*u,'#ffb392',10*u)
    }
-   if(calm&&k!=='bola')icon('heart',x,Y-(42+sin(t*6)*2)*u,14*u,13*u)
+   if(calm&&k!=='bola')icon('heart',x,roadLaneY(e.lane)-(42+sin(t*6)*2)*u,14*u,13*u)
  }
  for(const q of r.items){
   if(q.done)continue
   const x=world(q.time)
   if(x< -20||x>W+20)continue
-  const cy=Y-((q.alt||15)+sin(t*6)*2)*u
+  const cy=roadLaneY(q.lane)-((q.alt||15)+sin(t*6)*2)*u
   const halo=g.createRadialGradient(x,cy,2,x,cy,22*u)
   halo.addColorStop(0,'#ffe96cdc');halo.addColorStop(1,'#ffa01200')
   rect(x-22*u,cy-22*u,44*u,44*u,halo)
@@ -781,9 +792,9 @@ function sceneObjects(){
   else icon(q.kind,x,cy,19*u)
  }
 }
-function oldProp(k,x,u){
+function oldProp(k,x,u,y=Y){
  const o={type:C.small.indexOf(k)===0?0:k==='lixo'?1:2};
- g.save();g.translate(round(x),Y);g.scale(u,u)
+ g.save();g.translate(round(x),y);g.scale(u,u)
   if(o.type===0){
    cut(-14,-5,28,6,dark,1);rect(-12,-4,24,2,'#ff7624')
    for(let k=0;k<6;k++){
@@ -911,10 +922,11 @@ function renderAim(){
  rect(0,H*.45,W,H*.55,ground)
  if(m.apology){renderApology(m.apology,sc);return}
  for(const b of sc.tables){
-   const {x,y,s,obj}=b,base=y+53*s,since=obj.hit===null?-1:t-obj.hit
+   const {x,y,s,obj}=b,base=y+53*s,since=obj.fellAt===null?-1:t-obj.fellAt
    shadow(x,base-3*s,78*s,6*s)
-   Boteco.mesa(g,x,base,s,t+.47*obj.i,since<0?-1:3.5,obj.style)
-   if(since<0){
+   Boteco.mesa(g,x,base,s,t+.47*obj.i,since,obj.style,obj.hit!==null)
+   if(obj.hit!==null&&t-obj.hit>1.1)bubble('Desculpa! Sem fogos!',x,max(H*.20,y-65*s),mint,min(11*unit,12))
+   if(obj.hit===null){
     if(!zoom.matches&&!obj.locked){
      const phase=(t+obj.i*.84)%2.4,sign=obj.style===1?-1:1
      const height=min(51*s,max(13,y-20*s-H*.19))
@@ -939,11 +951,11 @@ function renderAim(){
  Pets.pet(g,petX,petY,petS,t,m.wave%2?'cat':'dog',!waiting)
  if(waiting)lettering('?!',petX,petY-31*petS,13*petS,gold)
  else icon('heart',petX,petY-32*petS,14*petS)
- let q=m.shot,part=q?q.age/q.duration:1
- let recoil=q?Math.sin(part*PI):0
- const tilt=q?q.angle:sc.angle
- Boteco.canhao(g,sc.floorW,sc.base,sc.sGun,t,tilt,recoil)
- if(q){
+ const latest=m.shot,partLast=latest?latest.age/latest.duration:1
+ const recoil=latest?sin(partLast*PI):0
+ Boteco.canhao(g,sc.floorW,sc.base,sc.sGun,t,sc.angle,recoil)
+ for(const q of m.projectiles){
+   const part=clamp(q.age/q.duration,0,1)
    const x=W*(q.x+(q.u-q.x)*part),y=H*(q.y+(q.v-q.y)*part)
    g.save();g.translate(x,y);g.rotate(q.angle-PI/4)
    icon('rocket',0,0,sc.sGun*(22-9*part))
@@ -954,7 +966,7 @@ function renderAim(){
    }
  }
  particles()
- if(!m.complete)reticle(sc.aimX,sc.aimY,clamp(min(W,H)*.051,13,22),!!Mira.target(m,sc))
+ if(!m.done)reticle(sc.aimX,sc.aimY,clamp(min(W,H)*.051,13,22),!!Mira.target(m,sc))
  if(m.start>.33)rect(0,0,W,H,'rgba(20,5,45,'+((m.start-.33)*2)+')')
 }
 function choose(mode){
@@ -997,6 +1009,24 @@ function choose(mode){
  openPanel('modos',fight?'ESCOLHA A LUTA':'RESGATE')
 }
 
+function offerEncounter(foe,event){
+ const a=game,r=a.run
+ a.encounter={foe,event};r.destination=null;pointer=null;held.clear();resetJoy();r.z=r.v=r.jumps=0
+ Som.play(foe==='agente'?'net':'growl')
+}
+function chooseEncounter(fight){
+ if(!active()||!game.encounter)return
+ const a=game,r=a.run,{foe,event}=a.encounter;a.encounter=null;pointer=null;held.clear();resetJoy()
+ if(foe==='agente')event.done=true
+ if(!fight){if(foe==='agente')runEvent('pass',event);r.destination={x:r.moveX||0,y:event.lane>=0?-1:1};r.boost=max(r.boost,1.25);say('Escapou! Continue pela rua.',2.3);return}
+ enterSpecial(foe);const d=a.special;d.street=true;d.event=event;d.streetLane=C.laneOf(event);d.streetCenter=clamp((X+world(event.time))/2/W,.31,.69);r.lane=d.streetLane;r.destination=null
+}
+function renderEncounter(info){
+ const e=info.event,u=unit,y=roadLaneY(e.lane),x=clamp(world(e.time),W*.20,W*.88)
+ if(info.foe==='festeiro'){shadow(x,y,23*u,3*u);Ringue.foe(g,x,y,min(u,.95),game.age,'festeiro','windup',.5,0)}
+ g.save();g.strokeStyle=gold;g.lineWidth=2.3*u;g.beginPath();g.ellipse(x,y,25*u,8*u,0,0,PI*2);g.stroke();g.restore()
+ bubble(info.foe==='agente'?'QUER TE PEGAR!':'AMEAÇA COM FOGOS!',x,y-(info.foe==='agente'?70:97)*u,gold,10.5*u)
+}
 function enterStory(d){
  const a=game
  a.special=d;a.labels=[];a.fx=[];a.shake=0;a.tag='';pointer=null;held.clear()
@@ -1155,7 +1185,7 @@ function renderStory(d){
 function enterSpecial(kind){
  const a=game
  a.special=kind==='esgoto'?Esgoto.start(a.stage.id):kind==='resgate'?A.rescue(a.stage.id):A.duel(kind,a.stage.id)
- a.labels=[];a.fx=[];a.shake=0;pointer=null;held.clear()
+ a.labels=[];a.fx=[];a.shake=0;pointer=null;held.clear();resetJoy()
  a.tag=''
  Som.theme(kind==='esgoto'?3:kind==='resgate'?2:7)
  Som.play(kind==='esgoto'?'splash':kind==='resgate'?'whine':'gong')
@@ -1299,10 +1329,11 @@ function meters(d){
  lettering('VS',hx,y+sz*(portrait?.63:1.22),sz*1.07,gold,3)
 }
 function renderFight(d){
- const t=d.t,sy=min(H/258,1.38),s=min(W/169,H*.00478),floorY=H*(portrait?(ratio>.73?.697:.727):.758)
- const foot=floorY+sin(t*4)*.3,fx=W*.5
+ const t=d.t,sy=min(H/258,1.38),s=d.street?min(W/216,H*.0039,unit*1.16):min(W/169,H*.00478),floorY=d.street?roadLaneY(d.streetLane):H*(portrait?(ratio>.73?.697:.727):.758)
+ const foot=floorY+sin(t*4)*.3,fx=d.street?clamp(W*d.streetCenter,90*s,W-90*s):W*.5
  const high=portrait?min(H*.256,H*.154+49):H*.202
- sceneBack(d.level,.016*sin(t*.72))
+ if(d.street){street();sceneObjects();chase()}
+ else{sceneBack(d.level,.016*sin(t*.72))
  if(!zoom.matches){
    for(let k=0;k<4;k++)skyFire(W*(.08+k*.29),H*(.2+(k%2)*.12),(t*.86+k*.95)%4,24*sy,k%2?gold:mint)
  }
@@ -1322,7 +1353,7 @@ function renderFight(d){
  rect(0,floorY-19*s,W,H,gradient)
  rect(0,floorY-19*s,W,2*s,white)
  for(let i=0;i<6;i++)rect(i*W/6,floorY-13*s,W/11,1*s,'#fae19864')
- rect(0,floorY+15*s,W,4*s,dark);rect(0,floorY+15*s,W,1*s,gold)
+ rect(0,floorY+15*s,W,4*s,dark);rect(0,floorY+15*s,W,1*s,gold)}
  const q=clamp(1-d.remaining/d.span,0,1),p=clamp(d.age/d.length,0,1)
  const phase=d.ending||d.done?d.won?'lose':'win':d.foeImpact>0?'hurt':
     ({guard:'guard',open:'idle',rocket:'windup',attack:'attack',rest:'idle',windup:'windup'})[d.state]||'idle'
@@ -1331,7 +1362,7 @@ function renderFight(d){
  const ex=d.state==='attack'?-20*sin(q*PI):d.foeImpact?4:0
  const hx=fx-(43-dx)*s,bx=fx+(43+ex)*s
  const gap=fx-85*s
- if(portrait&&floorY-85*s-high>78*unit){
+ if(!d.street&&portrait&&floorY-85*s-high>78*unit){
    const z=min(1.19*unit,(floorY-85*s-high)/91)
    const xx=fx,yy=high+69*z
    cut(xx-40*z,yy-7*z,80*z,11*z,dark,2)
@@ -1341,7 +1372,7 @@ function renderFight(d){
    if(d.won)icon('heart',xx,yy-42*z,12*z)
    if(!d.agent&&!d.won)lettering('?!',xx+20*z,yy-36*z,13*z,gold)
  }
- if(gap>27*s){
+ if(!d.street&&gap>27*s){
   for(let i=0;i<2;i++){
     const x=i?W-gap*.51:gap*.51
     const afraid=i!==0&&!d.won
@@ -1350,6 +1381,7 @@ function renderFight(d){
     else if(d.won)icon('heart',x,foot-49*s,11*s)
   }
  }
+ if(d.street&&d.agent){const pupX=clamp(bx+32*s,18*s,W-18*s);Socorro.pup(g,pupX,foot-3*s,.7*s,t,d.level,d.won?'safe':'scared');if(!d.won)Socorro.crate(g,pupX,foot,.7*s,t,0)}
  shadow(hx,foot,25*s,3*s);shadow(bx,foot,23*s,3*s)
  if(d.state==='rocket'){
   const x=bx-s*(11+q*60),y=foot-s*(42+sin(PI*q)*16)
@@ -1437,6 +1469,8 @@ function renderRescue(r){
  for(const b of r.blocks)layer(b.y+b.h,()=>Praca.block(g,px(b.x),py(b.y),b.w*sx,b.h*sy,s,t,r.theme))
  const ready=r.followers.length===r.pups.length
  const {goal,gx,gy}=rescueMarker(r,b)
+ // A marca verde mostra o espaço protegido, sem agentes.
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#55ffa717';g.strokeStyle='#b2ffd27f';g.lineWidth=1.6*s;g.beginPath();g.ellipse(px(r.home.x),py(r.home.y),58*sx,58*sy,0,0,PI*2);g.fill();g.stroke();g.restore()
  if(ready)dot(r.home,mint,30+sin(t*6)*3)
  layer(r.home.y-3,()=>Socorro.house(g,px(r.home.x),py(r.home.y),s*.88,t))
  if(r.key){
@@ -1473,7 +1507,6 @@ function renderRescue(r){
    g.save();g.translate(xx,yy);if(o.dir>0)g.scale(-1,1)
    Captura.agente(g,0,0,s*.83,o.frozen?0:t,o.frozen?0:.13+o.tell*.87);g.restore()
    if(o.tell>0&&!o.frozen)lettering('!',xx,yy-44*s,14*s,pink)
-   else if(o.gate&&!o.frozen)lettering('X',xx,yy-45*s,14*s,pink)
    if(o.frozen)icon('star',xx,yy-41*s,12*s)
  })
  if(r.wave){
@@ -1529,7 +1562,7 @@ function pickDestination(e){
 }
 
 function extra(dir,choice){
- if(!active()||game.aim||game.lose||game.transition)return
+ if(!active()||game.aim||game.encounter||game.lose||game.transition)return
  const a=game,r=a.run,d=a.special
  if(d){
   if(d.kind==='esgoto'){if(dir===0)jump();else shoot()}
@@ -1541,7 +1574,7 @@ function extra(dir,choice){
  else if(!Rua.fire(r,a,dir,roadEvent,choice)&&!a.ammo)say('Recarregando...',.55)
 }
 function tackle(){
- if(active()&&!game.aim&&!game.special)Rua.rush(game.run,roadEvent)
+ if(active()&&!game.aim&&!game.special&&!game.encounter)Rua.rush(game.run,roadEvent)
 }
 function vanPos(){
  const a=game,r=a.run,p=A.camera(W,portrait,unit,r.boost,a.hearts,a.age)
@@ -1551,10 +1584,7 @@ function vanPos(){
 function impactX(){return W*(portrait?.755:.708)}
 function bikeX(e){
  const r=game.run,delta=e.time-r.t
- const free=d=>{
-  const base=portrait?.704:.566
-  return W*(d<-.13?base+.04+(-d-.13)*.72:base+(.2-d)*.098)
- }
+ const free=d=>roadAnchor()+d*C.speed(r.id)*W
  if(r.charge?.e===e){
   const f=clamp((r.t-r.charge.start)/.27,0,1)
   return free(e.time-r.charge.start)*(1-f)+impactX()*f
@@ -1597,15 +1627,15 @@ function fireDest(e){
  }
  const dt=e.time-game.run.t
  if(e.type==='foguete'){
-  const f=clamp(dt/1.12,0,1)
-  return {x:X+f*(W-X+18*unit)*(e.dive?.67:1),y:Y-(e.z+(e.dive?sin(PI*f*.56)*99:0))*unit}
+  const f=clamp(dt/2.0,0,1),base=roadAnchor()
+  return {x:base+f*(W-base+18*unit)*(e.dive?.67:1),y:roadLaneY(e.lane)-(e.z+(e.dive?sin(PI*f*.56)*99:0))*unit}
  }
- return {x:world(e.time)+dt*.033*W,y:Y-34*unit}
+ return {x:world(e.time)+dt*.033*W,y:roadLaneY(e.lane)-34*unit}
 }
 function drawFire(r,py){
  const u=unit,t=game.age
  for(const e of r.rockets){
-   if(e.done||e.time-r.t>1.21)continue
+   if(e.done||e.time-r.t>2.08)continue
    const {x,y}=fireDest(e)
    if(e.dive){
     shadow(x,Y,11*u,3*u)
@@ -1621,8 +1651,8 @@ function drawFire(r,py){
  }
  for(const q of r.shots){
    const f=clamp((r.t-q.start)/q.duration,0,1)
-   const end=q.dir<0||q.enemy?fireDest(q.enemy):{x:W-8*u,y:Y-(q.z+18)*u}
-   const pt=p=>({x:X+(end.x-X)*p+15*q.dir*u*(1-p),y:(Y-q.z*u)*(1-p)+end.y*p-u*15*sin(p*PI)})
+   const end=q.dir<0||q.enemy?fireDest(q.enemy):{x:W-8*u,y:roadLaneY(r.lane)-(q.z+18)*u}
+   const pt=p=>({x:X+(end.x-X)*p+15*q.dir*u*(1-p),y:(roadLaneY(r.lane)-q.z*u)*(1-p)+end.y*p-u*15*sin(p*PI)})
    const curr=pt(f),past=pt(f-.05)
    for(let i=1;i<=6;i++){
     const v=pt(max(0,f-i*.043)),size=(5-i*.5)*u
@@ -1652,14 +1682,15 @@ function render(){
   else renderFight(a.special)
   g.restore();return
  }
- X=vanPos().x+W*Rua.drift(r)
+ X=clamp(roadAnchor()+W*((r.moveX||0)+Rua.drift(r)),W*.10,W*.88)
  if(r.charge){
    const q=r.t-r.charge.start
    X+=(impactX()-X-22*u)*(q<.27?q/.27:1-(q-.27)/.43)
  }
  street();sceneObjects()
- shadow(X,Y,21*u*(1-r.z/145),3*u)
- let py=Y-r.z*u
+ const dogFloor=roadLaneY(r.lane)
+ shadow(X,dogFloor,21*u*(1-r.z/145),3*u)
+ let py=dogFloor-r.z*u
  if(r.boost>0){
   for(let i=1;i<5;i++)rect(X-(27+sin(t*24+i)*6+i*5)*u,py-(4+i*6)*u,(8+i*2)*u,2*u,i%2?gold:mint)
   icon('star',X+26*u,py-36*u,12*u)
@@ -1667,14 +1698,14 @@ function render(){
  if(r.fall){
    const depth=sin(r.fall/.47*PI)
    py+=33*u*depth
-   g.save();g.beginPath();g.rect(X-40*u,0,80*u,Y+u);g.clip()
+   g.save();g.beginPath();g.rect(X-40*u,0,80*u,dogFloor+u);g.clip()
  }
  const hasNet=!r.stun&&r.events.some(e=>!e.struck&&e.type==='rede'&&abs(e.time-r.t)<.4)
  const dog=()=>{
   if(!r.hurt||r.hurt>.62||floor(t*12)%2===0||r.fall||a.lose){
    g.save();g.translate(X,py-17*u)
    if(r.spin)g.rotate((1-r.spin/r.spinTime)*PI*2)
-   if(r.back||r.rage&&sin(r.rage*13)<0)g.scale(-1,1)
+   if(r.back||r.face===-1||r.rage&&sin(r.rage*13)<0)g.scale(-1,1)
    Pets.dog(g,0,17*u,u,t*(r.charge?2.2:r.boost?1.42:1+r.id*.03),r.hurt>.54||a.lose?'hurt':r.z>0?'jump':'run')
    g.restore()
   }
@@ -1683,6 +1714,7 @@ function render(){
  else {dog();if(r.fall)g.restore();chase()}
  drawFire(r,py)
  if(r.shout>0)bubble('AU AU!',X+17*u,py-53*u,mint,11*u)
+ if(a.encounter)renderEncounter(a.encounter)
  particles()
  if(a.transition){
    rect(0,0,W,H,'#1008329f')
@@ -1696,6 +1728,7 @@ function render(){
 $('audio').onclick=()=>{Som.unlock();setSound(!sound);Som.play('click')}
 $('ajuda').onclick=$('guiaPausa').onclick=()=>{tap();showGuide()}
 $('seguirCena').onclick=()=>{if(active())Mira.advance(game.aim)}
+$('aceitarLuta').onclick=()=>chooseEncounter(true);$('fugirLuta').onclick=()=>chooseEncounter(false)
 $('reverGuia').onclick=()=>{const key=game.tutor;home();showGuide(key)}
 $('recorde').onclick=scores
 $('fases').onclick=mapa
@@ -1710,6 +1743,14 @@ $('pausa').onclick=()=>pause();$('continuar').onclick=resume;$('fechar').onclick
 $('desafiar').onclick=share
 document.querySelectorAll('.casa').forEach(btn=>btn.onclick=()=>{tap();home()})
 press('pulo',jump);press('lance',shoot)
+const aimButton=$('lance')
+aimButton.addEventListener('pointerdown',e=>{if(active()&&game.aim){game.aim.holdingButton=true;try{aimButton.setPointerCapture(e.pointerId)}catch{}}})
+for(const name of ['pointerup','pointercancel','pointerleave','lostpointercapture'])aimButton.addEventListener(name,()=>{if(game?.aim)game.aim.holdingButton=false})
+const joystick=$('direcional')
+function joyPoint(e){const b=joystick.getBoundingClientRect(),radius=b.width*.5,rawX=(e.clientX-b.left-radius)/radius,rawY=(e.clientY-b.top-radius)/radius,n=Math.hypot(rawX,rawY),f=n<.17?0:1/max(1,n);joy.x=rawX*f;joy.y=rawY*f;$('polegar').style.transform='translate(calc(-50% + '+(joy.x*radius*.55)+'px),calc(-50% + '+(joy.y*radius*.55)+'px))'}
+joystick.addEventListener('pointerdown',e=>{if(!active()||game.aim||game.special||game.encounter||joy.id!==null)return;e.preventDefault();joy.id=e.pointerId;joystick.setPointerCapture(e.pointerId);joyPoint(e)})
+joystick.addEventListener('pointermove',e=>{if(joy.id===e.pointerId)joyPoint(e)})
+for(const event of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(event,e=>{if(joy.id===e.pointerId)resetJoy()})
 press('arrancada',tackle)
 for(const [i,id] of ['tras','acrobacia','frente'].entries())press(id,()=>extra(i-1))
 function look(e){
@@ -1719,6 +1760,7 @@ function look(e){
 draw.addEventListener('pointerdown',e=>{
  if(!active()||e.button!==0)return
  const a=game
+ if(a.encounter)return
  if(a.special){
   if(a.special.kind==='resgate'){
     if(pointer!==null)return
@@ -1728,7 +1770,7 @@ draw.addEventListener('pointerdown',e=>{
  }else if(a.aim){
   if(a.aim.apology){Mira.advance(a.aim);return}
   if(pointer!==null)return
-  pointer=e.pointerId;draw.setPointerCapture(e.pointerId);look(e)
+  pointer=e.pointerId;draw.setPointerCapture(e.pointerId);look(e);a.aim.holding=true;shoot()
  }else{
   const x=e.offsetX/scale,y=e.offsetY/scale,r=a.run,bike=Rua.moto(r)
   const {px,vs}=vanPos()
@@ -1739,20 +1781,21 @@ draw.addEventListener('pointerdown',e=>{
     const dest=fireDest(e)
     if(abs(x-dest.x)<35*unit&&abs(y-dest.y)<40*unit){extra(1,e);return}
   }
-  if(C.near(r)&&x>X)shoot()
-  else jump()
+  if(C.near(r)&&Math.abs(y-roadLaneY(r.lane))<45*unit&&x>X){shoot();return}
+  if(pointer===null){pointer=e.pointerId;draw.setPointerCapture(e.pointerId);streetTarget(e)}
  }
 })
 draw.addEventListener('pointermove',e=>{
  if(active()&&game.special?.kind==='resgate'&&e.pointerId===pointer)pickDestination(e)
  if(active()&&game.aim&&(e.pointerId===pointer||e.pointerType==='mouse'&&pointer===null))look(e)
+ if(active()&&!game.aim&&!game.special&&!game.encounter&&e.pointerId===pointer)streetTarget(e)
 })
 draw.addEventListener('pointerup',e=>{
  if(pointer!==e.pointerId)return
  pointer=null
- if(active()&&game.aim){look(e);shoot()}
+ if(active()&&game.aim){look(e);game.aim.holding=false}
 })
-for(const event of ['pointercancel','lostpointercapture'])draw.addEventListener(event,e=>{if(pointer===e.pointerId)pointer=null})
+for(const event of ['pointercancel','lostpointercapture'])draw.addEventListener(event,e=>{if(pointer===e.pointerId){pointer=null;if(game?.aim)game.aim.holding=false}})
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
  if(dialog.open){
@@ -1766,7 +1809,9 @@ document.addEventListener('keydown',e=>{
    return
  }
  if(active()){
-  if((game.aim||game.special?.kind==='resgate')&&e.code.startsWith('Arrow')){e.preventDefault();held.add(e.code);return}
+  if((game.aim||game.special?.kind==='resgate'||!game.special&&!game.encounter)&&e.code.startsWith('Arrow')){e.preventDefault();held.add(e.code);return}
+  if(game.encounter&&['KeyL','Enter','Space','KeyF','Escape'].includes(e.code)){if(e.code!=='Escape'){e.preventDefault();if(!e.repeat)chooseEncounter(e.code!=='KeyF');return}}
+  if(game.aim&&e.code==='KeyF'){e.preventDefault();held.add('KeyF');if(!e.repeat)shoot();return}
   if(e.repeat)return
   if(['KeyA','KeyD','KeyR','KeyM'].includes(e.code)){
     e.preventDefault()
@@ -1775,7 +1820,7 @@ document.addEventListener('keydown',e=>{
     return
   }
   if(['KeyP','Escape'].includes(e.code)){e.preventDefault();pause();return}
-  if(['Space','ArrowUp','KeyW','KeyZ'].includes(e.code)){e.preventDefault();game.aim?shoot():jump();return}
+  if(['Space','KeyW','KeyZ'].includes(e.code)){e.preventDefault();game.aim?shoot():jump();return}
   if(['KeyF','KeyX','ArrowRight','Enter'].includes(e.code)){e.preventDefault();shoot()}
  }else if(mode==='inicio'&&!e.repeat&&document.activeElement?.tagName!=='BUTTON'&&['Enter','Space'].includes(e.code)){
   e.preventDefault();start()

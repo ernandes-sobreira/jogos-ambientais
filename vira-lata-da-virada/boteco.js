@@ -186,6 +186,8 @@ function guest(x,dir,style,f,reaction,drinks){
  const blink=settled?(bow>2||abs(reaction-(drinks?2.4:2.67))<.09):f===3
  const sip=idle&&drinks&&f>=5&&f<=9
  g.save();g.translate(x,0);g.scale(dir,1);chair()
+ // O corpo sai da cadeira, gira para trás e permanece caído no chão.
+ if(!idle){const fall=min(1,p*1.2);g.translate(-round(13*fall),round(9*fall));g.rotate(-1.19*fall)}
  g.translate(-round(6*curve),-leap);legs(tuck,tan)
  const bob=idle?round(sin(f*PI/6)):load+round(bow/2)
  g.translate(0,bob)
@@ -267,19 +269,19 @@ function bucket(f,off){
  if(!off)star(0,-45)
  else{box(K,-6,-46,3,2);box(K,4,-46,3,2);box(K,-3,-43,7);box(K,-4,-44);box(K,4,-44)}
 }
-function mesa(ctx,x,y,s=1,t=0,reacao=-1,variant=0){
+function mesa(ctx,x,y,s=1,t=0,reacao=-1,variant=0,extinguished=reacao>=0){
  // Mais quadros no salto, menos na fala. A partir de 3,4 s há um só quadro em repouso.
  const v=((variant|0)%3+3)%3,f=reacao<0?floor(abs(t)*8)%12:0
  const rf=reacao<0?-1:reacao>=3.4?3.4:reacao<1.25?floor(reacao*24)/24:floor(reacao*12)/12
- const key='b'+v+':'+rf+':'+f;
+ const key='b'+v+':'+rf+':'+f+':'+Number(extinguished);
  let tile=cache.get(key);
  if(!tile){
-  tile=cv(174,142);g=tile.getContext('2d');g.translate(87,140);
+  tile=cv(330,168);g=tile.getContext('2d');g.translate(165,145);
   guest(-48,1,looks[v][0],f,rf,true);guest(48,-1,looks[v][1],(f+4)%12,rf,false);
-  table(v);bucket(f,rf>=0);
+  table(v);bucket(f,extinguished);
   cache.set(key,tile)
  }
- ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(tile,round(x-s*87),round(y-s*140),round(174*s),round(142*s));ctx.restore()
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(tile,round(x-s*165),round(y-s*145),round(330*s),round(168*s));ctx.restore()
 }
 function barrel(){
  const teal='#04968d',green='#016579',cyan='#36e4c0',dark='#123358',blue='#256086',purple='#514980';

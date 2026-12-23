@@ -13,13 +13,14 @@ const patterns=[
  [1.06,2.67,-4.97,7.27,9.74,12.29,-14.63,16.75,18.99,21.23]
 ]
 function init(r){
- Object.assign(r,{rockets:patterns[r.id].map((n,i)=>({type:'foguete',time:abs(n),z:n<0?65:18,dive:r.id>=2&&n>0&&i%3===1})),
+ Object.assign(r,{rockets:patterns[r.id].map((n,i)=>({type:'foguete',time:abs(n)*(r.pace||2.2),lane:[0,-1,1,0][i%4],z:n<0?65:18,dive:r.id>=2&&n>0&&i%3===1})),
    shots:[],reload:0,cool:0,back:0,stun:0,spin:0,spinTime:.72,rage:0,charge:null})
 }
-const moto=r=>r.events.find(e=>e.type==='moto'&&!e.done&&e.time-r.t<=1.33&&e.time-r.t>=-.13)
-const rocket=r=>r.rockets.find(e=>!e.done&&e.time-r.t<=1.12&&e.time>=r.t)
-const guard=r=>r.events.find(e=>!e.done&&e.type==='agente'&&e.time-r.t<=1.54&&e.time>=r.t)
-const net=r=>r.events.find(e=>!e.done&&e.type==='rede'&&e.time-r.t<=1.34&&e.time>=r.t)
+const delta=(r,e)=>e.time-r.t-(r.moveX||0)/(r.speed||(.17+.007*r.id))
+const moto=r=>r.events.find(e=>e.type==='moto'&&!e.done&&delta(r,e)<=2.25&&delta(r,e)>=-.25)
+const rocket=r=>r.rockets.find(e=>!e.done&&e.time-r.t<=2.0&&e.time>=r.t)
+const guard=r=>r.events.find(e=>!e.done&&e.type==='agente'&&delta(r,e)<=2.25&&delta(r,e)>=-.15)
+const net=r=>r.events.find(e=>!e.done&&e.type==='rede'&&delta(r,e)<=2.15&&delta(r,e)>=-.15)
 const target=r=>{
  const f=rocket(r),a=guard(r)
  return a&&(!f||a.time<f.time)?a:f
@@ -75,10 +76,10 @@ function step(r,dt,bag,emit){
  for(const e of r.rockets){
   if(e.done)continue
   const delta=e.time-r.t
-  if(!e.warned&&delta<1.08){e.warned=true;emit('incoming',e)}
+  if(!e.warned&&delta<1.85){e.warned=true;emit('incoming',e)}
   if(delta>0)continue
   e.done=true
-  if(r.fall||r.hurt||r.boost||r.charge||r.z>e.z+3||r.z+36<e.z)emit('dodge',e)
+  if(r.fall||r.hurt||r.boost||r.charge||abs((r.lane||0)-(e.lane||0))>.59||abs(r.moveX||0)>.12||r.z>e.z+3||r.z+36<e.z)emit('dodge',e)
   else{r.rage=2.55;r.shout=0;emit('rage',e)}
  }
 }
