@@ -92,6 +92,264 @@ function bindDraw(buffer,count,first=0){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);fo
 function height(x,z){return 2.7*Math.sin(x*.022)*Math.cos(z*.015)+1.5*Math.sin(z*.033+x*.018)}
 let trees=[],obstacles=[],anchors=[],worldSeed=0,worldWeather="claro",fires=[],nest=[112,56,45],den=[0,72,-280],worldTime=0;
 function riverX(z){return 215+52*Math.sin(z*.008)+18*Math.sin(z*.018)}
+// The burn front and the logging strip are distinct landscapes. Their layout
+// uses a separate seed and never consumes the random stream for animals.
+const mata9=["352927","553e2a","764d31","b57843","d49955","ffd68a","ffe4a6","994d2f","b46638","cb8852","dfab71","b37245","814e34","322d2a","1a2225","385162","96d5d6","f49b19","ffcc30","ffe77a","a72b1e","d9451e","efdfb9","21282c","578535","2c5831","7fa94c","c1a95b","a0a25e","a8a151","35302e","48362d","5e4635","241e1d","7f3020","a83719","d7431d","ff7418","ffd32c","ffef8b","655a53","88766a","a59389","736762"].map(color);
+const via9=z=>17*Math.sin((z+48)*.019);
+const largura9=z=>83+14*Math.sin(z*.051)+5*Math.sin(z*.094);
+function clareira9(x,z){
+ return (M()===18||M()===19)&&z>-298&&z<359&&Math.abs(x-via9(z))<largura9(z)+7
+}
+let plano9=[];
+function terreno9(mesh){
+ plano9=[];
+ const stage=M();
+ if(stage<18||stage>20)return;
+ const m=gpu?mesh:new Mesh(),unlit=stage===18,low=!gpu;
+ const rand=rng(8251+stage),ink=mata9,Y=(x,z,h=0)=>[x,height(x,z)+.7+h,z];
+ // Keep the strip on the terrain. A narrow pair of ruts follows its curves.
+ function ribbon(z0,z1,step,bounds,palette){
+   let prev;
+   for(let z=z0;z<=z1;z+=step){
+     const row=bounds(z).map(x=>Y(x,z));
+     if(prev)for(let i=1;i<row.length;i++){
+       const col=ink[palette[i-1]];
+       m.quad(prev[i-1],prev[i],row[i],row[i-1],mul(col,.935+rand()*.122))
+     }
+     prev=row
+   }
+ }
+ function spot(x,z,rx,rz,col,dy=.23,n=7){
+   const c=Y(x,z,dy);let prev;
+   for(let i=0;i<=n;i++){
+     const a=TAU*i/n,row=Y(x+rx*Math.cos(a),z+rz*Math.sin(a),dy);
+     if(prev)m.tri(c,prev,row,ink[col]);prev=row
+   }
+ }
+ function stash(x,z,dir,n){
+   const co=Math.cos(dir),si=Math.sin(dir);
+   const L=31,R=2.18;
+   const point=(u,v,w)=>add(Y(x,z),[co*u+si*w,v,si*u-co*w]);
+   spot(x,z,17,9,12);
+   for(let k=0;k<n;k++){
+     const bottom=n===6?3:2,i=k<bottom?k:k<bottom*2-1?k-bottom:0;
+     const row=k<bottom?0:k<bottom*2-1?1:2;
+     const rise=R*(1+row*1.7),side=(2*i-bottom+1+row)*R;
+     const a=point(-L/2-rand()*3,rise,side),b=point(L/2+rand()*3,rise,side);
+     log(a,b,R,k)
+   }
+ }
+ function log(a,b,r,k){
+   const d=mul(norm(sub(b,a)),.17);
+   m.tube(a,b,r,r*.96,ink[1+k%3],6);
+   m.tube(sub(a,d),a,r*.82,r*.82,ink[5],6);
+   m.tube(b,add(b,d),r*.81,r*.81,ink[6],6);
+ }
+ function stump(x,z,scale){
+   const r=scale,H=r*(.93+rand()*1.4),o=Y(x,z,-1),tip=Y(x,z,H);
+   spot(x+1.2,z+.3,1.9*r,1.32*r,unlit?33:12,.22,5);
+   m.tube(o,tip,r*1.21,r*.9,ink[unlit?33:2],6);
+   m.tube(tip,add(tip,[0,.18,0]),r*.79,r*.78,ink[unlit?32:5],6);
+   if(!low&&!unlit)m.tube(add(tip,[0,.18,0]),add(tip,[0,.25,0]),r*.48,r*.47,ink[4],6);
+   for(let s=0;s<3;s++){
+     const a=s*2.09+x;
+     const root=Y(x+Math.cos(a)*r*2.1,z+Math.sin(a)*r*2.1,.11);
+     m.tube(root,add(tip,[0,-H*.41,0]),.21,r*.54,ink[unlit?30:1],3)
+   }
+ }
+ // A tracked excavator or a logging truck, seen from above and from the side.
+ function vehicle(x,z,yaw,loader){
+   const co=Math.cos(yaw),si=Math.sin(yaw),base=Y(x,z,.22);
+   const P=(u,v,w)=>add(base,[u*co+w*si,v,w*co-u*si]);
+   const box=(u,v,w,X,H,Z,c)=>{
+     const pt=(i,j,k)=>P(u+i*X*.5,v+j*H*.5,w+k*Z*.5);
+     const a=pt(-1,-1,-1),b=pt(1,-1,-1),d=pt(-1,-1,1),f=pt(1,-1,1);
+     const A=pt(-1,1,-1),B=pt(1,1,-1),D=pt(-1,1,1),F=pt(1,1,1);
+     m.quad(A,B,F,D,ink[c]);m.quad(a,b,B,A,ink[c]);m.quad(b,f,F,B,ink[c]);
+     m.quad(f,d,D,F,ink[c]);m.quad(d,a,A,D,ink[c])
+   };
+   const stroke=(a,b,c,r)=>m.tube(P(...a),P(...b),r,r,ink[c],4);
+   spot(x,z,13,15,12,.17);
+   if(loader){
+     for(let s of [-1,1]){
+       box(s*5,2.1,0,4,4.4,19,14);
+       box(s*7,2.2,0,.45,2.7,14.6,15);
+       if(!low)for(let k=-4;k<=4;k++)box(s*5,4.4,k*2,4.1,.33,.48,13)
+     }
+     box(0,5.7,0,12,2.8,16,17);
+     box(0,8,-5.4,12.7,3,6,18);
+     box(0,9.7,-5,7,.3,3.4,14);
+     box(-3.7,10.1,2.4,5.2,6.2,8,15);
+     box(-3.7,10.5,6.59,4.4,4.2,.35,16);
+     box(-3.7,13.36,2.4,6,.55,8.6,19);
+     box(4.4,8.3,-1,1.04,3.3,1.04,14);
+     const a=[1.5,7,1],j=[1.5,23,11],k=[1.5,11,20],tip=[1.5,3,23];
+     stroke(a,j,17,2.35);stroke(j,k,18,1.94);stroke(k,tip,17,1.51);
+     stroke([-.1,8,5],[0,20,10],14,.48);stroke(j,[1.5,14,23],13,.44);
+     for(const pt of [j,k]){
+       const [u,v,w]=pt;stroke([u-2,v,w],[u+2,v,w],14,.89)
+     }
+     box(1.5,3.2,22,8,5.6,4.5,13);box(1.5,1.8,18,7.9,1.6,5.4,14)
+   }else{
+     box(0,3.9,0,10,2.1,36,13);
+     for(let s of [-1,1])for(let k of [-13,-7,10]){
+       stroke([s*4,2.3,k],[s*6.4,2.3,k],14,2.48)
+     }
+     box(0,7,-12,10,7.5,9.5,21);
+     box(0,8.9,-16.9,9,2.4,.3,15);
+     box(0,11.1,-12,10.25,.7,10.2,22);
+     box(0,5.3,-17,10.6,.88,1,14);
+     for(let s of [-1,1]){
+       box(s*5,8.9,-13,.24,2.7,5,15);box(s*3.7,6.7,-17,1.64,.9,.63,6);
+       for(let k of [-4,6,15])box(s*5.11,7.3,k,.5,8,.6,17);
+     }
+     for(let i=0;i<5;i++)log(P(i<3?i*3.3-3.3:(i-3.5)*3.3,i<3?6.61:9.42,-6),P(i<3?i*3.3-3.3:(i-3.5)*3.3,i<3?6.61:9.42,17+rand()*2),1.61,i)
+   }
+ }
+ if(stage===20){
+   const islands=trees.filter(t=>Math.abs(t.z-35)<77&&Math.abs(t.x)<156);
+   let previous;
+   for(let x=-200;x<=144;x+=16){
+     const row=[-39,-15,3,15,36,64,87,109].map((z,i)=>Y(x,z+Math.sin(x*.043)*(i===2||i===3?8:5)));
+     if(previous)for(let i=1;i<row.length;i++)m.quad(previous[i-1],previous[i],row[i],row[i-1],ink[[28,29,10,29,27,28,29][i-1]]);
+     previous=row
+   }
+   for(const t of islands){
+     spot(t.x,t.z,21,16,24,.5,9);
+     spot(t.x,t.z,15,13,25,.92,9);
+     for(let i=0;i<5;i++){
+       const a=i*TAU/5,r=6+rand()*7;
+       const v=Y(t.x+Math.cos(a)*r,t.z+Math.sin(a)*r,4);
+       m.ball(v,[7,5+rand()*5,8],ink[24+i%3],3,6)
+     }
+   }
+ }else{
+   ribbon(-300,360,15,z=>{
+      const x=via9(z),w=largura9(z);
+      return (unlit?[-w,-w*.62,-w*.28,0,w*.36,w*.66,w]:[-w,-w*.64,-w*.27,-11,-7,-4,4,7,11,w*.27,w*.64,w]).map(dx=>x+dx)
+   },unlit?[32,31,30,30,31,32]:[8,9,8,10,11,10,11,10,8,9,8]);
+   if(unlit){
+     // Scorched forks use the exact same trunks as the collision course.
+     // Do not add wood above the existing silhouette.
+     for(const o of obstacles){
+       if(!o.trunk||Math.abs(o.a[0])>50||Math.abs(o.a[2])>248)continue;
+       const a=o.a,b=o.b,dy=a[1]-b[1];
+       if(!low){
+         m.tube(b,a,2.38,1.74,ink[33],7);
+         m.tube(a,add(a,[34,5,3]),1.54,.58,ink[33],7)
+       }
+       for(let k=0;k<4;k++){
+         const j=Math.sin(a[2]+k*.51);
+         const middle=add(a,[0,-dy*(.19+k*.13),0]);
+         const tip=add(middle,[(k%2?-1:1)*(7+j*4),6+j*2,4*Math.cos(k)]);
+         m.tube(middle,tip,.94,.47,ink[33],4);
+         m.tube(tip,add(tip,[j*3,3+j*2,-2]),.52,.11,ink[33],4)
+       }
+     }
+     const xs=[-20,-56,-12,46,21,-46];
+     for(let i=0;i<6;i++){
+       const z=-198+82*i;
+       for(let j=-2;j<=2;j++){
+         const x=xs[i]+j*24,Z=z+Math.sin(i*4+j)*7;
+         const v=Y(x,Z,0);
+         fires.push(v);
+         spot(x,Z,18,14,34,.39);
+         spot(x,Z,13,9,35,.68);
+         if(Math.abs(j)>0){
+           const h=23+rand()*22;
+           const b=Y(x+4,Z+1,-2),tip=add(b,[1,h,3]);
+           m.tube(b,tip,2.2,1.1,ink[33],6);
+           for(let k=0;k<4;k++){
+              const a=k*2.1+i;
+              const start=add(b,[0,h*(.48+k*.1),1.5]);
+              m.tube(start,add(start,[10*Math.sin(a),10+k,10*Math.cos(a)]),1.03,.26,ink[33],4)
+           }
+         }
+       }
+     }
+   }else{
+      for(let j=0;j<7;j++){
+        const z=-187+86*j,s=j%2===0?1:-1,x=via9(z);
+        vehicle(x+27*s,z,.76*s+.3,true);
+        vehicle(x,z+32,Math.atan((via9(z+41)-via9(z+23))/18),false);
+        stash(x-33*s,z+.2,s*.39,6);
+        stash(x+43*s,z+43,-s*.74,3)
+      }
+   }
+   for(let j=0;j<(low?32:61);j++){
+     const s=j%2?1:-1,z=-267+j*(low?19:10)+rand()*8;
+     const x=via9(z)+s*(52+rand()*22);
+     stump(x,z,1.99+rand()*1.43)
+   }
+ }
+ if(low)plano9=m.a;
+}
+function ambiente9(m){
+ const stage=M();
+ if(stage<18||stage>20||!p)return;
+ const x=p.pos[0],z=p.pos[2],t=worldTime*(reduceBank?.matches ? .34 : 1),ink=mata9;
+ if(cpu&&plano9.length){
+   // Reuse the same geometry in the software renderer. Cull distant faces
+   // here before sorting them with nearby trees and animals.
+   const a=plano9,f=forward(p.yaw,0),width=.83*cv.width/Math.max(1,cv.height);
+   for(let i=0;i<a.length;i+=27){
+      const dx=a[i]-x,dz=a[i+2]-z;
+      const depth=dx*f[0]+dz*f[2],lateral=Math.abs(dx*f[2]-dz*f[0]);
+      if(dx*dx+dz*dz>240*240||depth< -48||lateral>width*(Math.max(0,depth)+60)+39)continue;
+      if(depth<0&&lateral<13&&a[i+1]>p.pos[1]-3)continue;
+      for(let j=i;j<i+27;j++)m.a.push(a[j])
+   }
+ }
+ if(stage!==18)return;
+ const side=right(p.yaw),front=forward(p.yaw,0);
+ const near=Math.min(1,Math.max(0,(p.pos[1]-5)/39));
+ for(let i=0;i<fires.length;i++){
+    const pos=fires[i],dx=pos[0]-x,dz=pos[2]-z,depth=dx*front[0]+dz*front[2];
+    const d2=dx*dx+dz*dz;
+    if(depth< -55||d2>(cpu?260*260:375*375))continue;
+    if(p.pos[1]<55&&depth<7&&d2<50*50)continue;
+    const far=d2>187*187,phase=i*2.16;
+    const local=(a,b,c=0)=>[pos[0]+side[0]*a+front[0]*c,pos[1]+b,pos[2]+side[2]*a+front[2]*c];
+    const torch=(u,v,h,w,baseIndex)=>{
+       const sway=Math.sin(t*3.8+phase+u*2)*w*.39;
+       const A=local(u-w,1,v),B=local(u+w,1,v),K=local(u+sway,h*.47,v-w*.55);
+       const R=local(u+.73*w+sway,h*.53,v),L=local(u-.8*w+sway,h*.4,v);
+       const tip=local(u+2*sway+w*.35,h,v+w*.1);
+       m.quad(A,B,R,L,ink[baseIndex]);m.tri(L,R,tip,ink[baseIndex]);
+       m.tri(A,B,K,ink[baseIndex+2]);m.tri(A,K,L,ink[baseIndex+1]);m.tri(K,B,R,ink[baseIndex+1]);
+       m.tri(K,tip,R,ink[baseIndex+1]);m.tri(K,L,tip,ink[baseIndex+1])
+    };
+    const H=22+4*Math.sin(i*7+t*4.7)+4.2*Math.sin(i*4+t*5.93);
+    torch(0,0,H*1.45,9.6,36);
+    torch(-8,-1,H*.89,7,36);
+    torch(7,-3,H*.76,7,36);
+    if(!far)torch(0,-4,H*.67,5.5,37);
+    if(near<.5&&d2<1200)continue;
+    if(!far){
+       for(let j=0;j<6;j++){
+          const u=(t*.73+phase+j*.391)%1;
+          const a=local((j-2.6)*4+Math.sin(t*4+j)*2,u*38+10,-2);
+          m.tri(a,add(a,mul(side,.54)),add(a,[.63,1.64,0]),ink[j%2?39:38])
+       }
+    }
+    // Smoke rolls away from the flight line, well below the safety marker.
+    if(i%5===2||i%7===4||depth<8&&d2<3200)continue;
+    for(let j=0;j<(far?1:cpu?2:3);j++){
+       const drift=Math.sin(phase+j+t*.96);
+       const h=25+j*9+drift*4;
+       const c=add(pos,[.35*h+drift*3,h,6]);
+       const scale=4.8+j*1.55+Math.sin(t*1.6+j+i);
+       m.ball(c,[scale*1.45,scale*1.26,scale],ink[40+j],3,far?4:6,t*.075+i)
+    }
+ }
+ if(p.pos[1]>49&&camera!==2)for(let j=0;j<23;j++){
+    const u=(t*.28+.781*j)%1,a=21*Math.sin(j*82+t*.19),b=22*(u-.55);
+    if(Math.abs(a)<4&&Math.abs(b)<5)continue;
+    const v=add(p.pos,add(mul(side,a),add([0,b,0],mul(front,17+j%8))));
+    m.tri(v,add(v,mul(side,.107)),add(v,[.09,.16,.03]),ink[j%5?43:39])
+ }
+}
+
 function makeWorld(seed,weather,fragment=false,extra=false){
  const rand=rng(seed),m=new Mesh(!gpu),tiles=new Map();for(const chunk of staticChunks)gl.deleteBuffer(chunk.buffer);staticChunks=[];worldSeed=seed;worldWeather=weather;trees=[];obstacles=[];anchors=[];fires=[];
  for(let x=-540;x<540;x+=24)for(let z=-540;z<540;z+=24){let g=mul(C.ground,.91+rand()*.16);m.quad([x,height(x,z),z],[x+24,height(x+24,z),z],[x+24,height(x+24,z+24),z+24],[x,height(x,z+24),z+24],g)}
@@ -100,6 +358,8 @@ function makeWorld(seed,weather,fragment=false,extra=false){
  // A regular but jittered distribution produces contiguous canopy with navigable gaps.
  for(let x=-475;x<=475;x+=35)for(let z=-475;z<=475;z+=35){
   let tx=x+(rand()-.5)*24,tz=z+(rand()-.5)*24;
+  if(fragment&&clareira9(tx,tz))continue;
+  if(clear9(tx,tz))continue;
   if(mission.i===4&&Math.abs(tx)<(tz< -184?23:13)&&tz> -312&&tz<399)continue;
   if(isSloth()&&tz< -48&&Math.abs(tx)<34&&tz> -310)continue;
   if(Math.abs(tx-riverX(tz))<34||Math.hypot(tx,tz+280)<30)continue;
@@ -116,13 +376,15 @@ function makeWorld(seed,weather,fragment=false,extra=false){
   if(rand()<.15)m.ball([tx+3,ty+2,tz-3],[4,2.4,5],mul(leaf,.85),3,5)
  }
  // Nest and dedicated tall nesting tree.
- let nTree=trees.reduce((a,t)=>Math.hypot(t.x-105,t.z-45)<Math.hypot(a.x-105,a.z-45)?t:a,trees[0]);nest=[nTree.x+2,nTree.h+10,nTree.z+2];m.tube([nTree.x,0,nTree.z],add(nest,[0,-2,0]),2.1,.65,C.bark,8);
+ let nTree=trees.reduce((a,t)=>Math.hypot(t.x-105,t.z-45)<Math.hypot(a.x-105,a.z-45)?t:a,trees[0]);nest=[nTree.x+2,nTree.h+10,nTree.z+2];if(doCasal9())nest=forquilha9.slice();else{m.tube([nTree.x,0,nTree.z],add(nest,[0,-2,0]),2.1,.65,C.bark,8);
  m.ball(add(nest,[0,-1.2,0]),[5.2,1.3,4.7],color("92774c"),4,12);
  for(let k=0;k<25;k++){const a=k*.91,r=2.8+rand()*2.8;let p=add(nest,[Math.cos(a)*r,-.4,Math.sin(a)*r]),q=add(nest,[Math.cos(a+1.4)*r,-.9,Math.sin(a+1.4)*r]);m.tube(p,q,.14,.11,C.branch,4)}
+ }
  // Low, distant ridge provides depth and a stable horizon.
  for(let i=0;i<24;i++){const a=i/24*TAU;let d=618+rand()*80;m.ball([Math.cos(a)*d,0,Math.sin(a)*d],[70+rand()*70,25+rand()*56,70+rand()*70],color("648777"),4,7)}
- if(weather==="fogo"){for(let i=0;i<10;i++){let x=rand()*220-110,z=10+rand()*130;fires.push([x,4,z]);m.ball([x,1,z],[16,1.8,15],color("514735"),3,9);m.tube([x,3,z],[x+13,6,z+8],1.8,1,color("493831"),6)}}
+ if(weather==="fogo"&&M()!==18){for(let i=0;i<10;i++){let x=rand()*220-110,z=10+rand()*130;fires.push([x,4,z]);m.ball([x,1,z],[16,1.8,15],color("514735"),3,9);m.tube([x,3,z],[x+13,6,z+8],1.8,1,color("493831"),6)}}
  if(extra){for(let i=0;i<12;i++){if(isSloth()&&i<5||mission.i===4)continue;let z=-220+i*38,x=Math.sin(i*1.5)*27,y=53+Math.cos(i*.8)*13;const a=[x-17,y,z],b=[x+17,y+5,z+3];m.tube(a,b,1.4,.5,C.branch,8);obstacles.push({a,b,r:1.4,rEnd:.5},{a,b:[a[0],4,z],r:1.6,rEnd:2.2,trunk:true});m.tube(a,[a[0],4,z],1.6,2.2,C.bark,7)}}
+ if(fragment)terreno9(m);
  staticCount=m.a.length/9;gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.a),gl.STATIC_DRAW);for(const t of tiles.values()){const buffer=gl.createBuffer(),count=t.m.a.length/9;gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(t.m.a),gl.STATIC_DRAW);staticChunks.push({buffer,count,x:t.x,z:t.z})}
 }
 function closestSegment(p,a,b){let d=sub(b,a);return distance(p,add(a,mul(d,clamp(dot(sub(p,a),d)/(dot(d,d)||1),0,1))))}
@@ -441,10 +703,877 @@ const stages7=[
 for(const m of missions){
  const [name,goal,rule]=stages7[m.i];m.title=name;m.short=goal;m.desc=flightTasks[m.i]?.[1]||rule
 }
+// Real-time encounters. Fieldwork uses an observer camera, separate
+// from the bird's hunting controls. No camera event steers the player.
+const forquilha9=[-22,65,-184];
+const postos9=[[15,62,-209],[-36,54,-113],[23,58,-16]];
+const provas9=["Ovos","Filhote","Amostras"];
+const alvos9=()=>mission.type==="pair"||mission.type==="watch";
+const doCasal9=()=>mission.type==="pair"||M()===13||M()===14;
+const ramo9=["Base","Trama","Forro"];
+const tipo9=["Galho grosso","Graveto fino","Ramo verde"];
+const paleta9=["ffb83c","7fe6ff","a9ef5b","ffedd6","166555","f17746","713e24","dda55b","4b321d","265439"].map(color);
+const paletaWeb9=["#ffcb54","#81efff","#b6f777"];
+const anteriores9={12:{...missions[11]},22:{...missions[21]}};
+function define9(n,fields){Object.assign(missions[n-1],fields)}
+define9(12,{type:"pair",title:"O encontro do casal",short:"Responda ao chamado",goal:2,desc:"Encontre outra harpia na forquilha. Plane de frente e responda quando os círculos pulsarem, entre 24 e 65 m. Depois, pouse perto dela para o acasalamento."});
+define9(13,{title:"Construção do ninho",short:"Monte a base",extra:false,desc:"Pegue um galho grosso para a base, um graveto fino para a trama e um ramo verde para o forro. Leve cada peça ao N do radar."});
+define9(14,{title:"A espera no ninho",desc:"Proteja o ovo. Intercepte a ave com o halo vermelho antes de cada investida. Se os três pontos de proteção acabarem, o ninho fica exposto."});
+define9(18,{title:"Queimadas na floresta",desc:"Atravesse a frente de fogo. Passe pelos seis anéis acima da faixa vermelha e evite a fumaça junto às árvores."});
+define9(19,{title:"O avanço do desmatamento",desc:"Passe pelas sete clareiras. O arco alto dá mais margem de manobra. A rota estreita, perto das máquinas, vale mais 100 pontos."});
+define9(20,{title:"O último corredor",desc:"Com a presa nas garras, alcance a ilha de mata marcada em azul. Só depois cruze o trecho aberto rumo ao ninho."});
+define9(22,{type:"watch",title:"Biopirataria nas copas",short:"Registre as pistas",goal:3,desc:"A câmera do projeto acompanha seu voo. Há suspeita de venda de aves e uso comercial de material genético sem autorização. Plane, enquadre cada pista a 18–60 m e toque em Registrar. Você tem 115 s. A fiscalização faz a abordagem."});
+define9(23,{title:"Reparo após a tempestade",desc:"Recupere o ninho antigo. Faça quatro entregas alternando gravetos grossos dourados e finos azuis. Comece pelo grosso."});
+function init9(){
+ run7.charge9=0;run7.signal9=-1;run7.attempt9=0;run7.clue9=-1;
+ if(mission.type==="watch")run7.points9=postos9.map((pos,i)=>({pos,done:false,i}));
+ if(M()===13){
+   const locs=[[11,0,-25],[-39,-7,-19],[27,-16,36],[-45,-10,43],[36,-13,6],[-24,-4,-50]];
+   sticks=locs.map((pt,i)=>({used:false,material:i%3,thick:i%3===0,pos:add(nest,pt)}))
+ }
+}
+function clear9(x,z){
+ if(mission.type==="watch")return postos9.some(q=>Math.hypot(x-q[0],z-q[2])<21);
+ if(doCasal9())return Math.hypot(x-forquilha9[0],z-forquilha9[2])<26||M()===13&&Math.hypot(x-forquilha9[0],z-forquilha9[2])<59;
+ return false
+}
+function destination9(){
+ const pair=mission.type==="pair",land=pair&&progress===1;
+ const q=pair?null:run7.points9[progress];
+ if(!pair&&!q)return null;
+ const pos=pair?add(nest,[land?0:2,land?2:3,0]):add(q.pos,[0,2.5,0]);
+ const d=distance(p.pos,pos),angle=angleTo(pos),min=land?0:pair?24:18,max=land?18:pair?65:60;
+ const slow=input.brake&&!isFlapping()&&!isDiving()&&p.speed<13.3;
+ const aim=d<=max&&d>=min&&angle<=(land?.67:pair?.32:.238);
+ const signal=pair&&!land&&(time+.55)%4.1<3.15;
+ const ready=slow&&aim&&(pair?(land||signal):run7.charge9>=1);
+ return{pos,obj:q,d,min,max,angle,aim,slow,signal,ready,mode:mission.type}
+}
+function tick9(dt){
+ if(!alvos9())return;
+ const dest=destination9();if(!dest)return;
+ const {slow,aim}=dest;
+ if(mission.type==="watch"){
+   run7.charge9=clamp(run7.charge9+(aim&&slow?dt/.94:-dt*1.7),0,1);
+   if(time>=115&&progress<3){finish(false,"A equipe perdeu a pista. Aproxime-se planando e fotografe os três pontos em até 115 s.");return}
+ }else if(!progress){
+   const call=Math.floor((time+.55)/4.1);
+   if(call!==run7.signal9){run7.signal9=call;tone(1260,.29,.026,"sine")}
+ }
+}
+function advice9(dest){
+ if(!dest)return "";
+ const pair=mission.type==="pair",landing=pair&&progress===1;
+ if(dest.d<dest.min)return "Perto demais. Faça a volta e ganhe espaço.";
+ if(scout.ready)return pair?"Voe até a harpia. Responda a 24–65 m.":"Arraste para voar. Plane e mire a 18–60 m.";
+ if(dest.d>dest.max)return landing?"Voe até a forquilha e pouse a até 18 m.":pair?"Plane de frente e responda a 24–65 m.":"Enquadre a pista de longe, entre 18 e 60 m.";
+ if(!dest.slow)return "Ative Planar e espere o voo estabilizar.";
+ if(!dest.aim)return landing?"Vire de frente para a forquilha.":pair?"Mire na harpia que está no galho.":"Mantenha a marca no centro da mira.";
+ if(pair&&!landing&&!dest.signal)return "Aguarde o próximo chamado na mira.";
+ if(!pair&&run7.charge9<1)return "Segure a mira até a barra encher.";
+ return landing?"Toque em Pousar agora!":pair?"Responda agora ao chamado!":"Registre a pista agora!"
+}
+function action9(){
+ if(p.grabCd>0)return;
+ const dest=destination9();if(!dest)return;
+ if(!dest.ready){
+   run7.attempt9++;p.grabCd=.36;
+   specificHint(advice9(dest),1.25);tone(218,.09,.023);return
+ }
+ progress++;score+=170;msgLife=0;p.grabCd=.43;
+ if(mission.type==="pair"){
+   if(progress===1){tone(1560,.35,.045);specificHint("Ela respondeu! Aproxime-se planando.",1.65)}
+   else{score+=280;beginScene8("pair",{key:"harpia",sp:{name:"Casal de harpias"}},"pair")}
+   return
+ }
+ dest.obj.done=true;run7.charge9=0;
+ tone(1170,.09,.035);score+=50;
+ specificHint(["Ovos à venda. A equipe recebeu a imagem.","Filhote localizado. Procure as amostras.","A equipe localizou os coletores."][progress-1],2);
+ checkWin()
+}
+function encounterHUD9(dest){
+ if(!dest)return ["",""];
+ const {d,pos,signal,ready}=dest;
+ const pair=mission.type==="pair",name=pair?(progress?"Forquilha":signal?"Chamado":"Silêncio"):provas9[progress];
+ let nav=name+" · "+Math.round(d)+" m · "+cueDirection(pos);
+ if(!pair)nav+=" · "+Math.max(0,Math.ceil(115-time))+" s";
+ return [nav,advice9(dest)]
+}
+function woodAtSite9(){
+ const list=[],at=(x,y,z)=>add(nest,[x,y,z]),wood=paleta9[6];
+ function beam(a,b,r,rEnd,col,n=6,trunk=false){list.push({a,b,r,rEnd,col,n,trunk})}
+ if(doCasal9()){
+   beam(at(0,-65,2),at(0,-3,1),2.66,1.18,C.bark,9,true);
+   for(const s of [-1,1]){
+     beam(at(0,-7,1),at(s*6,-.68,1),1.32,.91,wood,7);
+     beam(at(s*6,-.68,1),at(s*12,8,3),.93,.42,wood,7);
+     beam(at(s*9,3.64,2),at(s*16,4,.5),.69,.18,C.branch,5)
+   }
+   beam(at(-8,-.52,1),at(8,-.46,1),.75,.64,C.branch,8);
+   if(M()===13)for(const item of sticks){
+     const base=add(item.pos,[0,-3,0]),top=add(base,[2,-10,2]);
+     beam([top[0],height(top[0],top[2]),top[2]],top,1.2,.56,C.bark,6,true);
+     beam(top,base,.72,.45,C.branch);
+     beam(add(base,[-3,.5,0]),add(base,[4,1,0]),.45,.21,C.branch)
+   }
+ }
+ return list
+}
+function drawSite9(m){
+ if(mission.type==="watch"){
+   trafico9(m,run7.points9,time);
+   const dest=destination9();if(!dest)return;
+   const axis=forward(p.yaw,0),c=dest.ready?paleta9[2]:dest.aim?paleta9[1]:paleta9[0];
+   m.ring(dest.pos,axis,5.8,.21,c,26);
+   m.ring(dest.pos,axis,6.25,.09,paleta9[3],26);
+   return
+ }
+ if(!doCasal9())return;
+ const pair=mission.type==="pair",stage=pair?1:M()===13?progress:3;
+ const at=(x,y,z)=>add(nest,[x,y,z]);
+ const wood=paleta9[6];
+ // The same fork goes from bare support to lining to occupied nest.
+ for(const o of run7.wood9)m.tube(o.a,o.b,o.r,o.rEnd,o.col,o.n);
+ for(const s of [-1,1]){
+   for(let j=0;j<4;j++)m.ball(at(s*(12+j*2),8-j,6+j*.7),[4.2,2.9,3.7],C.leaf[j+1],3,7)
+ }
+
+ for(let j=0;j<11;j++){
+   if((pair||stage===0)&&j%3!==0)continue;
+   const x=-4.6+.91*j;
+   m.tube(at(x,-.33,-3.8),at(x+.5,-.18,3.6),.45,.25,j%2?C.branch:wood,6)
+ }
+ if(stage>=2)for(let j=0;j<31;j++){
+   const a=j*2.4;
+   const strut=b=>at(4.51*Math.cos(b),.17+j%4*.18,3.61*Math.sin(b));
+   m.tube(strut(a),strut(a+.91),.26,.12,j%2?wood:paleta9[7],4)
+ }
+ if(stage>=3)for(let k=0;k<24;k++){
+   const a=k*2.4,r=1+k%4*.62;
+   m.ball(at(r*Math.cos(a),.12,r*Math.sin(a)),[1,.14,.63],paleta9[2+k%2*2],3,6,a)
+ }
+ if(pair){
+   const dest=destination9(),f=forward(p.yaw,0),s=(time+.55)%4.1;
+   parceiro9(m,at(2,.15,0),Math.PI-.08,worldTime,2.3);
+   if(!progress&&dest.signal){
+     for(let j=0;j<2;j++){
+        const r=4.6+((s*2.3+j*2.1)%4.2);
+        m.ring(dest.pos,f,r,.14,j?paleta9[3]:paleta9[0],38)
+     }
+   }else if(progress||!dest.signal)m.ring(dest.pos,f,5,.21,progress?paleta9[2]:paleta9[7],34)
+ }else if(M()===13){
+   for(const item of sticks){
+     const v=item.pos;
+     const base=add(v,[0,-3,0]);
+     m.ball(add(base,[1,-3,-.7]),[5.8,2.4,5],C.leaf[1+item.material],3,7)
+   }
+ }
+}
+function drawLeaf9(m,v,xaxis){
+ for(const side of [-1,1])for(let i=0;i<3;i++){
+   const pos=add(add(v,mul(xaxis,-.36+.66*i)),[0,.55*side+.05,.15]);
+   m.ball(pos,[.56,.41,.4],i%2?paleta9[2]:paleta9[4],3,6)
+ }
+}
+// Shared rig for an adult on a branch and the two birds in the pairing shot.
+// The local X axis points along the bill. The foot contacts stay fixed to
+// the bark while the hips, mantle, crest and head rotate independently.
+function adultoCasal9(mesh,origin,yaw,scale,t,pose){
+ const {bow,look,nod,spread,stroke,back,call,low,small}=pose;
+ const S=Math.sin,C=Math.cos;
+ const [coal,ink,slate,ash,grey,silver,ivory,cream,gold,ochre,bill,gloss,iris,pupil,glint]=penas8;
+ const cy=C(yaw),sy=S(yaw);
+ const m=localMesh8(mesh,(x,y,z)=>[origin[0]-scale*(x*sy+z*cy),origin[1]+scale*y,origin[2]+scale*(x*cy-z*sy)]);
+ const dot=(where,r,c,n=3,k=6)=>m.ball(where,r,c,small?2:n,small?5:k);
+ const seg=(p,q,r,h,col,n=5)=>m.tube(p,q,r,h,col,small?3:n);
+ const breathe=.014*S(t*3.67-.3);
+ const lean=.157+1.083*bow;
+ const pitch=C(lean),reach=S(lean);
+ const hip=[-.132-.319*bow,.755-.228*bow-.146*low+breathe,0];
+ const B=(x,y,z)=>[hip[0]+x*pitch+y*reach,hip[1]+y*pitch-x*reach,z];
+ function loft(T,rows,n,along,paint){
+   let prev;
+   for(let j=0;j<rows.length;j++){
+     const [x,y,w,h]=rows[j],ring=[];
+     for(let i=0;i<n;i++){
+       const a=TAU*i/n;
+       ring.push(along?T(x+w*C(a),y,h*S(a)):T(x,y+w*C(a),h*S(a)))
+     }
+     if(prev)for(let k=0;k<n;k++){
+       const v=(k+1)%n;m.quad(prev[k],prev[v],ring[v],ring[k],paint(j,k/n))
+     }
+     prev=ring
+   }
+ }
+ loft(B,[[0,-.447,.09,.07],[0,-.245,.345,.297],[.014,.08,.489,.421],[.029,.322,.493,.46],[.021,.463,.488,.448],[0,.717,.434,.413],[0,.883,.315,.339],[0,.96,.125,.13]],small?8:12,true,
+    (j,r)=>j<=4?(r<.26||r>=.74?ivory:r<.34||r>=.66?silver:slate):(r<.26||r>=.74?ink:slate));
+ for(let i=-2;i<=2;i++){
+   const tail=(u,v)=>{
+     const flex=bow*1.07-.981*back;
+     return [hip[0]-.18-.115*v-1.07*v*C(.65-flex)+u*.15,hip[1]+.05-1.072*v*S(.65-flex)-.08*v-.23*v*back, i*(.062+.083*v)+u+(.24*bow-.49*back)*v]
+   };
+   let l=tail(-.078,0),r=tail(.078,0);
+   for(const [v,shade] of [[.32,coal],[.452,ivory],[.719,ink],[.853,silver],[1-.023*Math.abs(i),coal]]){
+     const a=tail(-.078,v),b=tail(.078,v);
+     m.quad(l,r,b,a,shade);l=a;r=b
+   }
+ }
+ for(const s of [-1,1]){
+   const foot=[.026*s,.029,s*(.217-.035*back)];
+   const ankle=[-.244-.078*bow,.287-.095*bow-.04*low,.242*s];
+   const knee=[hip[0]+.191,.691-.22*bow-.08*low,.237*s];
+   if(!small)seg(B(-.01,.175,.179*s),knee,.208,.174,ivory);
+   let p=knee;
+   for(let j=1;j<=5;j++){
+     const q=mixVec(knee,ankle,j*.2);
+     seg(p,q,.209-j*.019,.19-j*.019,j%2?ivory:ash,6);p=q
+   }
+   seg(ankle,foot,.107,.078,gold,6);
+   dot(foot,[.104,.054,.09],gold);
+   for(let i=-1;i<3;i++){
+     const rear=i===2,z=rear?-.055*s:i*.095;
+     const a=add(foot,[rear?-.121:.162-Math.abs(i)*.035,.016,z]),b=add(a,[rear?-.048:.052,-.039,z*.19]);
+     const c=add(b,[rear?.033:-.024,-.084+.051*back,z*.12]);
+     seg(foot,a,.055,.045,gold);seg(a,b,.045,.03,ink);seg(b,c,.031,.0015,coal)
+   }
+   if(!small)for(let i=1;i<=3;i++)seg(mixVec(ankle,foot,.2*i),mixVec(ankle,foot,.2*i+.054),.106-.006*i,.103-.006*i,ochre);
+   // The primaries fan along the wrist, then lag behind the arm stroke.
+   const shoulder=B(-.095,.716,.31*s);
+   const sweep=spread*(.17+.155*S(t*8.5));
+   function wing(u,v,h){
+     const fold=1-spread,distal=Math.max(0,v-.58);
+     const length=1.34*v;
+     const x0=(u-.14*v)*pitch-length*reach,y0=-length*pitch-(u-.14*v)*reach;
+     const z0=.182+.021*S(t*2.1)+.087*S(PI*v);
+     const x1=u*1.45-.19*v-.63*distal-sweep*v;
+     const y1=.136+v*(1.16+.96*stroke)+distal*(.64*S(8.5*t-.8)-.8)-u*1.283;
+     const z1=.027+v*2.38+.66*distal-.25*v*stroke;
+     return [shoulder[0]+x0*fold+x1*spread,shoulder[1]+y0*fold+y1*spread,shoulder[2]+s*((z0+h)*fold+z1*spread)+h*spread]
+   }
+   dot(wing(-.012,.175,-.13),[.374,.337,.183],slate,3,7);
+   let prev;
+   for(const [v,w] of [[-.015,.229],[.129,.345],[.32,.368],[.57,.307],[.739,.197],[.824,.061]]){
+      const edge=-.26*(1-spread)*(1-v*.74);
+      const row=[wing(-w,v,0),wing(0,v,.05),wing(w,v,0),wing(w*.57,v,edge),wing(-w*.57,v,edge)];
+      if(prev)for(let i=0;i<5;i++){
+         const k=(i+1)%5;
+         m.quad(prev[i],prev[k],row[k],row[i],i===1?slate:ink)
+      }
+      prev=row
+   }
+   for(let j=0;j<(small?2:3);j++){
+      const count=(small?5:8)-j;
+      for(let i=0;i<count;i++){
+        const a=i/(count-1),x=(a-.5)*.65;
+        const root=.35-.181*j+.04*Math.sin(a*PI);
+        const end=.833+.207*Math.sin(a*PI*.815)-.236*j;
+        const Q=(u,r,h=0)=>wing(x+u+(a-.47)*spread*r*.42,root+(end-root)*r,.035+.027*j+h);
+        const col=j===0?(i%2?ink:coal):j===1?(i%2?slate:ink):(i%2?ash:slate);
+        const w=small?.099:.072,l=Q(-w*.71,.82),r=Q(w*.71,.82),tip=Q(0,1);
+        m.quad(Q(-w,0),Q(w,0),r,l,col);m.tri(l,r,tip,j===0?coal:col);
+        if(!small)m.tri(Q(-.041,.08,.008),Q(.004,.24,.007),tip,j===2?grey:slate)
+      }
+   }
+ }
+ const shoulder=B(.055,.788,0);
+ const head=add(shoulder,[.093+.16*bow,.355-.104*bow+.052*S(2.15*t)-.048*nod,.031*S(look)]);
+ const pitchHead=-.087-.34*nod+.027*S(3.46*t),cp=C(pitchHead),sp=S(pitchHead),ca=C(look),sa=S(look);
+ const H=(x,y,z=0)=>{
+   const u=x*cp-y*sp;
+   return [head[0]+u*ca-z*sa,head[1]+x*sp+y*cp,head[2]+u*sa+z*ca]
+ };
+ const mid=mixVec(shoulder,head,.54);
+ seg(shoulder,mid,.367,.314,slate,8);
+ seg(mid,head,.315,.28,grey,8);
+ dot(mid,[.339,.309,.323],ash,4,7);
+ loft(H,[[-.35,0,.096,.103],[-.24,.017,.279,.271],[-.052,.006,.338,.34],[.1,.006,.35,.341],[.26,.007,.288,.294],[.359,-.008,.141,.168],[.396,-.019,0,0]],small?8:12,false,(j,r)=>r>.265&&r<.75?ivory:j<3||r<.1||r>.89?grey:silver);
+ const blink=Math.pow(Math.max(0,C(2.6*t+1.6)),89);
+ for(const s of [-1,1]){
+   for(let i=0;i<4;i++){
+     const root=H(-.172,.169,s*(.027+i*.059)),edge=H(.058,.217,s*(.081+i*.06));
+     const height=.645-.065*i+.042*nod+.019*S(6*t+i*.5),width=s*(.142+i*.066);
+     const r=H(-.117-.069*i,height-.083,width),l=H(-.267-.061*i,height-.118,width);
+     const tip=H(-.252-.079*i,height,width+s*.024);
+     m.quad(root,edge,r,l,i%2?ash:slate);
+     m.tri(l,r,tip,i%2?slate:ink);
+     const lateral=H(-.198-i*.06,height-.137,width+s*.065);
+     m.tri(root,lateral,tip,i%2?ash:slate);
+     m.tri(root,H(-.159,.225,s*(.062+i*.049)),tip,grey)
+   }
+   for(let j=0;j<3;j++)m.tri(H(.12-j*.056,-.024*j,s*.317),H(.215-j*.049,-.107-.022*j,s*.281),H(-.13-.067*j,-.18-.039*j,s*.306),j%2?silver:grey);
+   const orb=(x,z,r,h,c)=>dot(H(x,.093,s*z),[r,h,r],c,3,7);
+   orb(.222,.263,.109,.103-.086*blink,ink);
+   if(blink<.89){
+     orb(.237,.293,.094,.083*(1-blink),iris);
+     orb(.264,.344,.047,.044*(1-blink),pupil);
+     if(!small)dot(H(.273,.123,s*.376),[.015,.015,.015],glint,2,4)
+   }
+   m.tri(H(.067,.25,s*.294),H(.351,.133,s*.195),H(.236,.132,s*.366),slate);
+   m.tri(H(-.018,.252,s*.271),H(.236,.132,s*.366),H(.127,.197,s*.35),grey)
+ }
+ loft(H,[[.251,-.013,.123,.139],[.372,-.009,.139,.134],[.495,-.011,.121,.105],[.587,-.037,.076,.066],[.637,-.108,.05,.049],[.625,-.201,0,0]],8,false,(j,r)=>j===1?gloss:r<.28||r>=.76?bill:coal);
+ loft(H,[[.29,-.128,.047,.122],[.404,-.144-.042*call,.043,.107],[.546,-.141-.122*call,.027,.052],[.587,-.137-.148*call,0,0]],6,false,(j,r)=>call>.22&&r<.25?ochre:j<2?gloss:bill);
+ for(const s of [-1,1])dot(H(.395,.057,s*.115),[.027,.016,.017],coal,2,4)
+}
+function parceiro9(m,origin,yaw,t,scale=1){
+ adultoCasal9(m,origin,yaw,scale,t,{bow:.035,look:.34*Math.sin(t*1.43),nod:.17+.21*Math.sin(2.4*t),spread:0,stroke:0,back:0,call:Math.pow(Math.max(0,Math.cos(3.37*t)),11),low:0,small:true})
+}
+function poleiroCasal9(m){
+ const bark=wood8,deep=color("513a2d"),moss=color("617330"),pale=color("d4a469");
+ const limb=(a,b,x,y,c)=>m.tube(a,b,x,y,c,10);
+ const split=[-1.15,-2.71,-.43];
+ limb([-.62,-9,-.83],split,1.23,.861,deep);
+ limb(split,[-2.82,-.576,-.12],.82,.56,bark[2]);
+ limb(split,[1.84,-.605,-.11],.7,.478,bark[2]);
+ limb([-2.71,-.468,0],[2.26,-.468,0],.531,.507,bark[3]);
+ limb([2.02,-.478,0],[7.9,.58,-.48],.502,.304,bark[3]);
+ limb([-2.47,-.515,0],[-7.93,1.45,-.72],.51,.265,bark[2]);
+ limb([-2.37,-.62,-.3],[-4.18,1.29,-1.51],.341,.112,bark[2]);
+ limb([2.45,-.674,-.23],[4.35,2.16,-1.41],.287,.08,bark[2]);
+ const rand=rng(1543);
+ for(let i=0;i<80;i++){
+   const a=rand()*2.47+.17,x=-2.7+rand()*4.42,d=.516-rand()*.012;
+   const start=[x,-.468+Math.cos(a)*d,Math.sin(a)*d];
+   const col=i%5===0?moss:i%4?bark[2]:bark[4];
+   m.tube(start,add(start,[.104+rand()*.56,.015*rand(),.024*rand()]),.012+.019*rand(),.011,col,4)
+ }
+ for(const s of [-1,1]){
+   for(let i=0;i<3;i++){
+     const stem=[s*(1.88+.59*i),-.38+i*.055,.354-i*.17];
+     for(let j=0;j<7;j++)leaf8(m,stem,.46*j+.14*rand(),.38+.51*rand(),j+i);
+     if(i===0)for(let j=0;j<5;j++)leaf8(m,add(stem,[0,.085,.051]),.436*j+.49,.197+.16*rand(),j);
+   }
+   for(let i=0;i<2;i++){
+      let a=[s*(1.72+i*.47),-.4,.391];
+      for(let j=0;j<14;j++){
+        const b=add(a,[s*.039*Math.sin(j*.55+i),-.242,.017*Math.cos(j*.8)]);
+        m.tube(a,b,.029,.023,forest8[1],4);
+        if(j%2)leaf8(m,b,4.74+Math.sin(i+j)*1.1,.214+rand()*.209,j+i);
+        a=b
+      }
+   }
+   for(let i=0;i<8;i++)leaf8(m,[s*1.24,-2.54,1.34],i*.68,.813+.32*rand(),i);
+ }
+ for(let i=0;i<14;i++){
+   const u=rand()*.66,stem=mixVec(split,[-.62,-9,-.83],u);
+   const a=rand()*1.67-.835,r=.847+u*.38;
+   const root=add(stem,[Math.sin(a)*r,0,Math.cos(a)*r]);
+   const end=add(root,[.035,-.36-.66*rand(),-.056]);
+   m.tube(root,end,.048,.024,i%3?bark[1]:bark[4],4)
+ }
+ const sun=[-2.81,6.89,-17.7];
+ m.ball(sun,[1.92,1.92,.038],color("fffde4"),4,24);
+ for(const s of [-1,1])for(let i=0;i<4;i++){
+   const base=[s*(2.49+.31*i),2.58+.14*i,-.67-i*.71];
+   m.tube(base,add(base,[s*1.96,1.41,-.32]),.058,.213,forest8[0],4);
+   for(let j=0;j<6;j++)leaf8(m,base,1.44+j*.81+i,.52+.47*rand(),j+i)
+ }
+ for(const s of [-1,1]){
+   const here=[s*1.975,-.146,.317];
+   const shades=["ee8640","f0ad32","ad3724"].map(color);
+   for(let j=0;j<5;j++){
+     const a=j*TAU/5;
+     const mid=add(here,[.081*Math.cos(a),.18+.066*Math.sin(a),.012*j]);
+     const tip=add(here,[.171*Math.cos(a),.346+.154*Math.sin(a),.057]);
+     m.tri(here,add(mid,[.046,0,.02]),tip,shades[j%3]);
+     m.tri(here,add(mid,[-.031,0,.01]),tip,shades[(j+1)%3])
+   }
+ }
+}
+function casal9(m,ratio,t){
+ // Quiet approach to a shared perch. Contact occurs on the branch used for
+ // nesting, with lateral balance provided by the smaller bird's wings.
+ t=clamp(t,0,8.5);
+ const S=(a,b)=>smooth8(a,b,t),pulse=(a,b,c,d)=>S(a,b)*(1-S(c,d));
+ const up=pulse(1.98,2.92,5.64,6.67),rise=pulse(1.98,2.56,5.64,6.67);
+ const open=pulse(1.62,2.36,6.54,7.21);
+ const leap=pulse(1.98,2.49,2.5,2.92)+pulse(5.64,6.02,6.03,6.67);
+ const brace=pulse(1.45,2.52,6.07,7);
+ const female=[.816,0,0],male=[mix(-.966,.564,up),.979*rise+.536*leap,-.12*leap-.086*up];
+ const shadow=[-.925,.052,.021];
+ const isShot=typeof cinema8!=="undefined"&&cinema8;
+ if(isShot?.casalForest)m.a=isShot.casalForest.slice();
+ else{
+    forestScene8(m,false,.37);poleiroCasal9(m);
+    if(isShot)isShot.casalForest=m.a.slice()
+ }
+ m.ball([.811,.043,.028],[.577,.023,.174],wood8[2],2,8);
+ if(up<.82)m.ball(shadow,[.468*(1-up),.024,.149*(1-up)],wood8[2],2,8);
+ adultoCasal9(m,female,-1.04-.163*brace,1,t,{
+   bow:brace,look:1.92*pulse(.12,.69,1.08,1.89)+1.82*pulse(6.84,7.78,8.04,8.92)+.091*Math.sin(t*2.24),
+   nod:.211+.412*brace+.179*Math.sin(3.71*t),spread:0,stroke:0,back:0,
+   call:pulse(.69,.84,1.06,1.19),low:.2*brace
+ });
+ adultoCasal9(m,male,-1.17+.489*up,.824,t+.53,{
+   bow:.076+.777*up+.137*pulse(1.52,1.89,2.29,2.53),
+   look:-.27+.184*Math.sin(2.57*t)-.245*up,
+   nod:.255+.53*pulse(2.57,3.41,4.98,5.95)+.15*Math.sin(t*3.14),
+   spread:open*(.845+.132*leap),stroke:Math.sin(8.4*t+2.24)*(.703+.29*leap),
+   back:up,call:pulse(7.21,7.43,7.56,7.81),
+   low:1.04*up+.76*pulse(1.66,1.91,1.92,2.07)+pulse(6.57,6.69,6.73,7.01)
+ });
+ const calm=reduceBank?.matches,cam=calm?.5:smooth8(.09,8.49,t),drift=calm?1:open;
+ const at=[.038+drift*.284,1.15+drift*.449,0];
+ const width=Math.max(4.87+drift*1.21,ratio*(3.76+drift*1.18));
+ const range=8.68,y=.855+.337*cam,side=-.708+cam*1.944;
+ const eye=add(at,[side,y,Math.sqrt(range*range-y*y-side*side)]);
+ return {eye,at,fov:2*Math.atan(width/(2*ratio*range)),sky:color("fff1be")}
+}
+// Three tree-top encounters. All dimensions are relative to the branch
+// underneath the climber. No positioning or steering is done here.
+const traficoInk9=["4a392a","815735","be8852","e7ba71","f2d899","314d2d","74a93b","aec844","e6f6ba","212d38","335182","ec5934","f9a929","9c251c","cb8352","7c4426","fff4da","a8e6db","d8ebe8","00a478","34272b","263950","fdcb3e","c03520","ff8130"].map(color);
+function trafico9(m,alvos,t){
+ const [bark,wood,tan,straw,dry,darkLeaf,leaf,tip,light,ink,denim,red,ochre,rust,skin,shade,white,shell,steel,emerald,boot,blue,gold,ruby,orange]=traficoInk9;
+ const {sin,cos}=Math;
+ for(let i=0;i<alvos.length;i++){
+   const q=alvos[i],origin=q.pos;
+   const d=eye?distance(eye,origin):35;
+   if(d>212||d<10)continue;
+   if(eye&&p&&d>30&&distance(eye,p.pos)>8&&dot(sub(origin,eye),sub(p.pos,eye))<0)continue;
+   if(eye&&p&&distance(p.pos,origin)<9&&d<34)continue;
+   const near=d<67,far=d>119;
+   const yaw=[-.14,.43,-.42][i]||0,c=cos(yaw),s=sin(yaw);
+   const mirror=i===1?-1:1;
+   const xyz=(x,y,z)=>[origin[0]-x*mirror*c+z*s,origin[1]+y,origin[2]-x*mirror*s-z*c];
+   const dot3=(x,y,z,a,b,e,col,hi=false)=>m.ball(xyz(x,y,z),[a,b,e],col,hi&&near?5:3,hi&&near?8:6,yaw);
+   function rod(a,b,r,R,col,n=5){m.tube(xyz(...a),xyz(...b),r,R,col,n)}
+   function box(x,y,z,a,b,e,col){
+     const X=a*.5,Y=b*.5,Z=e*.5;
+     const corners=[[-X,-Z],[X,-Z],[X,Z],[-X,Z]];
+     const bottom=corners.map(([u,v])=>xyz(x+u,y-Y,z+v));
+     const top=corners.map(([u,v])=>xyz(x+u,y+Y,z+v));
+     m.quad(...bottom,col);m.quad(...top,col);
+     for(let j=0;j<4;j++){const l=(j+1)%4;m.quad(bottom[j],bottom[l],top[l],top[j],col)}
+   }
+   function twig(x,y,z,a,h){
+     const r=h*.23,dx=cos(a),dy=sin(a);
+     const base=xyz(x,y,z),end=xyz(x+dx*h,y+dy*h,z+.16),ridge=xyz(x+dx*h*.4,y+dy*h*.4,z+r);
+     for(const sign of [-1,1]){
+       const mid=xyz(x+dx*h*.42-sign*dy*r,y+dy*h*.42+sign*dx*r,z+.01);
+       m.tri(base,mid,ridge,sign>0?tip:darkLeaf);m.tri(ridge,mid,end,sign>0?leaf:darkLeaf)
+     }
+   }
+   const phase=t*(i===0?1.87:2.22)+i*2.1;
+   const Y=-origin[1]+height(origin[0],origin[2])-4;
+   const trunk=-4.75;
+   rod([trunk+.4,Y,-2],[trunk,-1,-1.9],2,1.21,bark,7);
+   rod([trunk,-2.5,-1.9],[trunk-.5,3.4,-2],1.24,.91,wood,6);
+   rod([trunk-.5,3,-2],[trunk-3.1,6.4,-2],.92,.48,wood);
+   rod([trunk,-7,-1.84],[3.95,-.72,-.15],.99,.5,wood);
+   rod([trunk,-1.13,-1.6],[6.4,-.29,-.02],1.03,.4,tan,7);
+   rod([trunk,-1.36,-1.32],[-6.72,-.71,.4],1.01,.46,wood);
+   if(!far){
+     dot3(trunk-4,6.77,-2.5,3.2,1.73,2.6,darkLeaf);
+     dot3(trunk-2,7.8,-2.75,3.59,1.69,2.35,leaf);
+     dot3(7,-1.2,-1.52,2.33,1.41,2.12,darkLeaf);
+     for(const side of [1,-1])for(let j=0;j<5;j++)twig(5.4*side,-.6,.16,(side>0?.17:2.94)+j*.81,1.85+.56*sin(j*8));
+     for(let j=0;j<4;j++)twig(-6,4.5,-1.6,j*.97,1.8+.5*sin(j*3));
+   }
+   // A nest at the crown. The first site has eggs, the later ones young birds.
+   const nestX=2.32;
+   dot3(nestX,.23,0,2.57,.97,1.98,wood,true);
+   dot3(nestX,.76,0,2.45,.49,1.85,straw);
+   if(near){
+     const edge=a=>[nestX+2.38*cos(a),.83+.15*sin(7*a),1.64*sin(a)];
+     for(let j=0;j<14;j++)rod(edge(j*.45),edge(j*.45+.72),.145,.074,j%3===0?wood:j%3===1?dry:tan,4)
+   }
+   function egg(x,y,z){
+     dot3(x,y,z,.59,.83,.56,white,true);
+     if(near)for(const [dx,dy] of [[-.18,.31],[.14,-.36],[.28,.13]])dot3(x+dx,y+dy,z+.48,.072,.081,.044,tan)
+   }
+   function chick(x,y,z,small,off){
+     const h=small?.73:1,u=.58+.42*sin(t*4.65+off);
+     const body=i===1?white:ruby,head=i===1?dry:red;
+     const hy=y+h*(.59+.27*u),hx=x-.16*h;
+     dot3(x,y,z,.66*h,.72*h,.59*h,body,true);
+     for(const sign of [-1,1]){
+       const X=x+sign*h*.43;
+       rod([X,y+.18*h,z],[X+sign*h*(.33+.24*u),y+h*(.45*u-.54),z+.12],.29*h,.08*h,i===1?steel:denim,5)
+     }
+     dot3(hx,hy,z+.07,.593*h,.53*h,.53*h,head,true);
+     for(const a of [-1,1])dot3(hx+h*(a*.25-.092),hy+.089*h,z+.475*h,.091*h,.109*h,.1*h,ink);
+     rod([hx-.1*h,hy-.08*h,z+.39*h],[hx-.3*h,hy+h*(-.11+.13*u),z+1.01*h],.231*h,.032*h,gold);
+     if(near)rod([hx-.1*h,hy-.2*h,z+.39*h],[hx-.29*h,hy-h*(.19+.12*u),z+.93*h],.15*h,.032*h,orange)
+   }
+   if(i===0){
+     egg(2.85,1.78,-.03);
+     if(q.done)egg(1.64,1.74,.33)
+   }else{
+     chick(i===1?2.65:2.85,1.7,0,false,i);
+     if(i===2||q.done)chick(1.46,1.62,.17,true,2.17)
+   }
+   if(q.done){
+     for(let j=0;j<4;j++)twig(-1.88,.12,0,j*1.04,1.17+.28*sin(j+.3));
+     continue
+   }
+   const skinTone=i===2?shade:skin,shirt=i===1?ochre:i===2?red:orange;
+   const dx=.249*sin(phase),b=.2*sin(phase+.5),lean=.19+.15*sin(phase);
+   // The bright clothes and hard-edged equipment break the canopy silhouette.
+   const belt=[-1.57+lean,2.36-b,-.24],neck=[-1+lean+dx,4.22-b,-.17];
+   const x=neck[0],y=neck[1];
+   for(const side of [-1,1]){
+     const hip=add(belt,[.374*side,0,0]),knee=[-1.5+.58*side,1.24-b*.51,.17+.33*side];
+     const ankle=[-1.49+.73*side,.26,.22*side];
+     rod(hip,knee,.397,.32,denim,6);
+     rod(knee,ankle,.33,.25,blue,5);
+     box(ankle[0]+.163,.18,ankle[2],.86,.39,.73,boot)
+   }
+   rod(belt,neck,.72,.95,shirt,8);
+   rod(belt,add(belt,[.02,.32,.015]),.777,.78,ink,7);
+   box(belt[0],belt[1]+.14,.49,.36,.26,.117,tan);
+   // Backpack and harness.
+   box(x-.96,y-.72,-.89,1.57,1.94,1.16,i===1?rust:blue);
+   box(x-1.03,y-.08,-.88,1.69,.44,1.27,i===1?red:rust);
+   for(const sign of [-1,1])rod([x+.56*sign,y+.09,.34],[belt[0]+.29*sign,belt[1]+.24,.48],.136,.106,ink,4);
+   if(!far){
+     rod([-6.68,5.74,-1.85],[x-1.11,y+.47,-.55],.075,.075,gold,4);
+     rod([x-1.11,y+.47,-.55],[-3.57,-7.94+.41*sin(phase),.1],.077,.064,gold,4)
+   }
+   rod([x,y,-.14],[x+.18,y+.36,.04],.377,.36,skinTone);
+   dot3(x+.202,y+.77,.065,.68,.81,.67,skinTone,true);
+   dot3(x+.09,y+1.15,-.13,.756,.586,.81,ink);
+   const cap=i===1?blue:i===0?rust:gold;
+   dot3(x+.172,y+1.307,.06,.777,.456,.77,cap,true);
+   dot3(x+.54,y+1.216,.29,.86,.113,.768,cap);
+   if(near){
+     dot3(x+.677,y+.744,.47,.151,.181,.165,skinTone);
+     dot3(x+.353,y+.888,.682,.107,.087,.074,ink);
+     dot3(x+.802,y+.858,.239,.068,.058,.092,ink);
+     dot3(x-.238,y+.73,.494,.142,.226,.133,skinTone)
+   }
+   const held=[.84+.22*sin(phase),2.55+.36*cos(phase),.66];
+   for(const side of [-1,1]){
+     const shoulder=[x+.33*side,y-.24,-.14-.63*side];
+     const elbow=[x+.37+.57*side,y-1.35,.42-.65*side];
+     const hand=add(held,[.21*side,.08*side,-.38*side]);
+     rod(shoulder,elbow,.331,.27,shirt,6);
+     rod(elbow,hand,.241,.18,skinTone,5);
+     dot3(...hand,.224,.23,.223,boot)
+   }
+   function vial(x,y,z,cap){
+     rod([x,y,z],[x,y+.68,z],.28,.28,shell,7);
+     rod([x,y+.16,z],[x,y+.46,z],.289,.289,white,7);
+     rod([x,y+.68,z],[x,y+.89,z],.175,.175,steel,7);
+     rod([x,y+.86,z],[x,y+1.12,z],.25,.25,cap,7)
+   }
+   if(i===0)egg(held[0],held[1]+.39,held[2]+.1);
+   else if(i===2)vial(held[0],held[1]-.18,held[2]+.11,emerald);
+   else box(held[0],held[1]+.22,held[2],.77,.95,.56,steel);
+   // Different containers distinguish egg collection, a caged chick and a carrier.
+   if(i===1){
+     const X=5.82+.17*sin(phase),Y=-3.09;
+     rod([5.89,-.18,.06],[X,Y+1.9,.34],.079,.068,tan);
+     box(X,Y-.73,.34,2.52,.34,1.83,rust);
+     box(X,Y+1.64,.34,2.52,.31,1.83,red);
+     chick(X,Y+.036,.34,true,2.6);
+     for(const a of [-1,1])for(let n=0;n<5;n++)
+       rod([X-1.1+n*.55,Y-.55,.34+a*.83],[X-1.1+n*.55,Y+1.49,.34+a*.83],.059,.061,steel,4)
+   }else if(i===0){
+     const X=-3.94;
+     box(X,.67,.35,2.36,1.43,1.89,ochre);
+     box(X,1.41,.35,2.49,.253,1.95,gold);
+     for(const u of [-.65,0,.65])box(X+u,.79,1.331,.29,.37,.078,ink)
+   }else{
+     const X=-4.04;
+     box(X,.84,.39,2.89,1.78,1.97,blue);
+     box(X,1.72,.39,2.97,.21,2.05,emerald);
+     box(X,1.84,.39,2.6,.08,1.7,ink);
+     for(const u of [-.84,0,.84])vial(X+u,1.84,.71,u===0?emerald:orange);
+     // Large double helix printed on the sample case.
+     if(!far){
+       const strand=(j,sign)=>[X+(j-6)*.2,.84+.55*sign*cos(j*PI/6),1.466];
+       for(let j=0;j<=12;j++){
+         if(j%2===0)rod(strand(j,-1),strand(j,1),.044,.044,shell,4);
+         if(j<12)for(const sign of [-1,1])
+           rod(strand(j,sign),strand(j+1,sign),.091,.091,sign>0?light:white,4)
+       }
+     }
+   }
+ }
+}
+
+// Small landscape plates for the field journal. All shapes stay local to their
+// SVG, so the same plate can appear in the journal and the ending together.
+function vinheta9(n){
+ const p=(c,d)=>'<path fill="#'+c+'" d="'+d+'"/>',
+ e=(c,x,y,r,h=r)=>'<ellipse fill="#'+c+'" cx="'+x+'" cy="'+y+'" rx="'+r+'" ry="'+h+'"/>',
+ line=(c,w,d)=>'<path fill="none" stroke="#'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" d="'+d+'"/>',
+ g=(x,y,s,q,a=0,r=s)=>'<g transform="translate('+x+' '+y+') rotate('+a+') scale('+s+' '+r+')">'+q+'</g>',
+ plane=c=>p(c,'M0 0H180V96H0Z'),
+ repeat=(count,f)=>Array.from({length:count},(_,i)=>f(i)).join(''),
+ ink='15202a',shadow='233444',feather='445969',ash='96a9b2',snow='fff8dd',gold='ffc848';
+ const canopy='M-8 50Q-5 45 2 45Q7 36 15 41Q18 37 27 41Q28 33 39 37Q45 31 55 38Q66 36 69 43Q76 38 83 43Q88 40 97 44Q99 37 110 39Q120 33 127 40Q132 37 139 42Q144 33 154 37Q165 29 172 37Q182 34 189 42V122H-8Z';
+ function forest(x,y,hot=false){
+   const b=hot?['ffc577','ffe8a7','ed9953','c0773c','8e5b36','545c34']:['a3d8c3','fff3ab','80bb96','508f71','296755','164939'];
+   return plane(b[0])+e(b[1],x,y,25)+
+    p(b[1],'M0 27Q25 25 32 27L50 28H0ZM89 12L140 11Q153 9 168 12ZM100 23L180 21V23Z')+
+    p(b[2],'M0 40L24 28L41 36L57 30L78 41L103 33L116 36L145 28L168 34L180 31V99H0Z')+
+    g(0,0,1,p(b[3],canopy))+g(180,9,-1,p(b[4],canopy),0,1)+g(0,22,1,p(b[5],canopy));
+ }
+ function spray(x,y,k,a,c='297454',light='80b841'){
+   const leaf=p(c,'M0 0Q0 -12 24 -7Q13 5 0 0')+p(light,'M0 0Q0 -12 24 -7Q10 -6 0 0');
+   return g(x,y,k,line(c,1.8,'M0 0Q13 -14 30 -15')+g(6,-5,.92,leaf,-63)+g(14,-12,.81,leaf,-32)+g(9,-7,.81,leaf,32)+g(21,-14,.73,leaf,12)+g(24,-15,.72,leaf,-9),a);
+ }
+ function framing(){
+   return p('133d36','M-2 6Q10 19 8 46Q5 62 0 71V101H29Q6 74 16 42Q22 20 16 -2H-2ZM180 -2H172Q178 23 150 44Q176 35 182 17Z')+
+    spray(-6,13,1.55,36,'235943','77a33c')+spray(187,6,1.45,180,'24674a','45864a')+
+    spray(-7,101,1.53,-16,'1b543b','7eaf3b')+spray(188,98,1.39,187,'236343','6fa438')+spray(3,107,1.47,16,'124736','237144');
+ }
+ // The double crest, slate bib, barred trousers and massive bill identify the adults.
+ function adult(full=true,flying=false){
+    let body=full?
+      p(ink,'M7 70L-7 136L24 137L53 86Z')+p('c5cec9','M4 98L32 105L29 110L1 104ZM-2 116L22 122L18 127L-3 122Z')+
+      p('d2dbd4','M9 62Q59 48 72 80Q74 97 59 114L45 118L40 112Q14 113 9 62')+
+      p(snow,'M49 80L71 79Q74 98 59 114H49Q43 104 49 80')+
+      line(feather,3,'M50 103L63 108M47 108L59 113M33 103L45 109M34 109L42 113')+
+      line('dc8d28',7,'M37 113L34 122L49 122M55 115L57 122L72 122')+
+      line(gold,4,'M54 115L55 120L72 122M36 116L36 120L47 121')+
+      line(ink,3.4,'M72 122Q76 123 75 128M48 122Q53 123 51 129M34 123L32 128'):
+      p('eae7d6','M2 45L68 64Q89 82 91 99H-7Z');
+    body=flying?'':body;
+    return body+
+     p(ink,'M-1 25L38 39Q11 26 8 4Q33 6 46 34Q28 10 34 0Q54 7 56 30L53 10Q68 16 61 45L25 55Q5 45 -1 25')+
+     p(feather,'M8 4Q28 9 41 33L24 20ZM34 0Q45 4 53 24L42 16ZM-1 25L28 39L13 38Z')+
+     p(shadow,'M2 74Q13 54 29 48L63 53Q80 64 75 83Q45 94 20 76Z')+
+     p(ink,'M16 55L37 59L66 75L76 76L76 84Q44 94 20 76Z')+
+     p('b3c1c2','M9 53L21 40Q26 26 47 25Q68 21 79 44L75 53L69 62L59 73L52 70L52 75L35 67L27 66L30 60L14 64L21 55Z')+
+     p('758b9a','M9 53L23 38L47 27L34 42L44 38L34 51L42 49L49 68L30 59L14 64L21 55Z')+
+     p('e5e6d8','M45 47L66 49L75 45L70 57L61 61L64 64L56 70L42 59L50 60L40 50ZM37 30Q61 15 79 43L67 38L53 36L58 33Z')+
+     p(ink,'M49 40L71 43L74 47L69 47Q60 57 54 45Z')+
+     e('ffca44',61.5,45,5.4)+e(ink,62.8,45,3.3)+e('ffffff',63.6,43.1,1.15)+
+     p(shadow,'M45 35L68 40L79 44L69 45L51 40Z')+
+     p(ash,'M44 32L55 32L72 40L56 37Z')+
+     p(ink,'M71 44Q98 44 86 69Q83 59 76 60L66 58L72 52L66 50Z')+
+     p(feather,'M72 44Q88 43 89 56Q84 50 71 51L67 50Z')+
+     p('9bb0b6','M73 44Q85 44 88 51L82 48L73 47Z')+e(ink,75,48.6,2.1,1.16)+(flying?'':
+     p(shadow,'M6 57Q31 54 37 80L36 89L31 83L32 96L25 90L23 106L18 102L1 120Q-3 86 6 57')+
+     p(feather,'M6 57Q31 54 37 80L24 69L28 78L18 69L19 76L10 70L7 85Z')+
+     p('667d8a','M7 59Q23 56 32 68L19 63L21 66Z'));
+ }
+ function branch(){
+   return p('482e25','M0 74L53 69L85 71L135 68L180 57V69L140 82L111 97H82L50 83L0 88Z')+
+     p('955b32','M0 74L53 69L85 71L135 68L180 57V63L139 75L89 83L104 77L46 75L0 81Z')+
+     p('cad263','M0 73L38 69L79 70L37 73L12 76ZM103 70L134 67L180 56L166 62L131 70Z')+
+     line('663c2a',2,'M11 85L34 79L68 78M73 83L92 90L113 84M137 78L163 68');
+ }
+ function fork(){
+   return p('472c27','M71 101Q66 78 45 65L4 41L0 23L22 42L51 55L35 25L64 54L88 70L111 57L146 36L132 57L155 51L183 29L183 45L124 75L111 96L109 101Z')+
+     p('9b5730','M76 101Q76 78 22 53L0 34L0 24L22 42L51 55L38 28L64 54L88 70L85 99Z M92 101L95 72L125 56L144 38L130 58L161 48L125 70L100 99Z')+
+     p('d38943','M0 24L20 42L55 57L63 64L20 46ZM78 96L68 74L80 80Z M109 73L149 54L118 71L105 88Z')+
+     line('693526',3,'M30 52L65 71L77 89M94 95L104 76M111 77L139 63');
+ }
+ function nest(front){
+   const twigs=['643720','a86231','db9d50','402824','834923','efbc66'];
+   if(!front)return e('6b3923',90,56,54,20)+e('362826',90,52,47,12)+
+     repeat(19,i=>g(40+i*5.6,54-12*Math.sin(i*.175),1,line(twigs[(i*5)%6],2.4,'M-11 0L-5 -2L9 1'),(i%4-1)*14));
+   return p('522d24','M34 51Q91 75 146 51L126 73L105 81L66 79L46 68Z')+
+     repeat(31,i=>{
+       const x=39+(i*37)%104,b=1-Math.abs(x-91)/56;
+       return g(x,54+b*(9+i%11),1,line(twigs[(i*7)%6],2+(i%3)*.56,'M-16 0L3 1L17 -1M3 1L10 -4'),(91-x)*.34+(i%4-2)*7)
+     })+
+     line('e6b059',2.5,'M38 55L76 64L120 61L150 52M52 69L102 76L133 68')+
+     spray(54,62,.98,175,'20563a','91bb39')+spray(103,68,.98,23,'488f33','b2d642')+
+     spray(127,57,1.01,-9,'2c7839','afd03d')+spray(62,65,.93,53,'125b3d','589933');
+ }
+ function chick(){
+   return p('d1d6ce','M0 39Q0 26 8 20Q3 14 8 7L6 3L13 5L17 0L20 4Q35 3 35 20L29 28L39 41Z')+
+     p('fffce4','M7 14L10 9L8 4L14 6L17 1L20 4Q34 4 35 20L26 26Q33 29 35 38L21 42L23 34L17 37L21 28L11 23Z')+
+     e(ink,24,14,3.45)+e(snow,25,13,1)+p(shadow,'M29 15Q41 10 40 23L36 20L28 21Z');
+ }
+ function fire(x,y,s,a=0){
+   return g(x,y,s,p('e03618','M-19 0Q-27 -12 -15 -29Q-16 -15 -9 -18Q2 -30 -8 -61Q9 -50 7 -28Q8 -18 16 -36Q13 -23 22 -17Q28 -7 19 0Z')+
+    p('ff8316','M-15 0Q-20 -10 -16 -16L-11 -9Q3 -20 0 -46Q8 -38 4 -22Q1 -13 13 -21Q12 -17 17 -10L21 0Z')+
+    p('ffe057','M-12 0Q-9 -7 0 -13L3 -26Q3 -18 9 -12L14 0Z')+
+    p('fff7a8','M-6 0L2 -11L8 0Z'),a)
+ }
+ function log(x,y,s,a){
+   return g(x,y,s,p('60331f','M0 -12L58 -13L58 11L0 12Z')+
+    p('bd6b34','M0 -12H58V-6L8 -3ZM8 1L55 -3L44 1Z')+
+    line('402620',2,'M9 6L40 5L52 3M29 -7L55 -9')+e('382620',0,0,11,13)+e('efae5a',0,0,9,11)+e('ae5f30',0,0,6,8)+e('ffd883',0,0,4.6,6)+e('aa5731',0,0,1.5),a)
+ }
+ let art;
+ if(n===1){
+   art=forest(124,29)+framing()+g(19,2,1.27,adult(false))+
+    spray(184,101,1.42,192,'15573d','78a83a')+spray(184,88,1.12,217,'216b41','99c344')+
+    spray(-8,99,1.1,-6,'0c422d','32834a');
+ }else if(n===12){
+   art=forest(92,27)+framing()+branch()+g(34,11,.485,adult())+g(146,3,-.53,adult(),0,.53)+
+    spray(13,83,.94,79)+spray(173,70,1.14,175)+spray(129,104,1.23,19,'103e32','247649');
+ }else if(n===13||n===15){
+   art=forest(91,20)+framing()+fork()+nest(false)+
+    (n===13?spray(72,54,1.48,-8,'358d3a','a8d549')+spray(98,52,1.05,199,'6ba62f','d2db44')+spray(80,54,.88,-67,'207547','aeda46')
+      :g(39,1,.57,adult(false),3)+g(137,23,-.92,chick(),0,.92))+
+    nest(true)+spray(-7,102,1.52,-10,'124536','4a9043')+spray(185,95,1.27,188,'215b37','90ad42');
+ }else if(n===18){
+   art=plane('a83427')+p('f86d22','M0 39Q17 27 43 33Q61 15 84 19Q92 6 122 7Q136 2 180 18V98H0Z')+
+    e('ffda71',119,32,19)+p('74312a','M0 0H180V17Q151 24 137 11Q121 18 106 11Q103 18 73 17Q60 33 29 26Q11 44 0 41Z')+
+    p('58292a','M0 0H136Q126 12 95 8Q67 21 49 15Q26 30 9 23L0 33Z')+
+    g(0,7,1,p('762923',canopy))+g(180,13,-1,p('472226',canopy),0,1)+
+    repeat(9,i=>fire(3+i*22,83,.57+(i*17)%4*.15,7))+
+    p('321c23','M12 93L21 47L6 18L21 36L22 20L26 30L26 40L43 22L32 41L30 57L40 49L28 68L29 98ZM139 86L144 41L128 13L147 34L149 -1H158L151 36L174 11L151 46L154 79Z')+
+    fire(53,91,1.24,11)+fire(96,97,1.07,12)+fire(160,99,.99,16)+fire(15,98,.8,4)+
+    p('311e22','M-2 73L29 85L51 83L78 92L114 84L143 91L183 74V99H-2Z')+
+    p('131a23','M0 0H10L3 45L28 81L93 96H0ZM180 2L171 49L161 65L172 57L163 82L134 96H180Z')+
+    repeat(23,i=>g(10+(i*27)%161,11+(i*41)%79,.64+(i%3)*.32,p(i%2?'ffc632':'ff9533','M0 1L3 -4L2 1L0 3Z')));
+ }else if(n===19){
+   art=forest(80,20,true)+p('c7783c','M0 68L63 56L105 62L180 55V99H0Z')+
+    p('97522f','M0 76L112 70L86 74L180 76L180 83L98 79L33 89L0 82Z')+
+    e('6e4028',84,76,60,5)+
+    line(ink,17,'M70 69H123')+line('56504a',12,'M70 69H123')+
+    repeat(6,i=>e(ink,70+10.6*i,69,4)+e('a08a65',70+10.6*i,69,1.7))+
+    p('28242a','M69 57V34L74 29H106V51H130V65H72Z')+
+    p('ffc430','M72 52V32L76 29H103V50H133V61H67V52Z')+
+    p(ink,'M74 34H88V50H71ZM91 34H100V49H91ZM105 45H126L135 49V55H105Z')+
+    p('6ba7ad','M75 35H87L73 47ZM92 35H99L92 43Z')+
+    line(ink,3,'M120 47V39L117 37M82 61L48 9L24 56')+
+    line('683416',12,'M79 58L51 15L24 56')+line('ffc128',9,'M80 56L51 15L23 54')+
+    line('ffea72',2,'M79 52L51 11L21 53M73 31H104M107 56H132')+
+    line(ink,3,'M62 50L53 30L29 53')+line('bbb7a7',1.6,'M60 46L53 30')+
+    e('a75920',51,15,4)+e(ink,51,15,2)+
+    p('31282a','M22 49L33 55L31 61L42 65L36 71L21 69L15 62Z')+
+    p('78503a','M22 50L21 61L36 69L20 67L15 61Z')+
+    log(152,70,.95,-12)+log(132,87,1.1,-11)+log(115,97,.77,-8)+
+    g(31,89,-1.04,log(0,0,1,-3),0,1.04)+
+    spray(-1,107,.86,-4,'41492a','778837');
+ }else if(n===22){
+   const vial=p('162f38','M-9 0H9V36Q8 44 0 44Q-8 44 -9 36Z')+
+    p('d7f5e9','M-7 0H7V36Q5 42 0 42Q-6 42 -7 36Z')+
+    p('2db4af','M-6 19Q0 14 6 18V35Q4 41 0 41Q-6 41 -6 35Z')+
+    line('fffbe7',2,'M-4 5V29')+p('bf432a','M-10 -7H10V3H-10Z')+p('ff9555','M-9 -7H4V1H-9Z');
+   function egg(x,y,s,a){
+    return g(x,y,s,p('d7bc89','M0 -20C12 -20 25 16 0 16C-25 16 -12 -20 0 -20')+p('fff9dc','M0 -20C10 -20 20 7 1 11C-22 15 -12 -20 0 -20')+e('ffffff',-5,-8,3,5),a)
+   }
+   art=forest(72,19)+framing()+p('112f32','M3 96L7 52Q12 39 36 35L39 31L37 21L22 19L28 16L33 16L39 5H62L69 16L76 17L82 21L66 22L64 25L68 30L63 31L60 36L76 39L98 63L123 61L130 75L89 81L76 70L79 98Z')+
+    p('205057','M8 52L19 42L47 37L19 47ZM54 24L66 22L62 28L58 30ZM32 16H69L69 13H35Z')+
+    p('222125','M0 62L67 51L142 65L180 56V97H0Z')+
+    p('884a26','M0 70L74 66L107 76L180 66V97H0Z')+
+    egg(28,64,.97,-23)+egg(59,59,1.07,9)+egg(84,75,.9,43)+
+    g(107,43,1.03,vial,-8)+g(136,39,1.12,vial,5)+
+    p('603c28','M0 81L87 77L97 84L180 78V98H0Z')+
+    line('d7984b',4,'M0 82L88 77L96 84L180 78')+
+    p('123940','M126 0H180V76L147 79L154 29Z')+
+    repeat(8,i=>{const y=10+7*i,r=Math.round(11*Math.abs(Math.cos(Math.PI*(y-6)/30)));return line('66b99e',1.8,'M'+(160-r)+' '+y+'H'+(160+r))})+
+    line('ffc84d',3.8,'M147 6C147 22 173 19 173 35S147 48 147 66')+
+    line('faf6d7',3.8,'M173 6C173 22 147 19 147 35S173 48 173 66');
+ }else{
+   art=forest(116,29)+p('24715f','M0 52Q61 40 86 50L180 41V99H0Z')+
+     p('69d6d6','M89 44Q52 50 100 54C167 59 111 61 81 63C11 70 105 84 111 96H151C141 80 37 72 100 66C180 59 130 54 95 52Q59 49 89 44')+
+     p('f6e796','M73 47Q54 53 105 55L81 54Q61 52 73 47ZM81 65Q31 72 113 87L87 85Q32 67 81 65Z')+
+     p('175640','M-1 57Q5 52 13 54Q18 49 25 52Q31 49 39 56Q45 53 48 59Q60 56 68 61Q46 65 62 75L85 89L80 99H-1Z M181 51Q175 49 166 55Q156 50 152 56Q141 54 138 61Q128 63 128 72L159 99H181Z')+
+     p('2d8257','M0 60Q9 56 14 59Q22 54 30 60Q34 57 38 61L30 61Q26 58 23 61Q19 59 15 62L9 60ZM150 58Q159 53 162 57Q169 54 179 56L169 57L163 60Q159 56 150 58ZM126 72Q133 65 138 67Q143 63 153 68L140 68L134 70Z')+
+     p('103d36','M-2 68Q9 66 18 70Q26 64 37 71Q48 68 52 77Q62 74 65 82Q78 81 80 90Q92 87 96 98H-2ZM181 66Q173 64 166 73Q154 68 146 76Q143 72 137 76Q146 81 139 86Q154 90 156 99H181Z')+
+     spray(1,105,.93,-9,'154731','447e3c')+spray(182,102,1,208,'164634','65a53b');
+   const wing=p(ink,'M89 31Q58 2 27 16L4 5Q5 12 18 19L0 15Q0 22 16 26L1 26Q3 33 19 34L5 38Q11 43 24 40L14 46Q16 49 32 46L25 51Q31 55 40 49Q49 48 57 51L61 49L73 54L90 46Z')+
+    p(feather,'M84 31Q57 6 28 17L18 15L34 26L21 23L33 30L22 31L40 35L32 39L50 37L48 40L63 40L75 45L75 42L86 48Z')+
+    p('758997','M80 29Q57 8 30 17L47 19L43 22L64 24L60 26Z')+
+    p('273946','M35 20L60 29L46 27L55 32L39 28L45 33L33 29L48 37L66 36L78 43L75 36L63 31Z');
+   art+=g(-1,8,1,g(4,2,.965,wing)+g(176,2,-.965,wing,0,.965)+
+    p(ink,'M84 39L68 63Q88 74 111 63L96 40Z')+
+    p('c6d4ce','M78 49Q91 55 102 49L105 54Q91 59 75 54ZM73 59Q88 65 106 59L109 62Q92 69 71 62Z')+
+    p('e6ebdb','M77 34L103 33Q101 59 88 57Q78 53 77 34Z')+
+    p(ink,'M74 29H104L100 43Q87 49 77 42Z')+
+    g(76,8,.39,adult(false,true)),-4);
+ }
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'+art+'</svg>';
+}
+
+// Clues, stories and their sources. Distances and timers are game mechanics.
+const fontes9={
+ raro:["Diversidade genética da harpia no Brasil","https://pmc.ncbi.nlm.nih.gov/articles/PMC4752245/"],
+ harpia:["The Peregrine Fund · Harpia","https://peregrinefund.org/explore-raptors-species/eagles/harpy-eagle"],
+ guiana:["N. Rettig · Um casal na Guiana (1978)","https://doi.org/10.1093/auk/95.4.629"],
+ xingu:["Aguiar-Silva e equipe · Presas do Xingu (2015)","https://pubmed.ncbi.nlm.nih.gov/26691092/"],
+ copa:["Árvores de nidificação e corte seletivo","https://www.sciencedirect.com/science/article/pii/S0006320720308120"],
+ mata:["Dieta na Mata Atlântica · Scientific Reports (2023)","https://www.nature.com/articles/s41598-023-44014-9"],
+ reproducao:["Zoológico de Brasília · Reprodução da harpia","https://zoo.df.gov.br/harpia"],
+ k:["OpenStax · Modelo clássico de seleção r/K","https://openstax.org/books/biology/pages/45-4-population-dynamics-and-regulation"],
+ fogo:["ICMBio · Incêndios na floresta amazônica","https://www.gov.br/icmbio/pt-br/assuntos/noticias/icmbio-mobiliza-equipes-para-combater-incendios-no-refugio-de-vida-silvestre-sauim-de-coleira-no-amazonas/"],
+ mt:["Miranda e equipe · Desmatamento e reprodução (2021)","https://pubmed.ncbi.nlm.nih.gov/34193882/"],
+ ovos:["Ibama · Apreensão de ovos de aves","https://www.gov.br/ibama/pt-br/assuntos/noticias/2026/ibama-e-pf-interceptam-transporte-clandestino-de-16-ovos-de-psitacideos-no-aeroporto-de-guarulhos"],
+ dna:["TCU · Biopirataria e patrimônio genético","https://portal.tcu.gov.br/imprensa/noticias/para-o-tcu-faltam-avancos-para-combater-a-biopirataria-e-estimular-pesquisas"]
+};
+const fatos9=[null,
+ ["Uma sombra rara","Mesmo em mata preservada, poucas harpias dividem uma área grande.","A harpia, também chamada de gavião-real (<i>Harpia harpyja</i>), vive em baixa densidade. Um voo sem avistamentos ainda deixa uma pergunta em aberto. Onde estão os poleiros e as árvores de ninho?","raro harpia",1],
+ ["O leme da cauda","A cauda longa ajuda a mudar de direção entre os galhos.","Repare na cauda ao fazer a curva. Com ela e as asas relativamente curtas para seu porte, a harpia manobra em espaços apertados dentro da mata.","harpia",25],
+ ["O som entre as folhas","As penas ao redor da face ajudam a dirigir o som aos ouvidos.","Sob as copas, até o meio-dia pode ser escuro. Ao erguer as penas do disco facial, a harpia capta melhor os sons que dão pistas da posição de uma presa.","harpia",1],
+ ["Topo da cadeia","A preguiça come folhas. A harpia caça a preguiça.","A energia que chegou às folhas pela luz do sol passa de um animal a outro. A harpia é um predador de topo. Se as árvores somem, até a ave no alto dessa cadeia perde alimento.","harpia xingu",25],
+ ["Uma pista no rio","No Xingu, pesquisadores encontraram restos de iguana sob ninhos.","A iguana vive com frequência perto dos rios. Os restos que ficaram sob as árvores deram uma pista sobre onde as harpias buscaram parte da comida que levaram ao ninho.","xingu",1],
+ ["Um alvo incomum","Entre as presas da harpia, os mamíferos das árvores se destacam.","Aves também entram na dieta. No Xingu, pesquisadores encontraram restos de cigana, uma ave ribeirinha. A corrida atrás da arara e a velocidade exigida aqui são desafios do jogo.","xingu",25],
+ ["Olhos no alto","Macacos que percorrem as copas dividem o caminho com a harpia.","Nas fotos de ninhos estudados na Mata Atlântica, um animal aparecia com frequência nas garras da harpia. Era o macaco-prego-de-crista (<i>Sapajus robustus</i>).","mata",1],
+ ["Depois do primeiro voo","Um jovem que já voa ainda pode depender de comida trazida pelos pais.","Na Guiana, um filhote saiu do ninho entre 141 e 148 dias de idade. Meses depois, os pesquisadores ainda viam os adultos chegando com presas para ele.","guiana",15],
+ ["Abrigo no alto","Na chuva, o filhote ainda depende das asas de um adulto.","Ao observar um ninho na Guiana, um pesquisador registrou a fêmea protegendo o filhote do mau tempo enquanto o macho trazia alimento.","guiana",15],
+ ["Quem passou por aqui?","O quati apareceu nas fotos de presas levadas a ninhos da Mata Atlântica.","Restos e fotos contam histórias diferentes. A preguiça-comum foi a presa mais frequente entre os restos. Nas imagens, quem apareceu mais foi o macaco-prego-de-crista.","mata",1],
+ ["Dezoito no cardápio","Sob seis árvores de ninho no Xingu, havia sinais de 18 espécies de presas.","Contar espécies dá uma medida da riqueza da dieta. Dez registros da mesma espécie ainda contam como uma. No Xingu havia mamíferos, aves e répteis.","xingu",25],
+ ["Na árvore do casal","Na Guiana, duas harpias acasalaram na árvore do ninho.","O ninho ficava a 38,4 m do chão, numa samaúma. O observador registrou nove cópulas no ninho ou nos galhos, sem ver uma dança de corte. O chamado e a janela de pouso são pistas de jogo.","guiana",12],
+ ["Os dois constroem","Os dois adultos levam ramos verdes para forrar a parte de dentro do ninho.","Na árvore observada na Guiana, boa parte da estrutura já estava pronta quando começou o acasalamento. O casal continuou a trazer ramos. Aqui você reforça a base, entrelaça gravetos e termina o forro.","guiana harpia",13],
+ ["O segundo ovo","A fêmea pode pôr dois ovos. Em geral, o casal cria um filhote.","Na Guiana, um dos ovos eclodiu após 56 dias de incubação. O outro acabou coberto por material do ninho. Esses tempos são de um ninho observado de perto.","guiana reproducao",13],
+ ["Um filhote por vez","Entre uma reprodução e outra podem passar dois ou três anos.","Criar poucos filhotes e cuidar deles por muito tempo aproxima a harpia do perfil de <b>estrategista K</b> no modelo clássico. Há muitas estratégias intermediárias. Perder um jovem pode custar anos de esforço ao casal.","reproducao guiana k",15],
+ ["Uma refeição que dura","A harpia pode voltar à mesma presa por vários dias.","A barra de fome acelera o tempo da floresta. Na natureza, uma presa grande rende mais de uma refeição e a ave pode ficar dias sem uma nova captura.","harpia",1],
+ ["Uma pista afiada","Até os espinhos deixados no ninho ajudam a identificar uma presa.","Na Mata Atlântica, pesquisadores distinguiram duas espécies de ouriço pela forma dos espinhos e pelas fotos. Quando só havia ossos, às vezes só era possível identificar a família.","mata",1],
+ ["Quando a fumaça passa","O fogo pode tirar dos animais o abrigo e o alimento que havia nas copas.","O incêndio acaba antes de a floresta se recuperar. Se os animais que a harpia caça perdem abrigo e alimento, o problema pode chegar até o filhote que espera no ninho.","fogo mt",18],
+ ["A árvore que falta","O corte seletivo pode levar justamente as árvores que sustentam ninhos.","Procure uma copa larga, com galhos fortes formando uma forquilha. Muitas árvores com essa estrutura também interessam à exploração de madeira. O mapa pode continuar verde e ainda assim faltar onde criar um filhote.","copa",19],
+ ["O custo da clareira","Com menos floresta, os pais levaram alimento ao ninho com menos frequência.","No norte de Mato Grosso, uma equipe monitorou 16 ninhos ativos. Nas paisagens estudadas que perderam mais da metade da floresta, os adultos não conseguiram alimentar os jovens até a independência. Esse resultado vale para as condições do estudo.","mt",19],
+ ["O valor de um poleiro","A harpia passa boa parte do dia pousada em árvores altas.","A ave usa poleiros na floresta e faz voos curtos entre as árvores. Hoje você precisa poupar a asa ferida. Os anéis em planeio representam esse desafio.","harpia",25],
+ ["Uma pista leva à outra","Ovos à venda e um filhote preso são pistas de tráfico de fauna.","Na história, a fiscalização também confirma o uso comercial de material genético sem autorização. É um caso de <b>biopirataria</b>. A presença de frascos por si só não prova um crime. Pesquisa autorizada ajuda a conservar a espécie.","ovos dna",22],
+ ["O ninho muda por dentro","Mesmo após a eclosão, ramos frescos continuam a chegar ao ninho.","Pesquisadores investigam se o verde ajuda a manter o ninho mais fresco ou a afastar parasitas. Ver o casal trazer ramos é uma observação. Explicar por que ele faz isso exige testar hipóteses.","harpia guiana",13],
+ ["A vez de cada um","Enquanto um adulto caçava, o outro protegia o filhote.","No casal estudado na Guiana, no começo o macho trouxe a comida e a fêmea cuidou do filhote. Quando o jovem cresceu, ela voltou a caçar e os dois passaram a abastecer o ninho.","guiana",15],
+ ["Uma espécie guarda-chuva","Para proteger a harpia, é preciso conservar presas e árvores de ninho.","Uma única árvore pode sustentar o ninho. A floresta ao redor sustenta a família inteira. Ao conservar esse território, muitas outras espécies também ganham abrigo e alimento. É por isso que a harpia é <b>uma espécie-chave para a conservação</b>.","harpia copa mt",25]
+];
+const ecos9={
+ 3:{1:["Disco facial","Sob as folhas, a harpia também usa a audição para achar presas."]},
+ 8:{1:["No ninho","Voar é só o começo. O jovem ainda precisa de ajuda para comer."]},
+ 11:{2:["Duas espécies","A variedade de presas conta outra história além do número de animais."]},
+ 12:{1:["A resposta","O casal se reúne na árvore que vai sustentar o ninho."]},
+ 13:{1:["A base","Galhos fortes apoiam o ninho na forquilha."],2:["O forro","Agora falta o verde que os dois adultos trazem."]},
+ 14:{2:["O tempo do ovo","Em um ninho observado, foram 56 dias até a eclosão."]},
+ 15:{1:["Estratégia K","Muito cuidado com poucos filhotes. O casal pode levar anos até criar outro."]},
+ 18:{3:["Depois das chamas","Perder a copa também é perder poleiros e abrigo."]},
+ 19:{3:["Corte seletivo","É possível perder árvores de ninho mesmo onde sobra mata."]},
+ 20:{1:["Norte de Mato Grosso","Onde sobrou menos floresta, caiu a frequência de entregas ao ninho."]},
+ 22:{1:["Tráfico de fauna","Ovos silvestres à venda. A equipe procura o filhote."],2:["A pista das amostras","Há suspeita de uso comercial de DNA sem autorização."]},
+ 24:{1:["O turno muda","Com o jovem maior, os dois adultos podem sair à caça."]},
+ 25:{1:["Efeito guarda-chuva","Proteger a área de caça da harpia também conserva suas presas."]}
+};
+function registro9(){return manualMode()&&!mission.legacy&&M()<=25}
+function pista9(){
+ const box=$("flash9");
+ if(!registro9()||!run7){box.hidden=true;return}
+ const n=M(),now=n===20?run7.step:n===8?Number(!!carry):progress;
+ if(now!==run7.clue9){
+   run7.clue9=now;
+   run7.excerpt9=ecos9[n]?.[now];
+   run7.expira9=time+4.6
+ }
+ const event=run7.excerpt9&&time<run7.expira9&&p.health>50&&p.energy>25&&p.food>25&&!hitFlash&&!attack;
+ const card=scout.ready?fatos9[n]:event?run7.excerpt9:null;
+ box.hidden=!card;
+ if(card){write("flashTitle9",card[0]);write("flashLine9",card[1])}
+}
+function fontesHtml9(n){
+ const items=fatos9[n][3].split(" ").map(id=>{const [label,url]=fontes9[id];return '<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+label+' ↗</a>'});
+ return '<details class="ref9"><summary>Fontes</summary>'+items.join("")+'</details>'
+}
+function pagina9(n){
+ const [name,line,story,sources,art]=fatos9[n];
+ return '<article class="page9"><div class="photo9">'+vinheta9(art)+'</div><div class="pageText9"><small>Diário de voo · '+String(n).padStart(2,"0")+'</small><h3>'+name+'</h3><p>'+line+' '+story+'</p>'+fontesHtml9(n)+'</div></article>'
+}
+function diario9(all=false){
+ const which=all?missions.map(m=>m.i+1):[12,13,14,15,18,19,20,22,25];
+ const rows=which.map(n=>{
+   const [title,line,story,ref,art]=fatos9[n],m=missions[n-1];
+   const label=n===12?"Acasalamento":n===14?"Incubação e defesa":n===15?"Alimentação do filhote":n===19?"Desmatamento":n===20?"Fragmentação da mata":n===25?"A floresta da harpia":m.title;
+   return '<details class="entry9"><summary><div class="tile9">'+vinheta9(art)+'</div><div><small>Missão '+String(n).padStart(2,"0")+(records.scores[n-1]?' · Concluída':'')+'</small><h3>'+label+'</h3></div></summary><section><b>'+title+'</b><p>'+line+' '+story+'</p><div class="play9"><button class="primary" data-voo="'+n+'">Jogar missão '+n+'</button>'+fontesHtml9(n)+'</div></section></details>'
+ }).join("");
+ openModal("Diário de voo",'<div id="diario9"><div class="tabs9"><button id="ciclo9" aria-pressed="'+!all+'">Ciclo de vida e ameaças</button><button id="todas9" aria-pressed="'+all+'">Todas as 25</button></div><p>Toque em uma fase para ler ou jogar. As fases adiante ficam disponíveis em voo livre.</p>'+rows+'</div>',"diary");
+ $("ciclo9").onclick=()=>diario9(false);$("todas9").onclick=()=>diario9(true);
+ document.querySelectorAll("#diario9 [data-voo]").forEach(b=>b.onclick=()=>start(Number(b.dataset.voo)-1,false,true))
+}
+$("journal9").onclick=()=>diario9();
+
 function initField(){
  run7={species:new Set(),trail:[],step:0,glide:0,deadline:0,markedAt:0,shield:3,
   raid:0,warning:0,scoutCD:0,first:0,finalScan:0,phase:0};
- if(training)return;
+ init9();run7.wood9=woodAtSite9();if(training)return;
  if(M()===7){
    const monkeys=prey.filter(q=>q.key==="mac");
    for(const q of monkeys)q.solitary=true;
@@ -469,7 +1598,7 @@ function trailTarget(){return run7?.trail[run7.step]||null}
 function priorityBird(){
  return M()===14?intruders.find(q=>q.active&&q.lead)||null:null
 }
-function goodStick(q){return !q.used&&(M()!==23||q.thick===(progress%2===0))}
+function goodStick(q){return !q.used&&(M()!==13||q.material===progress)&&(M()!==23||q.thick===(progress%2===0))}
 function validIntruder(q){return q.active&&(M()!==14||q.lead)}
 function canStudy(q){
  if(training)return true;
@@ -524,13 +1653,14 @@ function deliver7(){
    p.food=clamp(p.food+8,0,100);run7.species.add(c.q.key)
  }
  releaseRoute();
- showNotice(c.stick?"Graveto no ninho.":M()===15&&progress===1?"Entregue outra espécie agora.":"Alimento entregue ao filhote.",2);
+ showNotice(c.stick&&M()===13?["Base firme. Busque um graveto fino.","Trama pronta. Busque um ramo verde.","Ninho pronto!"][progress-1]:c.stick?"Graveto no ninho.":M()===15&&progress===1?"Entregue outra espécie agora.":"Alimento entregue ao filhote.",2);
  tone(920,.2,.08);
  if(c.q){beginScene8("meal",c.q,"nest");return}
  checkWin()
 }
 function fieldTick(dt){
  if(training||!flying())return;
+ tick9(dt);if(!flying())return;
  const here=trailTarget();
  if(here&&distance(p.pos,here)<=12){
    run7.step++;score+=90;tone(860,.16);
@@ -567,6 +1697,9 @@ function fieldTick(dt){
  deliver7()
 }
 function phaseGoal(){
+ if(mission.type==="pair")return progress?"Pouse na forquilha":"Responda ao chamado";
+ if(mission.type==="watch")return ["Registre os ovos","Registre o filhote","Registre as amostras"][progress]||"Pistas enviadas";
+ if(M()===13)return carry?"Leve ao ninho":tipo9[progress]||"Ninho pronto";
  if(mission.type==="gate")return courseObjective();
  if(M()===10)return run7.step<2?"Siga as pegadas":"Capture o quati";
  if(M()===20&&carry)return trailTarget()?"Passe pelo refúgio":"Leve ao ninho";
@@ -633,8 +1766,9 @@ function beginScene8(kind,q,after){
  }
  cinema8={kind,q,t:0,after,feeding,demo,hold:false,graphic:detail8,
            duration:kind==="catch"?(detail8?3.45:2.45):feeding?(detail8?8.35:5.6):(detail8?5.8:3.25)};
+ if(kind==="pair")cinema8.duration=8.5;
  $("home").hidden=true;$("playui").hidden=true;$("movie8").hidden=false;
- $("story8").textContent=kind==="catch"?"O bote":feeding?"No ninho":"No poleiro";
+ $("story8").textContent=kind==="pair"?"Acasalamento":kind==="catch"?"O bote":feeding?"No ninho":"No poleiro";
  $("animal8").textContent=q.sp.name;
  $("pause8").textContent="Pausar";$("bar8").style.transform="scaleX(0)";
  $("next8").textContent=kind==="catch"&&(demo||after==="eat")?"Avançar":demo?"Voltar":"Pular";
@@ -650,7 +1784,7 @@ function endScene8(){
  if(c.demo){$("home").hidden=false;showHunt8();return}
  $("playui").hidden=false;
  if(c.after==="nest"&&M()===25)finalGuard();
- else if(c.after==="nest"||c.after==="eat")checkWin();
+ else if(c.after==="nest"||c.after==="eat"||c.after==="pair")checkWin();
  if(!flying())return;
  if(c.after==="cargo"){
     specificHint(trailTarget()?"Passe pela árvore azul antes da entrega.":M()===24?"Você tem 55 s para chegar ao ninho.":"Presa nas garras. Voe até o ninho.",2.2)
@@ -660,6 +1794,7 @@ function endScene8(){
 function updateStory8(){
  const c=cinema8,t=c.t,u=t/c.duration;
  $("bar8").style.transform="scaleX("+u+")";
+ if(c.kind==="pair"){write("subtitle8",t<3.6?"O casal se reúne na árvore do ninho.":"Na Guiana, o ninho de um casal ficava a 38 m do chão.");return}
  write("subtitle8",c.kind==="catch"?(t<.55?"Aproximação":"Presa nas garras"):!c.feeding?"Alimentação da harpia":u<.39?"Preparando o alimento":"Alimentando o filhote")
 }
 function advance8(dt){
@@ -667,7 +1802,7 @@ function advance8(dt){
  if(!c||c.hold||document.hidden)return;
  const prev=c.t;
  c.t+=dt;
- if(soundOn){
+ if(soundOn&&c.kind==="pair"){if(prev<2.4&&c.t>=2.4)rustle8(.45,980)}else if(soundOn){
    const impact=c.kind==="catch",unit=c.duration/(impact?c.duration:c.feeding?8.35:5.8);
    for(const moment of impact?[.42,1.38,2.22]:c.feeding?[1.06,1.88,3.16,5.02,5.84,7.12]:[1.06,2.12]){
      if(prev<unit*moment&&c.t>=unit*moment){
@@ -945,6 +2080,7 @@ function preferredTarget(items,ok,range=0,dotMin=.45){
 let scout={},expedition=false,runNumber=0;
 const manualMode=()=>!training&&!flightSchool;
 function resetScout(){
+ $("markLabel").style.translate="";
  scout={ready:true,mark:null,region:null,near:null,miss:0,noise:0,
         lost:0,perfect:0,steered:false,breaks:0,scares:0};
  if(!manualMode())return;
@@ -1078,6 +2214,7 @@ function diveAtPrey(dt){
  }
 }
 function manualAction(){
+ if(alvos9())return mission.type==="watch"?"report":progress?"land":"call";
  if(attack)return "strike";
  if(trailTarget())return "level";
  if(carry)return "home";
@@ -1102,6 +2239,7 @@ function precisionMode(){
 function command(){
  scout.ready=false;
  const k=manualAction();
+ if(alvos9()){action9();if(flying())updateHud();return}
  if(k==="observe"||k==="leave")precisionMode();
  else if(k==="release"){scout.mark=null;focus=false;scout.lost=0;specificHint("Marca removida. Procure outro movimento.",1.4)}
  else if(k==="attack")launch();
@@ -1206,6 +2344,7 @@ function readyPrey(){
  return preferredTarget(prey,canStrike);
 }
 function localTarget(){
+ if(alvos9())return destination9();
  const t=mission.type;
  if(trailTarget())return{pos:trailTarget(),mode:"trail"};
  if(carry)return{pos:nest,mode:"home"};
@@ -1314,19 +2453,19 @@ function chooseAnimal(q){
  aimAt(q);focusTime=0;p.focusId=q.id;focusCandidate=q;syncActions();tone(455,.07)
 }
 
-function start(index,practice=false,standalone=false){
+function start(index,practice=false,standalone=false,classic=false){
  clearScene8();
- expedition=standalone&&!practice&&index>records.unlock;
+ expedition=classic||standalone&&!practice&&index>records.unlock;
  if(!practice&&index!==25)runNumber++;
- resetGuide();training=practice;mission={...(index===25?FREE:missions[clamp(index,0,24)])};const r=rng(151+index*97);
+ resetGuide();training=practice;mission={...(classic?anteriores9[index+1]:index===25?FREE:missions[clamp(index,0,24)]),legacy:classic};const r=rng(151+index*97);
  resetControls();releaseLock();guide=null;guideUntil=0;lookPitch=0;camFlash=0;
  makeWorld(609+Math.floor(index/3)*19,mission.weather,mission.fragment,mission.extra);
  initPrey(mission,r);prepareLesson();initCourse(mission);initSticks(r);if(mission.type==="defend")initIntruders(r);else intruders=[];
- p={pos:mission.type==="build"||mission.type==="defend"?add(nest,[0,14,-40]):[0,["hunt","scan","deliver"].includes(mission.type)?68:77,-280],yaw:0,pitch:0,bank:0,lastYaw:0,speed:isLesson()?4.2:18,health:mission.i===20?64:100,energy:100,food:mission.type==="survive"?44:85,wing:mission.i===20?.57:1,collisionCd:0,grabCd:0,grabAnim:0,flapAnim:0,diveAnim:0,focusId:-1};
+ p={pos:mission.type==="build"||mission.type==="defend"?add(nest,[0,14,M()===13?-57:-40]):[0,["hunt","scan","deliver"].includes(mission.type)?68:77,-280],yaw:0,pitch:0,bank:0,lastYaw:0,speed:isLesson()?4.2:18,health:mission.i===20?64:100,energy:100,food:mission.type==="survive"?44:85,wing:mission.i===20?.57:1,collisionCd:0,grabCd:0,grabAnim:0,flapAnim:0,diveAnim:0,focusId:-1};
  progress=0;time=0;score=0;carry=null;attempts=0;successful=0;collisions=0;seen.clear();particles=[];
  focus=false;focusTime=0;focusCandidate=null;currentTarget=null;camera=0;paused=false;modalKind="";state="play";
  closeModal();$("home").hidden=true;$("playui").hidden=false;$("effects").style.opacity=mission.weather==="chuva"?.6:0;
- $("chapter").textContent=training?"Treino de caça":expedition?"Livre · "+(index+1)+" de 25":index===25?"Exploração":"Missão "+(index+1)+" de 25";
+ $("chapter").textContent=training?"Treino de caça":classic?"Rota extra":expedition?"Livre · "+(index+1)+" de 25":index===25?"Exploração":"Missão "+(index+1)+" de 25";
  $("mission").textContent=index===2?"Observe 2 preguiças":index===3?"Capture a preguiça":index===4?"Capture a iguana":mission.title;
  $("objective").textContent=mission.desc;
  input.brake=isLesson()||huntMode()||training;hitFlash=0;last=0;
@@ -1345,6 +2484,7 @@ function touchesWood(o){
  return (x-X*t)**2+(y-Y*t)**2+(z-Z*t)**2<r*r
 }
 function flightContact(){
+ if(run7?.wood9)for(const o of run7.wood9)if(touchesWood(o))return o.trunk?"Tronco":"Galho";
  const [x,y,z]=p.pos;
  for(const t of trees){
    if(Math.abs(t.x-x)>7||Math.abs(t.z-z)>7||!t.trunk)continue;
@@ -1412,10 +2552,9 @@ function finish(win,reason=""){
  if(master){final+=250;if(!expedition){records.mastery=records.mastery||{};records.mastery[mission.i]=true}}
  if(!training&&!expedition){if(win&&mission.i<25)records.unlock=Math.max(records.unlock,Math.min(24,mission.i+1));
  if(mission.i===25)records.free=Math.max(records.free,final);else if(win)records.scores[mission.i]=Math.max(records.scores[mission.i]||0,final);save()}
- const ecology=["Uma harpia utiliza árvores altas e uma área de floresta extensa para se manter.","Galhos e copas formam um ambiente tridimensional: postura e trajetória importam.","Preguiças podem permanecer discretas entre a folhagem.","Capturar presas exige aproximação, precisão e energia.","Presas móveis tornam a abordagem mais difícil.","Aves podem mudar rapidamente de direção.","Alguns primatas emitem vocalizações de alerta ao detectar predadores.","O peso da presa aumenta o esforço durante o transporte.","O vento e a chuva alteram as condições de voo.","A disponibilidade de presas varia entre ambientes.","Florestas diversas oferecem vários nichos de caça.","O comportamento territorial pode proteger recursos e áreas de reprodução.","A harpia utiliza grandes galhos para nidificar.","A reprodução exige investimento contínuo dos adultos.","O filhote depende do alimento levado pelos pais.","A escassez de presas pode comprometer a condição corporal.","O manejo equivocado de presas defensivas traz risco.","A fumaça e a perda de vegetação afetam o habitat.","A fragmentação separa áreas importantes de floresta.","A perda de habitat afeta a disponibilidade de alimento.","Ferimentos podem reduzir a capacidade de voo.","Conectividade florestal facilita o deslocamento.","Árvores maduras são importantes para a reprodução.","Criar um filhote depende do sucesso repetido de caça.","A conservação de grandes extensões florestais ajuda a manter a espécie."][mission.i]||"A floresta é um habitat complexo e dinâmico.";
- openModal(win?(training?"Treino concluído":"Missão concluída"):mission.type==="free"?"Fim do voo":"Missão não concluída",`<p>${reason|| (win?"Você completou "+mission.title+".":"Tente novamente com outra trajetória.")}</p><div class="results"><div class="metric"><small>Pontuação</small><b>${final.toLocaleString("pt-BR")}</b></div><div class="metric"><small>${mission.type==="gate"?"Penas centrais":scanOnly()?"Animais identificados":"Precisão das garras"}</small><b>${mission.type==="gate"?gateFeathers+" / "+mission.goal:scanOnly()?progress:acc===null?"—":acc+"%"}</b></div><div class="metric"><small>Tempo</small><b>${Math.floor(time/60)}m ${Math.floor(time%60)}s</b></div><div class="metric"><small>Colisões / danos</small><b>${collisions}</b></div></div>${masteryCard(win)}${expedition?"<p>Desafio livre. Seu progresso na campanha foi mantido.</p>":""}${scout.perfect?"<p>Ataques precisos · "+scout.perfect+" · +"+scout.perfect*95+" pts</p>":""}<p><b>Ecologia</b> · ${ecology}</p><div class="dialogactions">${win&&!expedition&&(training?mission.i===2:mission.i<24)?'<button class="primary" id="nextMission">'+(training?"Praticar captura":"Próxima missão")+'</button>':""}<button class="secondary" id="listAgain">25 missões</button><button class="secondary" id="retry">Repetir</button><button class="secondary" id="backhome">Menu</button></div>`,"result");
+ openModal(win?(training?"Treino concluído":"Missão concluída"):mission.type==="free"?"Fim do voo":"Missão não concluída",`<p>${reason|| (win?mission.type==="watch"?"A fiscalização resgatou o filhote e confirmou a exploração comercial das amostras sem autorização.":mission.type==="pair"?"O casal se formou. Hora de reforçar o ninho.":"Você completou "+mission.title+".":"Tente novamente com outra trajetória.")}</p><div class="results"><div class="metric"><small>Pontuação</small><b>${final.toLocaleString("pt-BR")}</b></div><div class="metric"><small>${alvos9()?"Etapas":mission.type==="gate"?"Penas centrais":scanOnly()?"Animais identificados":"Precisão das garras"}</small><b>${alvos9()?progress+" / "+mission.goal:mission.type==="gate"?gateFeathers+" / "+mission.goal:scanOnly()?progress:acc===null?"—":acc+"%"}</b></div><div class="metric"><small>Tempo</small><b>${Math.floor(time/60)}m ${Math.floor(time%60)}s</b></div><div class="metric"><small>Colisões / danos</small><b>${collisions}</b></div></div>${masteryCard(win)}${expedition?"<p>Desafio livre. Seu progresso na campanha foi mantido.</p>":""}${scout.perfect?"<p>Ataques precisos · "+scout.perfect+" · +"+scout.perfect*95+" pts</p>":""}<div class="dialogactions">${win&&!expedition&&(training?mission.i===2:mission.i<24)?'<button class="primary" id="nextMission">'+(training?"Praticar captura":"Próxima missão")+'</button>':""}<button class="secondary" id="listAgain">25 missões</button><button class="secondary" id="retry">Repetir</button><button class="secondary" id="backhome">Menu</button></div>${registro9()?pagina9(M()):""}`,"result");
  $("listAgain").onclick=()=>{home();showStages()};
- if($("nextMission"))$("nextMission").onclick=()=>start(mission.i+1,training);$("retry").onclick=()=>start(mission.i,training,expedition);$("backhome").onclick=home;
+ if($("nextMission"))$("nextMission").onclick=()=>start(mission.i+1,training);$("retry").onclick=()=>start(mission.i,training,expedition,mission.legacy);$("backhome").onclick=home;
  tone(win?850:180,.35,.09); 
 }
 // Roll follows the measured turn, including turns toward a moving target.
@@ -1821,7 +2960,7 @@ function screenWindow(where,scale,minRadius,extent){
 function openings(){
  const target=activeAnimal();
  const player=p&&state!=="home"&&camera!==1&&(!target||attack||distance(p.pos,target.pos)>=4.4)?screenWindow(p.pos,5.3,.155,1.8):[0,0,0,0];
- const dest=manualMode()&&state==="play"&&(trailTarget()||(carry?nest:mission.type==="gate"?gates[progress]:null));
+ const dest=manualMode()&&state==="play"&&(trailTarget()||(carry?nest:mission.type==="gate"?gates[progress]:alvos9()||M()===13?localTarget()?.pos:null));
  const subject=dest?screenWindow(dest,mission.type==="gate"?gateRadius()+2:8,.115,-3):target?screenWindow(facePoint(target),target.key==="igu"?5:3.9,.17,1.8):[0,0,0,0];
  return [player,subject]
 }
@@ -2542,6 +3681,7 @@ function roost8(m,nestScene,t){
  }
 }
 function shoot8(m,ratio){
+ if(cinema8.kind==="pair")return casal9(m,ratio,cinema8.t);
  const c=cinema8,t=c.t,flight=c.kind==="catch",u=t/c.duration;
  const calm=reduceBank?.matches;
  const sky=worldWeather==="chuva"&&!c.demo?color("bcd7d8"):color("ffedbc");
@@ -2703,7 +3843,7 @@ function render(){
  const w=Math.max(1,cv.clientWidth),h=Math.max(1,cv.clientHeight),dpr=Math.min(window.devicePixelRatio||1,gpu?1.45:1.12,Math.sqrt(2200000/(w*h)));
  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
  gl.viewport(0,0,cv.width,cv.height);const isHome=state==="home";
- let sky=worldWeather==="chuva"?color("9aabac"):worldWeather==="tarde"?color("e5bd91"):worldWeather==="fogo"?color("b9b8a0"):color("b8dfdc"),fog=sky,at,fov=PI/3.05;
+ let sky=worldWeather==="chuva"?color("9aabac"):worldWeather==="tarde"?color("e5bd91"):worldWeather==="fogo"?color(M()===18?"f6b576":"b9b8a0"):color("b8dfdc"),fog=sky,at,fov=PI/3.05;
  const m=new Mesh();
  if(cinema8){
   const camera8=shoot8(m,w/h);
@@ -2734,7 +3874,7 @@ function render(){
    for(let s of [-1,1])for(let k=0;k<3;k++)m.tube(T(s*.6+(k-1)*.09,-.6,2.8),T(s*.6+(k-1)*.1,-.76,3.6),.07,.012,C.talon,5);
   }
 
-  if(carry&&!carry.q){let under=add(p.pos,[0,-1.4,0]);m.tube(add(under,[-1,0,0]),add(under,[1,0,.5]),.14,.1,C.branch,6)}
+  if(carry&&!carry.q){let under=add(p.pos,[0,-1.4,0]);m.tube(add(under,[-1,0,0]),add(under,[1,0,.5]),carry.resource?.thick?.27:.14,.1,C.branch,6);if(carry.resource?.material===2)drawLeaf9(m,under,right(p.yaw))}
   for(let q of prey){
    if(q!==locked&&q!==previewPrey&&distance(q.pos,p.pos)>(cpu?145:200))continue;
    if(!q.alive||q.extraIguana)continue;
@@ -2743,7 +3883,7 @@ function render(){
    animal(m,q,q.pos,q.branch?2.04:q.limb?1.56:q===locked||q===previewPrey||manualMode()&&q===subject?1.55:1.18)
   }
   for(let q of intruders){if(!q.active)continue;const faked={key:"ara",sp:species.ara,yaw:q.angle+PI/2,phase:q.phase};animal(m,faked,q.pos,1.35)}
-  drawCourse(m);drawTasks(m);
+  drawCourse(m);drawTasks(m);drawSite9(m);ambiente9(m);
 
   if(carry||mission.type==="defend"||mission.type==="build"||mission.type==="deliver"||mission.type==="final"){
     m.ring(add(nest,[0,5,0]),forward(p.yaw,0),7,.32,C.gold,32);
@@ -2754,13 +3894,13 @@ function render(){
       m.ball(add(nest,[0,.9,0]),[.72,.84,.72],C.white);m.ball(add(nest,[0,1.78,-.23]),[.6,.6,.6],C.white);
       m.tube(add(nest,[0,1.68,-.69]),add(nest,[0,1.64,-1.31]),.25,.025,C.gold,5);
       for(const d of [-1,1])m.ball(add(nest,[d*.34,1.95,-.69]),[.085,.09,.1],C.black,3,6)
-    }else for(let i=0;i<progress;i++){
+    }else if(M()!==13)for(let i=0;i<progress;i++){
       const a=1.27*i,v=[Math.cos(a)*4,.45,Math.sin(a)*4];
       m.tube(add(nest,v),add(nest,[-v[0],.48+i*.19,-v[2]]),.32,.16,i%2&&M()===23?fieldInk[0]:fieldInk[4],6)
     }
   }
   for(let o of particles){m.ball(o.pos,[.2,.055,.4],C.white,2,4)}
-  if(worldWeather==="fogo")for(const q of fires){for(let j=0;j<5;j++){const yy=5+j*10+Math.sin(worldTime*1.3+j)*1.5;const dx=Math.sin(worldTime*.7+j)*2+j*.85;m.ball(add(q,[dx,yy,0]),[4+j*1.8,6+j*1.5,4+j*1.8],mul(color("8c8a79"),1-j*.028),3,7)}m.tube(add(q,[0,0,0]),add(q,[Math.sin(worldTime*7)*2,10,0]),5.2,.4,color("bc6c32"),7);m.tube(add(q,[0,1,0]),add(q,[Math.cos(worldTime*9),7,0]),2.9,.12,color("eaba56"),6)}
+  if(worldWeather==="fogo"&&M()!==18)for(const q of fires){for(let j=0;j<5;j++){const yy=5+j*10+Math.sin(worldTime*1.3+j)*1.5;const dx=Math.sin(worldTime*.7+j)*2+j*.85;m.ball(add(q,[dx,yy,0]),[4+j*1.8,6+j*1.5,4+j*1.8],mul(color("8c8a79"),1-j*.028),3,7)}m.tube(add(q,[0,0,0]),add(q,[Math.sin(worldTime*7)*2,10,0]),5.2,.4,color("bc6c32"),7);m.tube(add(q,[0,1,0]),add(q,[Math.cos(worldTime*9),7,0]),2.9,.12,color("eaba56"),6)}
  }
  viewproj=matmul(perspective(fov,w/h,.3,950),lookAt(eye,at,horizonRoll()));if(cpu){renderSoftware(m,eye,at,fov,sky);return}gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);gl.uniformMatrix4fv(loc.vp,false,viewproj);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.fog,fog);gl.uniform1f(loc.atmosphere,cinema8?.011:worldWeather==="chuva"?.0058:worldWeather==="fogo"?.0047:.0036);
  if(!cinema8){
@@ -2795,7 +3935,7 @@ function drawRadar(){
  if(manualMode())pilotRadar(pin);
  else if(q&&(q===guide&&time<guideUntil||q===locked))pin(q.pos,"#ffdb75","?");
  if(mission.type==="gate"&&gates[progress])pin(gates[progress],"#f9d66c","•");if(carry||["build","defend","deliver","final"].includes(mission.type))pin(nest,"#d5e5a2","N");
- if(mission.type==="defend")for(let q of intruders)if(validIntruder(q))pin(q.pos,q.lead?"#ff825e":"#e8a48a","!");if(mission.type==="build"&&!carry)for(let s of sticks)if(goodStick(s)&&distance(s.pos,p.pos)<130)pin(s.pos,M()!==23||s.thick?"#ffca63":"#a9ebe0","+");
+ if(mission.type==="defend")for(let q of intruders)if(validIntruder(q))pin(q.pos,q.lead?"#ff825e":"#e8a48a","!");if(mission.type==="build"&&!carry)for(let s of sticks)if(goodStick(s)&&distance(s.pos,p.pos)<130)pin(s.pos,M()===13?paletaWeb9[s.material]:M()!==23||s.thick?"#ffca63":"#a9ebe0","+");
  rad.fillStyle="#fff";rad.beginPath();rad.moveTo(cx,cy-10);rad.lineTo(cx-7,cy+7);rad.lineTo(cx,cy+3);rad.lineTo(cx+7,cy+7);rad.closePath();rad.fill();rad.strokeStyle="#b8d5a2";rad.lineWidth=2;rad.beginPath();rad.arc(cx,cy,r,0,TAU);rad.stroke()
 }
 const icons={
@@ -2903,19 +4043,20 @@ function updateHud(){
  $("aimMeter").style.setProperty("--percent",focus&&focusCandidate?Math.round(focusTime/DETECT_TIME*100)+"%":"0%");
  $("target").hidden=true;
  $("damage").style.opacity=hitFlash*.7;
- syncActions();drawRadar();updateMarkers();
+ pista9();syncActions();drawRadar();updateMarkers();
 }
 
 function openModal(title,html,kind){modalKind=kind;$("modalTitle").textContent=title;$("modalBody").innerHTML=html;if(!$("modal").open)$("modal").showModal();$("modal").scrollTop=0;$("close").hidden=kind==="result"}
 function closeModal(){if($("modal").open)$("modal").close()}
 function home(){
  clearScene8();
- state="home";paused=false;training=false;resetGuide();resetControls();closeModal();
+ state="home";mission=missions[0];paused=false;training=false;resetGuide();resetControls();closeModal();
  $("home").hidden=false;$("playui").hidden=true;makeWorld(609,"claro",false,false);
  $("play").textContent=records.unlock?"Continuar campanha":"Iniciar campanha";
 }
 // Field cues never write to flight controls. Bearings use pilot coordinates.
 function pilotRadar(pin){
+ if(alvos9()){const d=destination9(),pair=mission.type==="pair";if(d)pin(d.pos,pair?"#ffe779":"#ffb293",pair?"P":String(progress+1));return}
  if(trailTarget()){pin(trailTarget(),"#84eeff",M()===10?String(1+run7.step):"R");return}
  if(mission.i===18&&courseFork[progress])pin(gates[progress]===courseFork[progress]?courseBase[progress]:courseFork[progress],"#fea877","•");
  if(mission.type==="gate"&&gates[progress+1])pin(gates[progress+1],"#87dfee","·");
@@ -2975,13 +4116,16 @@ function drawTasks(m){
  if(mission.type!=="build")return;
  for(const s of sticks){
    if(s.used||distance(s.pos,p.pos)>170)continue;
-   const v=s.pos,big=s.thick,glow=M()!==23||big?honey:ice,t=big?.55:.24;
+   const v=s.pos,big=s.thick,glow=M()===13?paleta9[s.material]:M()!==23||big?honey:ice,t=big?.55:.24;
    m.tube(at(v,-1.95,-.7),at(v,2,.62),t,t*.68,umber,6);
    m.tube(at(v,-.15,.04),at(v,.68,1.55),t*.68,t*.35,glow,5);
+   if(s.material===2)drawLeaf9(m,v,side);
    if(!carry&&goodStick(s)){mark(v,3.1,glow,.24);mark(v,3.48,white,.09)}
  }
 }
 function missionTip(nav,hint,green,k,r,pt){
+ if(alvos9())return encounterHUD9(localTarget());
+ if(M()===13&&!carry&&pt)return [ramo9[progress]+" · "+r+" m · "+cueDirection(pt),green?"Pegue agora!":scout.ready?"Arraste para voar até o sinal + do radar.":"Mire no "+tipo9[progress].toLowerCase()+" a menos de 11 m."];
  const n=M(),q=scout.mark;
  const secs=end=>Math.max(0,Math.ceil(end-time))+" s";
  if(trailTarget()){
@@ -3027,14 +4171,14 @@ function pilotHUD(k){
  const ui=$("playui"),skill=$("skill"),dest=localTarget(),q=scout.mark,stage=mission.type;
  ui.dataset.mode="pilot";ui.dataset.extra=extraButtons?"yes":"no";ui.dataset.state=k;
  const green=k==="attack"&&strikeOK(q)||!!dest?.ready&&p.grabCd<=0;
- const aperture=focus&&focusTime>0,task={observe:"Observar",leave:"Sair do foco",attack:"Garras",strike:"Ataque",release:"Desmarcar",level:"Nivelar",pick:"Pegar",repel:"Afastar",home:"Nivelar"};
- const icon={level:"M2 12h8l2 2 2-2h8M6 7h12M6 17h12",observe:"M2 12Q12 -3 22 12Q12 27 2 12M16 12a4 4 0 1 0-8 0 4 4 0 1 0 8 0",leave:"M3 4h6M3 4v6M21 4h-6M21 4v6M3 20h6M3 20v-6M21 20h-6M21 20v-6M9 12h6",attack:icons.catch,strike:icons.catch,home:icons.home,release:"M5 5l14 14M19 5L5 19",repel:icons.repel,pick:icons.pick};
+ const aperture=mission.type==="watch"&&run7.charge9>0||focus&&focusTime>0,task={report:"Registrar",call:"Responder",land:"Pousar",observe:"Observar",leave:"Sair do foco",attack:"Garras",strike:"Ataque",release:"Desmarcar",level:"Nivelar",pick:"Pegar",repel:"Afastar",home:"Nivelar"};
+ const icon={report:icons.track,call:"M2 9h4l6-5v16l-6-5H2zM16 8q4 4 0 8M19 5q7 7 0 14",land:icons.home,level:"M2 12h8l2 2 2-2h8M6 7h12M6 17h12",observe:"M2 12Q12 -3 22 12Q12 27 2 12M16 12a4 4 0 1 0-8 0 4 4 0 1 0 8 0",leave:"M3 4h6M3 4v6M21 4h-6M21 4v6M3 20h6M3 20v-6M21 20h-6M21 20v-6M9 12h6",attack:icons.catch,strike:icons.catch,home:icons.home,release:"M5 5l14 14M19 5L5 19",repel:icons.repel,pick:icons.pick};
  write("skillText",task[k]);$("skillIcon").setAttribute("d",icon[k]);
  skill.classList.toggle("ready",green);
  skill.classList.toggle("pulse",green);
  skill.classList.toggle("busy",k==="strike"||k==="leave");
  skill.classList.toggle("pending",!green&&(k==="attack"||k==="pick"||k==="repel"));
- const meter=clamp(focusTime/studyTime(),0,1);
+ const meter=mission.type==="watch"?run7.charge9:clamp(focusTime/studyTime(),0,1);
  $("skillBar").hidden=!aperture;
  $("skillFill").style.width=Math.round(meter*100)+"%";
  const pt=q?.pos||dest?.pos,r=pt?Math.round(distance(p.pos,pt)):0;
@@ -3144,7 +4288,9 @@ function pilotMarker(){
  marker.style.width=(hint?40:size)+"px";marker.style.height=(hint?21:Math.max(36,size*.64))+"px";
  marker.classList.toggle("rustle",!!hint);
  marker.classList.toggle("tracked",!!onTarget);marker.hidden=false;
- const label=trailTarget()?(M()===10?"Rastro":"Refúgio"):q?q.sp.name:carry?"Ninho":mission.type==="defend"?"Intruso":"Graveto";
+ const label=alvos9()?(mission.type==="pair"?"Harpia":provas9[progress]):M()===13&&!carry?tipo9[progress]:trailTarget()?(M()===10?"Rastro":"Refúgio"):q?q.sp.name:carry?"Ninho":mission.type==="defend"?"Intruso":"Graveto";
+ const labelX=(screen[0]+1)*w*.5,margin=Math.min(72,10+label.length*3.9);
+ $("markLabel").style.translate=(clamp(labelX,margin,w-margin)-labelX)+"px 0";
  write("markLabel",label);$("markLabel").hidden=!!hint||!!q&&!scout.mark||screen[1]>.35;
 }
 // Optional challenges are evaluated on one completed run, never combined
@@ -3153,7 +4299,8 @@ function pilotGoal(){return phaseGoal()}
 function challenge(){
  const t=mission.type;
  const goals=[["Termine sem sofrer danos",collisions===0&&p.health>=(mission.i===20?64:100)]];
- if(M()===25)goals.push(["Acerte de primeira a captura e a defesa",!scout.miss&&attempts===2&&successful===2]);
+ if(alvos9())goals.push([t==="pair"?"Acerte a resposta e o pouso de primeira":"Registre as três pistas sem errar",run7.attempt9===0]);
+ else if(M()===25)goals.push(["Acerte de primeira a captura e a defesa",!scout.miss&&attempts===2&&successful===2]);
  else if(t==="gate")goals.push(["Colete todas as penas sem perder um anel",gateFeathers===mission.goal&&gateMisses===0]);
  else if(t==="scan")goals.push(["Identifique todos em até "+mission.goal*14+" s",time<=mission.goal*14]);
  else if(t==="build"||t==="defend")goals.push([t==="build"?"Pegue os gravetos sem errar nem soltar":"Acerte todas as investidas",!scout.miss&&successful===mission.goal]);
@@ -3232,8 +4379,17 @@ function showHelp(){
    }
  }
  if(playing&&manualMode()&&M()<=25){
-   const page=chapters[group].pages,kind=trailTarget()?"trail":page[step][0];
-   const goal=M()===25?["Registre duas espécies diferentes. Use Observar e mantenha cada animal dentro do círculo.","Capture uma presa e leve-a até o N no radar para alimentar o filhote.","Intercepte a ave que ronda o ninho. A menos de 16 m, mire nela e toque em Afastar."][run7.phase]:mission.desc;
+   if(alvos9()){
+     group=2;
+     chapters[group]=mission.type==="pair"?{name:"Casal",pages:[
+       ["pouso","Aproxime-se da forquilha","Depois da resposta, voe de frente para o galho com <b>Planar</b> ativo. A até 18 m, toque em <b>Pousar</b> quando o botão ficar verde."]
+     ]}:{name:"Pistas",pages:[
+       ["watch","Segure a mira","Com <b>Planar</b> ativo, mantenha a pista no centro por cerca de um segundo. Toque em <b>Registrar</b> quando ficar verde. Muito perto? Dê a volta."],
+       ["watch","Três pistas em 115 segundos","Registre os ovos, o filhote e a caixa de amostras, nessa ordem. A câmera acompanha seu voo. Mantenha distância e deixe a abordagem com os fiscais."]
+     ]}
+   }
+   const page=chapters[group].pages,kind=alvos9()?mission.type:trailTarget()?"trail":page[step][0];
+   const goal=mission.type==="watch"?"A fiscalização precisa de três fotos. Voe até o número no radar e enquadre a pista a 18–60 m. Veja o próximo quadro para aprender a registrar.":mission.type==="pair"?(progress?"A outra harpia respondeu. Chegue perto e toque em Pousar a até 18 m.":"Procure o P no radar. Plane de frente para a harpia, entre 24 e 65 m. Toque em <b>Responder</b> enquanto os círculos pulsarem."):M()===25?["Registre duas espécies diferentes. Use Observar e mantenha cada animal dentro do círculo.","Capture uma presa e leve-a até o N no radar para alimentar o filhote.","Intercepte a ave que ronda o ninho. A menos de 16 m, mire nela e toque em Afastar."][run7.phase]:mission.desc;
    page.unshift([kind,"Missão "+M()+" · "+phaseGoal(),goal]);step=0
  }
  // Each panel is an original vector scene. The hand shows where the next tap lands.
@@ -3290,6 +4446,8 @@ function showHelp(){
    case "find":return '<g transform="translate(138 19) scale(.54)">'+animal+'</g>'+bird(113,98,.85)+action("Buscar",206);
    case "lock":return track+bird(103,140,.68)+action("Seguir",206);
    case "catch":return track+bird(108,129,.86)+action("Capturar",192,111,true,112);
+   case "pair":case "pouso":return vinheta9(12).replace("<svg ",'<svg width="320" height="180" ')+action(code==="pouso"||progress?"Pousar":"Responder",196,120,true,112);
+   case "watch":return vinheta9(22).replace("<svg ",'<svg width="320" height="180" ')+iris+action("Registrar",208,120,true,103);
    case "trail":return '<g transform="translate(204,61)"><circle r="51" fill="#1c697b" stroke="#91fbff" stroke-width="6"/><g fill="#88ffff">'+(M()===10?'<ellipse cy="11" rx="17" ry="14"/><circle cx="-24" cy="-5" r="7"/><circle cx="-9" cy="-20" r="7"/><circle cx="9" cy="-20" r="7"/><circle cx="24" cy="-5" r="7"/>':'<path d="M-4 4h8v23H-4z"/><circle r="16" cy="-15"/><circle r="15" cx="-14"/><circle r="15" cx="14"/>')+'</g></g>'+bird(125,128,.86,true)+stick;
    case "search":return '<g transform="translate(67 25) scale(.59)">'+lizard+'</g>'+radar()+bird(107,110,.86,true)+action("Observar",190,112,false,113);
    case "aim":return '<g class="gf-drift">'+lizard+'</g>'+iris+stick+bird(201,125,.78);
@@ -3361,6 +4519,7 @@ function showHelp(){
 
 function showStages(){
  const glyphs={
+   pair:"M12 21 3 12C-2 4 7 0 12 7C18 0 26 5 21 12Z",watch:icons.track,
    gate:"M2 12a10 10 0 1 1 20 0 10 10 0 0 1-20 0M7 14l5-5 5 5",
    scan:"M1 12q11-16 22 0-11 16-22 0Zm7 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0",
    hunt:"M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0m7 0h2",
@@ -3375,8 +4534,9 @@ function showStages(){
    const status=free?"Livre":records.mastery?.[i]?"Maestria":pts?"Concluída":current?"Campanha":"Disponível";
    return `<button data-stage="${i}" class="stage ${current?"current":""}" data-kind="${m.type}"><span class="emblem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[m.type]}"/></svg></span><span class="brief"><span class="overline">${String(i+1).padStart(2,"0")} · ${status}${pts?" · "+pts+" pts":""}</span><b>${m.title}</b><span class="rule">${m.desc}</span></span></button>`
  };
- openModal("25 missões",`<div id="selection"><p>A campanha avança em ordem. Experimente qualquer fase livre sem mudar seu progresso.</p><div class="stagegrid">${missions.map(row).join("")}</div></div>`,"stages");
+ openModal("25 missões",`<div id="selection"><p>A campanha avança em ordem. Experimente qualquer fase livre sem mudar seu progresso.</p><div class="stagegrid">${missions.map(row).join("")}</div><div class="extras9"><h3>Rotas extras</h3><p>Dois desafios da versão anterior em voo livre.</p><button class="secondary" id="old12">Invasores do território</button><button class="secondary" id="old22">Novas copas</button></div></div>`,"stages");
  $("modal").scrollTop=0;
+ $("old12").onclick=()=>start(11,false,true,true);$("old22").onclick=()=>start(21,false,true,true);
  document.querySelectorAll("#selection [data-stage]").forEach(b=>b.onclick=()=>start(+b.dataset.stage,false,true))
 }
 
@@ -3385,8 +4545,8 @@ function pause(){
  if(!flying())return;
  paused=true;const wasBraking=input.brake;resetControls();input.brake=wasBraking;lookPitch=p.pitch;
  openModal("Voo pausado",`<p><b>${flightSchool?"Treino de voo":mission.title}</b> · ${score} pontos</p><p>${flightSchool||training?$("nextStep").textContent:mission.desc}</p>${masteryCard(false)}
- <div class="dialogactions"><button id="resume" class="primary">Continuar voo</button><button id="reset" class="secondary">Reiniciar</button><button id="instructions" class="secondary">Guia ilustrado</button><button id="moreBtns" class="secondary" ${training||flightSchool?"hidden":""}>${extraButtons?"Menos botões":"Mais botões"}</button><button id="detailPause" class="secondary" ${training||flightSchool?"hidden":""}>Cenas de caça</button><button id="audioPause" class="secondary">${soundOn?"Desativar":"Ativar"} som</button><button id="exit" class="secondary">Menu</button></div>`,"pause");
- $("resume").onclick=()=>{paused=false;closeModal();last=0};$("reset").onclick=()=>flightSchool?trainFlight():start(mission.i,training,expedition);$("instructions").onclick=showHelp;$("exit").onclick=home;
+ <div class="dialogactions"><button id="resume" class="primary">Continuar voo</button><button id="reset" class="secondary">Reiniciar</button><button id="instructions" class="secondary">Guia ilustrado</button><button id="moreBtns" class="secondary" ${training||flightSchool?"hidden":""}>${extraButtons?"Menos botões":"Mais botões"}</button><button id="detailPause" class="secondary" ${training||flightSchool?"hidden":""}>Cenas de caça</button><button id="audioPause" class="secondary">${soundOn?"Desativar":"Ativar"} som</button><button id="exit" class="secondary">Menu</button></div>${registro9()?pagina9(M()):""}`,"pause");
+ $("resume").onclick=()=>{paused=false;closeModal();last=0};$("reset").onclick=()=>flightSchool?trainFlight():start(mission.i,training,expedition,mission.legacy);$("instructions").onclick=showHelp;$("exit").onclick=home;
  $("moreBtns").onclick=()=>{extraButtons=!extraButtons;syncActions();$("moreBtns").textContent=extraButtons?"Menos botões":"Mais botões"};
  $("detailPause").onclick=()=>{showHunt8();
    $("huntPlay").textContent="Continuar voo";$("huntPlay").onclick=()=>{closeModal();paused=false;last=0};
@@ -3612,5 +4772,5 @@ try{if(!gpu&&!cpu)throw new Error("Renderização indisponível");if(gpu)setupGL
  else if(location.hash==="#campanha")start(records.unlock);
  else if(location.hash==="#aneis")start(0);
  else if(location.hash==="#voo")trainFlight();
- else{makeWorld(609,"claro",false,false);if(location.hash==="#predacao")showHunt8();else if(location.hash==="#fases")showStages();else if(location.hash==="#guia")showHelp()}
+ else{makeWorld(609,"claro",false,false);if(location.hash==="#predacao")showHunt8();else if(location.hash==="#fases")showStages();else if(location.hash==="#ciclo"||location.hash==="#diario")diario9(location.hash==="#diario");else if(location.hash==="#guia")showHelp()}
  requestAnimationFrame(loop)}catch(e){console.error(e);$("play").disabled=true;$("free").disabled=true;$("stages").disabled=true;$("home").style.background="#f4f7e9";$("home").querySelector("p").textContent="Não foi possível iniciar o motor 3D. Tente abrir a página em um navegador com WebGL habilitado."}
