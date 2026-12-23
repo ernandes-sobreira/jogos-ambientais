@@ -106,7 +106,7 @@ function pause(quiet=false){
  silence()
  $('lembrete').textContent=game.aim?'Arraste a mira até o balde de fogos e solte para lançar confete. Use as setas e F no teclado.':'ATRÁS (A) acerta o agente na van. FRENTE (D) acerta o perseguidor à frente ou intercepta o rojão. LATIR (F) acalma o gato e a raiva. MORTAL (R) salta alto. M derruba a moto. Se cair no bueiro, procure a escada.'
  if(game.special)$('lembrete').textContent=game.special.kind==='resgate'?
-   'Toque nos bichos ou use BUSCAR para ir até a chave e depois até cada animal. LATIR afasta os agentes. Com todos reunidos, toque em ABRIGO. Os cães liberam a entrada. Evite a terceira captura.':
+   'Toque em BUSCAR uma vez para seguir a chave e reunir os animais. Toque no mapa ou use as setas para assumir o controle. LATIR afasta os agentes. Com todos reunidos, toque em ABRIGO e espere a turma chegar. Evite a terceira captura.':
    'Use LATIR para abrir a guarda, deter o puçá ou devolver um foguete. A mordida na canela abre a guarda. Combine soco, chute e voadeira. Teclado · F late, espaço soca, R morde, A chuta e D dá voadeira.'
  if(game.special?.kind==='esgoto')txt($('lembrete'),'Pule duas vezes para dar um mortal. Atire nos ratos e na comporta. Chegue à escada antes que a água suba. No teclado, use espaço e F.')
  txt($('reiniciar'),game.quick?'RECOMEÇAR':game.practice?'NOVO TREINO':'REINICIAR FASE')
@@ -1101,7 +1101,7 @@ function miniHUD(a,d){
    const p=$('pulo'),b=$('lance')
    $('esquerda').firstChild.data=left
    Icons.put(p.querySelector('img'),save?(ready?'casinha':'heart'):'luva')
-   p.title=save?(ready?'Voltar ao abrigo (espaço)':'Buscar a chave ou o próximo bicho (espaço)'):'Soco (espaço)'
+   p.title=save?(ready?'Voltar ao abrigo (espaço)':'Reunir os animais com busca assistida (espaço)'):'Soco (espaço)'
    p.setAttribute('aria-label',save?(ready?'Abrigo':'Buscar'):'Soco')
    b.title='Latir (F)';Icons.put(b.querySelector('img'),'paw')
    $('acao').firstChild.data='LATIR';visible('estoque',false)
