@@ -1880,12 +1880,48 @@ function roteiro11(n){
   ["sair11","Recupere o voo","Solte <b>Mergulhar</b> e toque em <b>Planar</b>. Mire no anel de saída. Mantenha o voo nivelado por pelo menos um segundo antes de cruzar."]
  ]
 }
+// The greeting belongs to this page load, never to a mission or a saved game.
+function inicio12(){
+ $("play").textContent=(records.unlock?"Continuar":"Jogar")+" · Fase "+(records.unlock+1)+" de "+missions.length
+}
+function entrar12(event){
+ $("gift12").hidden=true;
+ if(event?.detail===0)$("play").focus({preventScroll:true})
+}
+const seta12='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5l7 7-7 7"/></svg>';
+function avancar12(win){
+ const i=mission.i+1;
+ if(!win||mission.legacy||training||i>=missions.length)return "";
+ // A free flight may continue into the following stage, but it stays free.
+ const id=expedition?"nextFree12":"nextMission";
+ return '<button class="primary" id="'+id+'"><span>Jogar fase '+(i+1)+' · '+missions[i].title+'</span>'+seta12+'</button>'
+}
+function faixas12(){
+ let h='<nav class="jump12" aria-label="Ir para um grupo de fases">';
+ for(let i=0;i<missions.length;i+=5){
+   const end=Math.min(i+5,missions.length);
+   h+='<button id="grupo12_'+i+'" aria-label="Ver fases '+(i+1)+' a '+end+'">'+(i+1)+'–'+end+'</button>'
+ }
+ return h+'</nav>'
+}
+function atalhos12(){
+ const cards=document.querySelectorAll("#selection [data-stage]");
+ for(let i=0;i<cards.length;i+=5){
+   $("grupo12_"+i).onclick=()=>{
+      cards[i].focus({preventScroll:true});
+      cards[i].scrollIntoView({block:"start",inline:"nearest"})
+   }
+ }
+ cards.forEach(b=>b.onclick=()=>start(+b.dataset.stage,false,true))
+}
+
 function menuEscola11(){
  const nomes=["Voe por cinco anéis e aprenda a fazer curvas.","Mire na preguiça e escolha a hora do bote.","Mergulhe pelo anel baixo e saia planando."];
  const icones=['M11 7a5 7 0 1 1-2 3m-7 4 12-4-4 5m4-5-6-1','M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0','M3 4l8 11q3 5 10 2m-5-4 5 4-3 5M3 10l4 6'];
  const itens=aulas11.map(([title],i)=>'<button class="aula11" id="aula'+(i+1)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icones[i]+'"/></svg><span><strong>'+(i+1)+' · '+title+'</strong><small>'+nomes[i]+'</small></span></button>').join("");
- openModal("Aprender a jogar",'<div id="aulas11">'+itens+'</div><div class="dialogactions"><button class="secondary" id="controle11">Treino de controles</button><button class="secondary" id="assistido11">Caça assistida</button></div>',"escola");
+ openModal("Aprender a jogar",'<p class="how12">As três primeiras fases ensinam os controles. Na fase 4, começa a caça de precisão.</p><button class="primary" id="todas12">Ver as 25 fases '+seta12+'</button><div id="aulas11">'+itens+'</div><div class="dialogactions"><button class="secondary" id="controle11">Treino de controles</button><button class="secondary" id="assistido11">Caça assistida</button></div>',"escola");
  for(let i=0;i<3;i++)$("aula"+(i+1)).onclick=()=>start(i,false,true);
+ $("todas12").onclick=showStages;
  $("controle11").onclick=trainFlight;$("assistido11").onclick=()=>start(3,true)
 }
 
@@ -2860,6 +2896,7 @@ function chooseAnimal(q){
 }
 
 function start(index,practice=false,standalone=false,classic=false){
+ $("gift12").hidden=true;
  clearScene8();
  expedition=classic||standalone&&!practice&&index>records.unlock;
  if(!practice&&index!==25)runNumber++;
@@ -2961,9 +2998,11 @@ function finish(win,reason=""){
  if(master){final+=250;if(!expedition){records.mastery=records.mastery||{};records.mastery[mission.i]=true}}
  if(!training&&!expedition){if(win&&mission.i<25)records.unlock=Math.max(records.unlock,Math.min(24,mission.i+1));
  if(mission.i===25)records.free=Math.max(records.free,final);else if(win)records.scores[mission.i]=Math.max(records.scores[mission.i]||0,final);save()}
- openModal(win?(training?"Treino concluído":"Missão concluída"):mission.type==="free"?"Fim do voo":"Missão não concluída",`<p>${reason|| (win?mission.type==="watch"?"A fiscalização resgatou o filhote e confirmou a exploração comercial das amostras sem autorização.":mission.type==="pair"?"O casal se formou. Hora de reforçar o ninho.":"Você completou "+mission.title+".":"Tente novamente com outra trajetória.")}</p><div class="results"><div class="metric"><small>Pontuação</small><b>${final.toLocaleString("pt-BR")}</b></div><div class="metric"><small>${alvos9()?"Etapas":mission.type==="gate"?"Penas centrais":scanOnly()?"Animais identificados":"Precisão das garras"}</small><b>${alvos9()?progress+" / "+mission.goal:mission.type==="gate"?gateFeathers+" / "+mission.goal:scanOnly()?progress:acc===null?"—":acc+"%"}</b></div><div class="metric"><small>Tempo</small><b>${Math.floor(time/60)}m ${Math.floor(time%60)}s</b></div><div class="metric"><small>Colisões / danos</small><b>${collisions}</b></div></div>${masteryCard(win)}${expedition?"<p>Desafio livre. Seu progresso na campanha foi mantido.</p>":""}${scout.perfect?"<p>Ataques precisos · "+scout.perfect+" · +"+scout.perfect*95+" pts</p>":""}<div class="dialogactions">${win&&!expedition&&(training?mission.i===2:mission.i<24)?'<button class="primary" id="nextMission">'+(training?"Praticar captura":"Próxima missão")+'</button>':""}<button class="secondary" id="listAgain">25 missões</button><button class="secondary" id="retry">Repetir</button><button class="secondary" id="backhome">Menu</button></div>${registro9()?pagina9(M()):""}`,"result");
+ openModal(win?(training?"Treino concluído":"Missão concluída"):mission.type==="free"?"Fim do voo":"Missão não concluída",`<p>${reason|| (win?mission.type==="watch"?"A fiscalização resgatou o filhote e confirmou a exploração comercial das amostras sem autorização.":mission.type==="pair"?"O casal se formou. Hora de reforçar o ninho.":"Você completou "+mission.title+".":"Tente novamente com outra trajetória.")}</p>${avancar12(win)}<div class="results"><div class="metric"><small>Pontuação</small><b>${final.toLocaleString("pt-BR")}</b></div><div class="metric"><small>${alvos9()?"Etapas":mission.type==="gate"?"Penas centrais":scanOnly()?"Animais identificados":"Precisão das garras"}</small><b>${alvos9()?progress+" / "+mission.goal:mission.type==="gate"?gateFeathers+" / "+mission.goal:scanOnly()?progress:acc===null?"—":acc+"%"}</b></div><div class="metric"><small>Tempo</small><b>${Math.floor(time/60)}m ${Math.floor(time%60)}s</b></div><div class="metric"><small>Colisões / danos</small><b>${collisions}</b></div></div>${masteryCard(win)}${expedition?"<p>Desafio livre. Seu progresso na campanha foi mantido.</p>":""}${scout.perfect?"<p>Ataques precisos · "+scout.perfect+" · +"+scout.perfect*95+" pts</p>":""}<div class="dialogactions"><button class="secondary" id="listAgain">25 fases</button><button class="secondary" id="retry">Repetir</button><button class="secondary" id="backhome">Menu</button></div>${registro9()?pagina9(M()):""}`,"result");
  $("listAgain").onclick=()=>{home();showStages()};
- if($("nextMission"))$("nextMission").onclick=()=>start(mission.i+1,training);$("retry").onclick=()=>start(mission.i,training,expedition,mission.legacy);$("backhome").onclick=home;
+ if($("nextMission"))$("nextMission").onclick=()=>start(mission.i+1);
+ if($("nextFree12"))$("nextFree12").onclick=()=>start(mission.i+1,false,true);
+ $("retry").onclick=()=>start(mission.i,training,expedition,mission.legacy);$("backhome").onclick=home;
  tone(win?850:180,.35,.09); 
 }
 // Roll follows the measured turn, including turns toward a moving target.
@@ -4459,10 +4498,11 @@ function updateHud(){
 function openModal(title,html,kind){syncMusic10();modalKind=kind;$("modalTitle").textContent=title;$("modalBody").innerHTML=html;if(!$("modal").open)$("modal").showModal();$("modal").scrollTop=0;$("close").hidden=kind==="result"}
 function closeModal(){if($("modal").open)$("modal").close();syncMusic10()}
 function home(){
+ $("gift12").hidden=true;
  clearScene8();
  state="home";mission=missions[0];paused=false;training=false;resetGuide();resetControls();closeModal();
  $("home").hidden=false;$("playui").hidden=true;makeWorld(609,"claro",false,false);
- $("play").textContent=records.unlock?"Continuar campanha":"Iniciar campanha";
+ inicio12();
 }
 // Field cues never write to flight controls. Bearings use pilot coordinates.
 function pilotRadar(pin){
@@ -4949,13 +4989,13 @@ function showStages(){
  const row=(m,i)=>{
    const current=i===records.unlock,free=i>records.unlock,pts=records.scores[i];
    const status=free?"Livre":records.mastery?.[i]?"Maestria":pts?"Concluída":current?"Campanha":"Disponível";
-   return `<button data-stage="${i}" class="stage ${current?"current":""}" data-kind="${m.type}"><span class="emblem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[m.type]}"/></svg></span><span class="brief"><span class="overline">${String(i+1).padStart(2,"0")} · ${status}${pts?" · "+pts+" pts":""}</span><b>${m.title}</b><span class="rule">${m.desc}</span></span></button>`
+   return `<button data-stage="${i}" class="stage ${current?"current":""}" data-kind="${m.type}"><span class="emblem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[m.type]}"/></svg></span><span class="brief"><span class="overline">${String(i+1).padStart(2,"0")} · ${status}${pts?" · "+pts+" pts":""}</span><b>${m.title}</b><span class="rule">${m.short||m.desc}</span></span></button>`
  };
- openModal("25 missões",`<div id="selection"><p>A campanha avança em ordem. Experimente qualquer fase livre sem mudar seu progresso.</p><div class="stagegrid">${missions.map(row).join("")}</div><div class="extras9"><h3>Rotas extras</h3><p>Quatro desafios da versão anterior em voo livre.</p><button class="secondary" id="old2">Entre as embaúbas</button><button class="secondary" id="old3">Olhos de caçadora</button><button class="secondary" id="old12">Invasores do território</button><button class="secondary" id="old22">Novas copas</button></div></div>`,"stages");
+ openModal("25 fases",`<div id="selection"><p>Escolha qualquer fase para jogar. Para salvar o progresso, siga a campanha em ordem.</p>${faixas12()}<div class="stagegrid">${missions.map(row).join("")}</div><div class="extras9"><h3>Rotas extras</h3><p>Quatro desafios da versão anterior em voo livre.</p><button class="secondary" id="old2">Entre as embaúbas</button><button class="secondary" id="old3">Olhos de caçadora</button><button class="secondary" id="old12">Invasores do território</button><button class="secondary" id="old22">Novas copas</button></div></div>`,"stages");
  $("modal").scrollTop=0;
  $("old2").onclick=()=>start(1,false,true,true);$("old3").onclick=()=>start(2,false,true,true);
  $("old12").onclick=()=>start(11,false,true,true);$("old22").onclick=()=>start(21,false,true,true);
- document.querySelectorAll("#selection [data-stage]").forEach(b=>b.onclick=()=>start(+b.dataset.stage,false,true))
+ atalhos12()
 }
 
 function showRanking(){let list=Object.entries(records.scores).sort((a,b)=>b[1]-a[1]);openModal("Seus recordes",`<p>Melhores resultados neste navegador, por missão. ${records.free?"Voo livre: "+records.free+" pontos.":""}</p>${list.length?list.map(([i,v])=>`<div class="rankingrow"><span>${missions[i]?.title||i}</span><b>${v.toLocaleString("pt-BR")} pts</b></div>`).join(""):"<p>Nenhuma missão concluída ainda.</p>"}`,"ranking")}
@@ -5162,6 +5202,8 @@ function stopPower(token,cancel=false){
  if(cancel)p[id+"Anim"]=0;
  syncActions()
 }
+inicio12();
+$("gift12").onclick=entrar12;
 $("play").onclick=()=>start(records.unlock);$("training").onclick=menuEscola11;$("retryLeg11").onclick=voltarTrecho11;
 $("stages").onclick=showStages;$("free").onclick=()=>start(25);$("ranking").onclick=showRanking;$("help").onclick=showHelp;
 $("close").onclick=()=>{closeModal();if(state==="play")paused=false;syncMusic10()};
@@ -5332,6 +5374,7 @@ try{if(!gpu&&!cpu)throw new Error("Renderização indisponível");if(gpu)setupGL
  else if(location.hash==="#aneis")start(0);
  else if(location.hash==="#voo")trainFlight();
  else{makeWorld(609,"claro",false,false);if(location.hash==="#predacao")showHunt8();else if(location.hash==="#fases")showStages();else if(location.hash==="#ciclo"||location.hash==="#diario")diario9(location.hash==="#diario");else if(location.hash==="#guia")showHelp()}
+ if(state!=="home"||$("modal").open)$("gift12").hidden=true;
  try{
    const url=new URL(location.href);
    const versionTag=/^#(?:v(?:er(?:s[aã]o|sion)?)?[-_]?\d+|vers[aã]o.*)$/i.test(decodeURIComponent(url.hash));
@@ -5342,4 +5385,4 @@ try{if(!gpu&&!cpu)throw new Error("Renderização indisponível");if(gpu)setupGL
      history.replaceState(history.state,"",url.pathname+url.search+url.hash)
    }
  }catch{}
- requestAnimationFrame(loop)}catch(e){console.error(e);$("play").disabled=true;$("free").disabled=true;$("stages").disabled=true;$("home").style.background="#f4f7e9";$("home").querySelector("p").textContent="Não foi possível iniciar o motor 3D. Tente abrir a página em um navegador com WebGL habilitado."}
+ requestAnimationFrame(loop)}catch(e){console.error(e);$("gift12").hidden=true;$("play").disabled=true;$("free").disabled=true;$("stages").disabled=true;$("home").style.background="#f4f7e9";$("home").querySelector("p").textContent="Não foi possível iniciar o motor 3D. Tente abrir a página em um navegador com WebGL habilitado."}
