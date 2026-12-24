@@ -68,6 +68,7 @@ footer .credit{font-weight:700;opacity:1}
   <button class="tab" onclick="setView('disc')">📚 Por Disciplina</button>
   <button class="tab" onclick="setView('biome')">🌿 Por Bioma</button>
   <button class="tab" onclick="setView('animais')">Animais</button>
+  <button class="tab" onclick="setView('micro')">Micromundo</button>
 </div>
 
 <div class="filters" id="filterDisc"></div>
@@ -101,9 +102,9 @@ function fmt(d){const[y,m,dd]=d.split('-');return`${dd}/${m}/${y}`;}
 function esc(s){return s?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'):''}
 
 function setView(v){
-  if(v==='animais'||location.hash==='#animais')history.replaceState(null,'',location.pathname+location.search+(v==='animais'?'#animais':''));
+  if(['animais','micro'].includes(v)||['#animais','#micro'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search+(['animais','micro'].includes(v)?'#'+v:''));
   view=v;activeDisc=null;activeBiome=null;
-  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['date','disc','biome','animais'][i]===v));
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['date','disc','biome','animais','micro'][i]===v));
   document.getElementById('filterDisc').classList.toggle('visible',v==='disc');
   document.getElementById('filterBiome').classList.toggle('visible',v==='biome');
   document.getElementById('todayCard').style.display=v==='date'?'block':'none';
@@ -161,6 +162,11 @@ function render(){
   const wrap=document.getElementById('content');wrap.innerHTML='';
   if(!games.length){wrap.innerHTML='<p class="empty" style="display:block">Nenhum jogo encontrado para este filtro.</p>';return;}
 
+  if(view==='micro'){
+    const microscopic=games.filter(g=>['virus/','tardigrados/'].includes(g.file));
+    const heading=document.createElement('h3');heading.className='sec-title';heading.textContent='Explore a vida microscópica e os vírus';wrap.appendChild(heading);
+    const grid=document.createElement('div');grid.className='grid';microscopic.forEach(g=>grid.appendChild(gameCard(g)));wrap.appendChild(grid);return;
+  }
   if(view==='animais'){
     const more=['harpia-senhora-das-copas/','harpia/','encaixe-pantanal.html','vira-lata-da-virada/','tardigrados/'];
     for(const [title,subset] of [['Desafios com animais',games.filter(g=>g.file.startsWith('animais/#')||g.file==='animais/cruzadinha.html'||g.file==='animais/olho-de-tucano.html')],['Mais jogos com animais',games.filter(g=>more.includes(g.file))]]){
@@ -236,7 +242,7 @@ fetch('games.json?'+Date.now()).then(r=>r.json()).then(games=>{
   t.innerHTML=`<span class="tag">${isToday?'🎮 Jogo de Hoje · '+fmt(featured.date):'🔥 Jogo mais recente · '+fmt(featured.date)}</span>
     <h2>${esc(featured.name)}</h2>
     <p>${esc(featured.theme)} · ${esc(featured.genre)} — jogar agora →</p>`;
-  if(location.hash==='#animais'||view==='animais')setView('animais');else render();
+  if(location.hash==='#micro'||view==='micro')setView('micro');else if(location.hash==='#animais'||view==='animais')setView('animais');else render();
 }).catch(()=>{document.getElementById('empty').style.display='block';});
 </script>
 </body>
