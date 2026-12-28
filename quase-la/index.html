@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quase Lá</title>
+<meta name="claude:search" content="Jogo 2D de plataforma quase impossível com cem fases curtas em dez mundos ambientais: Pantanal, fogo, rio, cidade, lavoura, garimpo, estrada, lixão, seca e enchente. Um boneco mole de traço preto corre sozinho em papel branco e o jogador pula, abaixa ou volta para escapar de armadilhas escondidas. Estilo troll game, tentativa e erro.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1b1b1b;--red:#e0322b;--bg:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.3 "Gochi Hand","Comic Sans MS",cursive;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+button{font:inherit;color:inherit;background:#fff;border:2.5px solid var(--ink);border-radius:14px 18px 13px 19px;min-height:44px;padding:4px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#app{height:100dvh;max-width:1240px;margin:auto;display:flex;flex-direction:column}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<style>
+#hud{display:flex;align-items:center;gap:8px 16px;padding:8px 14px}
+#hud{gap:8px 12px}#hud span{white-space:nowrap}#hud button{flex:none;padding:4px 11px}@media(max-width:480px){#hud{font-size:16px;gap:8px;padding:8px 10px}#hud b{font-size:19px!important}}#hud b{color:var(--red);font-weight:400;font-size:26px}
+#hud .sp{flex:1}
+#stage{position:relative;flex:1;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:5vh 20px;gap:10px}
+.ov[hidden]{display:none}
+.hub{color:var(--ink);font-size:20px;min-height:44px;display:inline-flex;align-items:center}
+h1{font-size:clamp(56px,15vw,104px);line-height:.95;margin:0;font-weight:400}
+.ov p{margin:0;font-size:23px;max-width:24em}
+.go{background:var(--red);color:#fff;border-color:var(--ink);font-size:28px;padding:6px 34px}
+#msg{position:absolute;left:0;right:0;top:5%;text-align:center;padding:0 18px;pointer-events:none}
+#msg strong{display:block;font-weight:400;font-size:clamp(32px,8vw,52px);line-height:1.05;color:var(--red)}
+#msg span{display:block;font-size:22px;max-width:22em;margin:6px auto 0}
+#pf{position:absolute;left:50%;top:44%;transform:translateX(-50%);z-index:2}
+#pf[hidden]{display:none}
+#menu{background:#fff;overflow-y:auto;touch-action:pan-y;z-index:3;padding-top:12px}
+#menu h2{margin:0;font-weight:400;font-size:36px;line-height:1}
+#lista{width:100%;max-width:640px;text-align:left}
+#lista h3{margin:16px 0 6px;font-weight:400;font-size:24px}
+#lista div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#lista button{padding:4px 0}
+#lista button:disabled{border-color:#ccc;color:#767676;border-style:dashed;cursor:default}
+#lista .at{background:var(--red);color:#fff}
+@media(min-width:700px){#lista div{grid-template-columns:repeat(10,minmax(0,1fr))}}
+#pad{display:flex;justify-content:space-between;padding:10px 14px 22px}
+#pad div{display:flex;gap:12px}
+#pad button{width:92px;height:92px;padding:0;display:grid;place-items:center;touch-action:none}
+#pad button.on{background:var(--ink);color:#fff}
+#pad svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#tec{text-align:center;padding:6px 14px 14px;font-size:19px;color:#555}
+@media (hover:hover) and (pointer:fine){#pad{display:none}}
+@media not ((hover:hover) and (pointer:fine)){#tec{display:none}}
+@media (max-width:370px){#pad button{width:80px;height:80px}}
+@media (max-height:480px){#pad{position:absolute;left:0;right:0;bottom:0;pointer-events:none;padding-bottom:12px}#pad button{pointer-events:auto;background:#ffffffcc}h1{font-size:52px}.ov{padding-top:4px;gap:6px}}
+</style>
+<div id="hud"><span>Mortes <b id="nm">0</b></span><span>Fase <b id="rc">1</b></span><span class="sp"></span><button id="bs" aria-pressed="true">Som</button><button id="ba">Fases</button></div>
+<div id="stage">
+<canvas id="cv" aria-label="Cenário do jogo"></canvas>
+<div id="msg" aria-live="polite"></div>
+<div class="ov" id="ini"><a class="hub" href="https://ernandes-sobreira.github.io/jogos-ambientais/">← Todos os jogos</a><h1>Quase Lá</h1><p>Ele corre sozinho. É só chegar na bandeira. Cem vezes.</p><button class="go" id="bi">Correr</button></div>
+<button id="pf" hidden>Pular esta fase</button>
+<div class="ov" id="menu" hidden><h2>Fases</h2><button id="bx">Voltar ao jogo</button><div id="lista"></div></div>
+<div class="ov" id="fim" hidden><h1>Chegou!</h1><p id="ft"></p><button class="go" id="bf">Sofrer do começo</button></div>
+</div>
+<div id="pad">
+<div><button data-k="l" aria-label="Voltar"><svg viewBox="0 0 40 40"><path d="M26 7 11 20l15 13"/></svg></button></div>
+<div><button data-k="d" aria-label="Abaixar"><svg viewBox="0 0 40 40"><path d="M20 6v18M10 17l10 10 10-10M8 35h24"/></svg></button><button data-k="j" aria-label="Pular"><svg viewBox="0 0 40 40"><path d="M20 34V8M8 19 20 7l12 12"/></svg></button></div>
+</div>
+<div id="tec">Ele corre sozinho. Seta para cima ou espaço pula, seta para baixo abaixa, seta para a esquerda volta</div>
+</div>
+<script>
+/* ---------- textos: título da morte e recado ---------- */
+const MORTES={
+ pantano:['Pântano','Parecia grama.'],
+ gaviao:['Gavião','Almoço em pé é mais fácil de pegar.'],
+ tatu:['Buraco de tatu','Pisou na casa dele. Ele não gostou.'],
+ bola:['Tatu rancoroso','Você pulou o buraco. Ele levou para o lado pessoal.'],
+ coco:['Coco','Sombra e água de coco. Só faltou a sombra.'],
+ vespa:['Marimbondos','A placa mandou pular e você obedeceu.'],
+ rio:['Rio','Ele não sabe nadar. Guarde essa informação.'],
+ jacare:['Jacaré','Aquilo não era um tronco.'],
+ capivara:['Capivara','Ela só queria um pouco de educação. E de paciência.'],
+ buraco:['Buraco','Esse dava para ver.'],
+ falso:['Chão de mentira','Pulou bonito demais.'],
+ vaca:['Vaca','Recuou bem para baixo dela.'],
+ bandeira:['Chegada falsa','Fácil assim? Sério?'],
+ onca:['Onça','Ela estava dormindo. Estava.'],
+ tamandua:['Abraço de tamanduá','Quem vem de braços abertos nem sempre é amigo.'],
+ chuva:['Chuva','Tanta água e nenhuma boia. Será que ficou alguma lá atrás?'],
+ furou:['Boia furada','Boia e espinho não combinam. Abaixa.'],
+ piranha:['Piranha','Tinha gente morando embaixo.'],
+ mastro:['O mastro','Faltava um passo. Um.'],
+ urubu:['Urubu','Enrolou demais. Foi dado como pronto.']
+};
+/* ---------- simulação: 60 passos por segundo, sem sorteio ---------- */
+const DT=1/60,V=190,VC=75,VJ=520,G=1500,FIM=4600;
+function novo(){return{t:0,x:60,y:0,vx:0,vy:0,ch:true,ab:false,dir:1,coy:0,buf:0,ja:false,par:0,boia:false,furou:false,max:60,marca:60,
+ morto:null,venceu:false,ev:[],
+ gav:null,preso:null,bola:null,coco:null,tronco:0,capi:{s:0,x:1960,t:0},falso:0,vaca:null,bf:{ab:false,x:2866,foge:false},
+ onca:{r:0,ac:0},tam:null,chuva:-1,pir:null,ban:{x:4480,foi:false,q:-1},uru:null}}
+const nivel=s=>s.chuva<0?0:Math.min(200,s.chuva*55);
+function pits(s){const a=[[420,500,'pantano'],[2200,2240,'buraco'],[2278,2365,'falso']];if(s.bf.ab)a.push([2833,2900,'bandeira']);return a}
+function piso(s,x){ // devolve altura do piso ou null
+ if(x>=4330)return -190;
+ if(x>1560&&x<1770){if(x>1605&&x<1660&&s.tronco<.8)return 0;if(x>1688&&x<1732)return 0;return null}
+ for(const p of pits(s))if(x>p[0]&&x<p[1])return null;
+ return 0}
+function matar(s,k){if(s.morto||s.venceu)return;s.morto={k,t:0,x:s.x,y:s.y};s.ev.push('morte')}
+function passo(s,i){
+ s.t+=DT;const vivo=!s.morto&&!s.venceu;
+ if(s.morto)s.morto.t+=DT;
+ if(vivo)mover(s,i);
+ bichos(s,vivo&&!s.morto);
+}
+function mover(s,i){
+ const nv=nivel(s),boiando=s.boia&&nv>24&&s.x<4330;
+ // enrolar sem avançar atrai urubu
+ if(s.x>s.marca+1||s.x<150||s.preso||s.x>3950){s.par=0;s.marca=Math.max(s.marca,s.x)}else s.par+=DT;
+ if(s.par>7&&!s.uru)s.uru={t:0,x:s.x};
+ if(s.preso){s.vx=0;return}
+ const dir=i.l?-1:1;s.dir=dir; // corre sozinho; segurar o botão de voltar inverte
+ s.ab=!!i.d&&s.ch&&!boiando;
+ let alvo=dir*(boiando?90:s.ab?VC:nv>20&&s.x<4330?110:V);
+ const ac=(s.ch?1700:1200)*DT;s.vx+=Math.max(-ac,Math.min(ac,alvo-s.vx));
+ let nx=s.x+s.vx*DT;
+ if(nx<-330){nx=-330;s.vx=0}
+ if(s.capi.s==0&&s.x<=1908&&nx>1908){nx=1908;s.vx=0}
+ if(s.x<4330&&nx>=4322&&s.y>-172){nx=4321;s.vx=0}
+ if(s.ban.q<.6&&nx>4588){nx=4588;s.vx=0}
+ if(nx>4690)nx=4690;
+ s.x=nx;s.max=Math.max(s.max,s.x);
+ // pulo
+ s.buf=i.j&&!s.ja?.1:s.buf-DT;const solta=!i.j&&s.ja;s.ja=!!i.j;
+ s.coy=s.ch?.07:s.coy-DT;
+ if(s.buf>0&&s.coy>0&&!boiando){s.vy=-VJ;s.ch=false;s.coy=s.buf=0;s.ab=false;s.ev.push('pulo')}
+ if(solta&&s.vy<-200)s.vy=-200;
+ if(boiando){const a=-(nv-16);s.y+=(a-s.y)*.2;s.vy=0;s.ch=true;return}
+ const y0=s.y;s.vy=Math.min(900,s.vy+G*DT);s.y+=s.vy*DT;s.ch=false;
+ let p=null;for(const d of[-6,0,6]){const q=piso(s,s.x+d);if(q!==null&&(p===null||q<p))p=q}
+ if(p!==null&&s.vy>=0&&y0<=p+20&&s.y>=p){s.y=p;s.vy=0;s.ch=true}
+ if(s.y>26){let k='rio';for(const q of pits(s))if(s.x>q[0]-8&&s.x<q[1]+8)k=q[2];matar(s,k)}
+}
+function bichos(s,v){
+ const x=s.x,y=s.y,alto=s.ab?22:44;
+ // boia escondida atrás da largada
+ if(v&&!s.boia&&!s.furou&&x<-245){s.boia=true;s.ev.push('boia')}
+ // gavião
+ if(v&&!s.gav&&x>505)s.gav={x:x+300,y:-120};
+ if(s.gav){const g=s.gav;g.x-=430*DT;if(!g.ok){const a=v?Math.min(-36,y-34):-36;g.y+=(a-g.y)*.16;
+  if(v&&Math.abs(g.x-x)<16&&(!s.ab||y<-4)){g.y=y-46;matar(s,'gaviao')}if(g.x<x-20)g.ok=1}else g.y-=160*DT}
+ // buraco do tatu
+ if(v&&s.ch&&!s.preso&&Math.abs(x-760)<9)s.preso={t:0},s.x=760,s.ev.push('preso');
+ if(s.preso){s.preso.t+=DT;if(v&&s.preso.t>.95)matar(s,'tatu')}
+ if(v&&!s.preso&&!s.bola&&x>790)s.bola={x:760,t:0};
+ if(s.bola){const b=s.bola;b.t+=DT;if(b.t>.3&&b.x<1600){b.x+=420*DT;if(v&&Math.abs(b.x-x)<15&&y>-20)matar(s,'bola')}}
+ // coco
+ if(v&&!s.coco&&x>1085)s.coco={x:1175,y:-150,vy:0,r:0};
+ if(s.coco){const c=s.coco;if(!c.r){c.vy+=1100*DT;c.y+=c.vy*DT;if(c.y>-9){c.y=-9;c.r=.001;s.ev.push('toc')}}else if(c.r<1.5){c.r+=DT;c.x-=200*DT}
+  if(v&&c.r<1.5&&Math.abs(c.x-x)<16&&c.y>y-alto-6&&c.y<y+9)matar(s,'coco')}
+ // placa mentirosa
+ if(v&&x>1310&&x<1450&&y<-20)matar(s,'vespa');
+ // rio
+ if(v&&s.ch&&x>1599&&x<1666){if(!s.tronco)s.ev.push('toc');s.tronco+=DT}
+ if(v&&s.ch&&x>1682&&x<1738)matar(s,'jacare');
+ // capivara
+ const c=s.capi;if(c.s==0){if(v&&!s.ch&&x>1866)matar(s,'capivara');else if(v&&x>1850){c.t+=DT;if(c.t>1.6)c.s=1}}else c.x+=95*DT;
+ // vaca
+ if(v&&!s.vaca&&x>2520)s.vaca={x:x-10,t:0},s.ev.push('cai');
+ if(s.vaca){const w=s.vaca;w.t+=DT;if(!w.ok&&w.t>=.6){w.ok=1;s.ev.push('pof');if(v&&Math.abs(w.x-x)<54)matar(s,'vaca')}}
+ // chegada falsa
+ const f=s.bf;if(v&&s.ch&&x>2836&&x<2896&&!f.ab){f.ab=true}
+ if(v&&s.ch&&x>2900&&!f.foge)f.foge=true;if(f.foge||f.ab)f.x+=(f.foge?260:0)*DT;
+ // onça
+ const o=s.onca;if(v&&!o.ac&&x>3090&&x<3310){if(!s.ch||Math.abs(s.vx)>95)o.r+=DT;if(o.r>.13)o.ac=.001}
+ if(o.ac){o.ac+=DT;if(v&&o.ac>.42)matar(s,'onca')}
+ // espinhos furam a boia
+ if(v&&s.boia&&x>3464&&x<3496&&!(s.ab)&&y>-62){s.boia=false;s.furou=true;s.ev.push('fura')}
+ // tamanduá
+ if(v&&!s.tam&&x>3700)s.tam={x:x+230,t:0};
+ if(s.tam){const m=s.tam;if(m.t<2){if(!s.morto||s.morto.k!='tamandua'){m.t+=DT;m.x-=175*DT}if(v&&Math.abs(m.x-x)<25)matar(s,'tamandua')}}
+ // chuva
+ if(v&&s.chuva<0&&x>3950)s.chuva=0,s.ev.push('chuva');
+ if(s.chuva>=0)s.chuva+=DT;
+ if(v&&!s.boia&&x<4330&&nivel(s)+y>42)matar(s,s.furou?'furou':'chuva');
+ // piranha
+ if(v&&!s.pir&&s.boia&&x>4130&&nivel(s)>60)s.pir={x:x+75,t:0};
+ if(s.pir){const p=s.pir;p.t+=DT;if(v&&p.t>.15&&p.t<1.1&&Math.abs(p.x-x)<24)matar(s,'piranha')}
+ // bandeira verdadeira
+ const b=s.ban;if(v&&!b.foi&&x>4410)b.foi=true,s.ev.push('ri');
+ if(b.foi&&b.x<4600)b.x=Math.min(4600,b.x+240*DT);
+ if(v&&b.q<0&&b.x>=4600&&x>4535)b.q=0,s.ev.push('cai');
+ if(b.q>=0&&b.q<.6){b.q+=DT;if(b.q>=.6){s.ev.push('pof');if(v&&x>4503)matar(s,'mastro')}}
+ else if(b.q>=.6&&v&&!s.morto&&x>4500&&s.ch){s.venceu=true;s.ev.push('ganhou')}
+ // urubu
+ if(s.uru){const u=s.uru;u.t+=DT;if(v&&u.t>.7)matar(s,'urubu')}
+}
+/*MOTOR*/
+/* ---------- motor das fases 1 a 99: 60 passos por segundo, sem sorteio ---------- */
+// peças de montar fase. sk é o desenho e também a chave da frase de morte
+const cova=(a,b,sk)=>({k:'cova',a,b,sk}), agua=(a,b,sk='rio')=>({k:'cova',a,b,sk,vis:1}),
+ plat=(a,b,s,sk)=>({k:'plat',a,b,s,sk}), boca=(a,b,sk)=>({k:'plat',a,b,s:0,sk,boca:1}),
+ prende=(x,sk)=>({k:'prende',x,sk}),
+ cai=(tx,off,w,sk,o)=>({k:'cai',tx,x:tx+off,w,sk,...o}),
+ voa=(tx,sk,o)=>({k:'voa',tx,sk,v:430,d:300,lado:1,...o}),
+ rola=(tx,sk,o)=>({k:'rola',tx,sk,v:230,d:300,lado:1,h:20,w:14,...o}),
+ alto=(a,b,sk)=>({k:'alto',a,b,sk}), quieto=(a,b,sk)=>({k:'quieto',a,b,sk}), baixo=(a,b,sk)=>({k:'baixo',a,b,sk}),
+ persegue=(tx,sk,o)=>({k:'persegue',tx,sk,v:175,d:230,dur:2,...o}),
+ atras=(tx,x0,v,sk,ate)=>({k:'atras',tx,x0,v,sk,ate}), enfeite=(x,sk)=>({k:'enfeite',x,sk}),
+ surge=(x,sk,o)=>({k:'surge',x,sk,p:55,dur:1,w:12,h:45,...o}),
+ fixo=(x,sk,o)=>({k:'fixo',x,sk,w:12,h:22,...o}),
+ ciclo=(a,b,per,on,sk,o)=>({k:'ciclo',a,b,per,on,sk,o:0,h:70,...o}),
+ mola=(x,vy,sk)=>({k:'mola',x,vy,sk}), vento=(a,b,f)=>({k:'vento',a,b,f}), liso=(a,b)=>({k:'liso',a,b}),
+ troca=(a,b)=>({k:'troca',a,b}), calor=(a,b)=>({k:'calor',a,b}), quente=(a,b,sk)=>({k:'quente',a,b,sk}),
+ espera=(x,sk)=>({k:'espera',x,sk}), placa=(x,t)=>({k:'placa',x,t});
+const ANIM={cova:'cai',plat:'some',prende:'amassa',cai:'amassa',voa:'leva',rola:'amassa',alto:'voa',quieto:'tomba',baixo:'tomba',persegue:'tomba',atras:'some',surge:'lanca',fixo:'tomba',ciclo:'tomba',quente:'tomba',espera:'lanca'};
+
+function novaF(n){const L=FASES[n-1];return{n,L,t:0,x:60,y:0,vx:0,vy:0,ch:true,ab:false,dir:1,coy:0,buf:0,ja:false,preso:0,max:60,marca:60,par:0,solo:0,uru:-1,
+ morto:null,venceu:false,ev:[],e:L.e.map(()=>({t:-1,x:0,r:0})),ban:{i:0,x:L.fim[0],q:-1}}}
+function matarF(s,m,an){if(s.morto||s.venceu)return;s.morto={k:m,an,t:0,x:s.x,y:s.y};s.ev.push('morte')}
+function pisoF(s,x){const E=s.L.e;let fura=false;
+ for(let n=0;n<E.length;n++){const d=E[n];if(d.k=='plat'&&x>d.a&&x<d.b&&!(d.s&&s.e[n].r>=d.s))return true;if(d.k=='cova'&&x>d.a&&x<d.b)fura=true}
+ return !fura}
+function passoF(s,i){
+ s.t+=DT;if(s.morto)s.morto.t+=DT;
+ const v=!s.morto&&!s.venceu,E=s.L.e,ult=s.L.fim[s.L.fim.length-1],B=s.ban;
+ if(v&&!s.preso){
+  let f=0,k=1,li=false,I=i;
+  for(const d of E)if(s.x>d.a&&s.x<d.b){if(d.k=='vento')f+=d.f;else if(d.k=='calor')k=.55;else if(d.k=='liso')li=true;else if(d.k=='troca')I={l:i.l,j:i.d,d:i.j}}
+  if(Math.abs(s.x-s.marca)>60){s.marca=s.x;s.par=0}else s.par+=DT;
+  if(s.par>7&&s.uru<0)s.uru=0;
+  const dir=I.l?-1:1;s.dir=dir;s.ab=!!I.d&&s.ch;
+  const alvo=dir*(s.ab?VC:V)*k+f,ac=(li?230:s.ch?1700:1200)*DT;s.vx+=Math.max(-ac,Math.min(ac,alvo-s.vx));
+  let nx=s.x+s.vx*DT;const dirt=Math.max(...s.L.fim)+90;
+  if(nx<-330){nx=-330;s.vx=0}if(nx>dirt){nx=dirt;s.vx=0}
+  E.forEach((d,n)=>{if(d.k=='espera'&&!s.e[n].r&&s.x<=d.x-52&&nx>d.x-52){nx=d.x-52;s.vx=0}});
+  if(s.L.mastro&&B.i==s.L.fim.length-1&&B.q<.6&&nx>B.x-12&&s.x<=B.x-12){nx=B.x-12;s.vx=0}
+  s.x=nx;s.max=Math.max(s.max,nx);
+  s.buf=I.j&&!s.ja?.1:s.buf-DT;const solta=!I.j&&s.ja;s.ja=!!I.j;s.coy=s.ch?.07:s.coy-DT;
+  if(s.buf>0&&s.coy>0){s.vy=-VJ;s.ch=false;s.coy=s.buf=0;s.ab=false;s.r0=0;s.ev.push('pulo')}
+  if(solta&&s.vy<-200&&s.vy>-VJ-1)s.vy=-200;
+  const y0=s.y;s.vy=Math.min(900,s.vy+G*DT);s.y+=s.vy*DT;s.ch=false;
+  if(s.vy>=0&&y0<=20&&s.y>=0&&(pisoF(s,s.x-6)||pisoF(s,s.x)||pisoF(s,s.x+6))){s.y=0;s.vy=0;s.ch=true}
+  if(s.y>26){let m='buraco';for(const d of E)if(d.k=='cova'&&s.x>d.a-8&&s.x<d.b+8)m=d.sk;matarF(s,m,'cai')}
+ }
+ for(let n=0;n<E.length;n++)ente(s,E[n],s.e[n],v&&!s.morto);
+ // bandeira
+ const X=s.L.fim;
+ if(v&&!s.morto){if(B.i<X.length-1&&Math.abs(B.x-X[B.i])<1&&Math.abs(s.x-B.x)<42){B.i++;s.ev.push('ri')}
+  else if(B.i==X.length-1&&Math.abs(B.x-ult)<1){
+   if(s.L.mastro){if(B.q<0&&s.x>B.x-65){B.q=0;s.ev.push('cai')}}
+   if((!s.L.mastro||B.q>=.6)&&s.ch&&Math.abs(s.x-B.x)<(s.L.mastro?100:14)&&!s.preso){s.venceu=true;s.ev.push('ganhou')}}}
+ const alv=X[B.i];if(B.x!=alv){const p=300*DT;B.x=Math.abs(alv-B.x)<=p?alv:B.x+Math.sign(alv-B.x)*p}
+ if(B.q>=0&&B.q<.6){B.q+=DT;if(B.q>=.6){s.ev.push('pof');if(v&&s.x>B.x-97&&s.x<B.x+12){s.venceu=false;matarF(s,'mastro','amassa')}}}
+ if(s.uru>=0){s.uru+=DT;if(v&&s.uru>.7)matarF(s,'enrolou','leva')}
+}
+function ente(s,d,r,v){const x=s.x,y=s.y,q=()=>matarF(s,d.sk,d.an||ANIM[d.k]),dentro=x>d.a&&x<d.b;
+ if(r.t>=0)r.t+=DT;
+ switch(d.k){
+ case'plat':if(v&&s.ch&&x>d.a-6&&x<d.b+6){if(d.boca)q();else{if(!r.r)s.ev.push('toc');r.r+=DT}}break;
+ case'prende':if(v&&r.t<0&&s.ch&&Math.abs(x-d.x)<9){r.t=0;s.preso=1;s.x=d.x;s.vx=0;s.ev.push('preso')}if(v&&r.t>.8)q();break;
+ case'cai':if(v&&r.t<0&&x>d.tx){r.t=0;r.x=d.x;s.ev.push('cai')}
+  if(r.t>=0){const T=d.T||.5;if(!r.r&&r.t>=T){r.r=1;s.ev.push('pof');if(v&&Math.abs(x-d.x)<d.w+9&&y>-60)q()}
+   else if(r.r&&d.rola&&r.t<T+1.5){r.x-=200*DT;if(v&&Math.abs(r.x-x)<16&&y>-16)q()}
+   else if(r.r&&d.fica&&v&&Math.abs(d.x-x)<d.w+4&&y>-20)q()}break;
+ case'voa':if(v&&r.t<0&&x>d.tx){r.t=0;r.x=x+d.d*d.lado;r.y=-120}
+  if(r.t>=0){r.x-=d.v*d.lado*DT;const p=v?Math.min(-36,y-34):-36,dx=(r.x-x)*d.lado;
+   if(!r.r){r.y+=(p-r.y)*.16;if(v&&Math.abs(dx)<16&&(!s.ab||y<-4))q();if(dx<-20)r.r=1}else r.y-=160*DT}break;
+ case'rola':if(v&&r.t<0&&x>d.tx){r.t=0;r.x=x+d.d*d.lado}
+  if(r.t>=0){r.x-=d.v*d.lado*DT;if(v&&Math.abs(r.x-x)<d.w+4&&y>-d.h)q()}break;
+ case'alto':if(v&&dentro&&y<-20)q();break;
+ case'quieto':if(v&&r.t<0&&dentro){if(!s.ch||Math.abs(s.vx)>100)r.r+=DT;if(r.r>.13)r.t=0}if(v&&r.t>.4)q();break;
+ case'baixo':if(v&&dentro&&!(s.ab)){r.r+=DT;if(r.r>.14)q()}else if(!dentro)r.r=0;break;
+ case'persegue':if(v&&r.t<0&&x>d.tx){r.t=0;r.x=x+d.d}
+  if(r.t>=0&&r.t<d.dur){if(!s.morto)r.x-=d.v*DT;if(v&&Math.abs(r.x-x)<25)q()}break;
+ case'atras':if(v&&r.t<0&&x>d.tx){r.t=0;r.x=d.x0}if(r.t>=0&&!s.morto&&!s.venceu){if(d.ate&&r.x>d.ate)r.r+=DT;else{r.x+=d.v*DT;if(v&&r.x>x-10)q()}}break;
+ case'surge':if(v&&r.t<0&&x>d.x-d.p&&x<d.x+20){r.t=0;s.ev.push('cai')}if(v&&r.t>.1&&r.t<d.dur&&Math.abs(x-d.x)<d.w+6&&y>-d.h)q();break;
+ case'fixo':if(v&&Math.abs(x-d.x)<d.w+4&&y>-d.h)q();break;
+ case'ciclo':if(v&&dentro&&(s.t+d.o)%d.per<d.on&&y>-d.h)q();break;
+ case'mola':if(v&&s.ch&&Math.abs(x-d.x)<12){s.vy=-d.vy;s.ch=false;s.coy=0;s.y=-1;r.t=0;s.ev.push('pulo')}break;
+ case'quente':if(v){if(dentro&&s.ch){r.r+=DT;if(r.r>.3)q()}else r.r=0}break;
+ case'espera':if(!r.r){if(v&&!s.ch&&x>d.x-94&&x<d.x+40)q();else if(v&&x>d.x-112&&x<d.x){r.t=Math.max(r.t,0);if(r.t>1.6)r.r=1}}else r.x+=95*DT;break;
+ }}
+/* ---------- frases de morte das fases ---------- */
+Object.assign(MORTES,{
+ lama:['Pântano','Parecia grama. Área úmida é assim mesmo.'],
+ gaviao:['Gavião','A casa é dele. Você é a visita.'],
+ toca:['Toca de tatu','Pisou no telhado de alguém.'],
+ bola:['Tatu apressado','Ele mora aqui. Você só passa.'],
+ vespa:['Marimbondos','A placa mandou e você obedeceu.'],
+ jacare:['Jacaré','Não era tronco. Era o dono do rio.'],
+ capivara:['Capivara','Bicho na trilha se espera passar.'],
+ onca:['Onça','Bicho dormindo pede silêncio.'],
+ tamandua:['Tamanduá','Braço aberto não é abraço, é aviso.'],
+ galho:['Galho em brasa','O fogo passa e a árvore ainda cai depois.'],
+ fumaca:['Fumaça','Perto do chão ainda dava para respirar.'],
+ frente:['Frente de fogo','Com vento, ela corre mais que gente.'],
+ turfa:['Fogo de turfa','Queimava por baixo e ninguém via.'],
+ chama:['Labareda','Estava só esperando um capim seco.'],
+ fagulha:['Fagulha','Voou longe e começou outro incêndio.'],
+ tora:['Tora em brasa','Morro abaixo ela não freia.'],
+ anta:['Anta','Quem foge não desvia.'],
+ cupim:['Cupinzeiro','Duro feito pedra. Foram os cupins que fizeram.'],
+ brasa:['Chão em brasa','A chama apagou. O calor não.'],
+ galhada:['Galhada','Abrigo de peixe, tropeço de gente.'],
+ poeira:['Poeira','O solo solto subiu e tapou tudo.'],
+ rede:['Rede abandonada','Ninguém recolheu. Ela continua pescando.'],
+ arraia:['Arraia','No raso se anda arrastando o pé.'],
+ piranha:['Piranha','Ela pula. Agora você sabe.'],
+ anzol:['Anzol perdido','Pescou quem estava passando.'],
+ decoada:['Decoada','Água sem oxigênio. E dessa vez foi natural.'],
+ peixe:['Dourado','Piracema: ele sobe, você sai da frente.'],
+ areia:['Banco de areia','A terra da margem veio parar aqui.'],
+ bueiro:['Bueiro sem tampa','A tampa sumiu e ninguém avisou.'],
+ esgoto:['Esgoto','Voltou tudo que mandaram embora.'],
+ lixo:['Saco de lixo','O caminhão passa amanhã.'],
+ asfalto:['Asfalto quente','Cidade sem árvore vira chapa.'],
+ ar:['Ar condicionado','Esfriou lá dentro e esquentou aqui fora.'],
+ fio:['Fio caído','A poda não veio e o galho veio.'],
+ moto:['Moto','Estava atrasada. Você também.'],
+ pombo:['Pombo','Onde sobra comida, sobra pombo.'],
+ enxurrada:['Enxurrada','Chão coberto de cimento não bebe água.'],
+ mosquito:['Mosquito da dengue','Nasceu num copinho com água parada.'],
+ vocoroca:['Voçoroca','Tiraram a raiz e o chão foi junto.'],
+ aviao:['Avião agrícola','Ele não viu você. Nem olhou.'],
+ veneno:['Deriva','O veneno era para a praga do vizinho.'],
+ colheita:['Colheitadeira','Ela não tem ré. Você tem.'],
+ abelha:['Abelhas','Elas estavam trabalhando. De graça.'],
+ fardo:['Fardo','Rolou sozinho. Sempre rola.'],
+ javali:['Javali','Não é daqui, e por aqui quase nada segura ele.'],
+ arvore:['Última sombra','Cortaram bem na sua vez.'],
+ cerca:['Cerca','Bicho também não lê placa.'],
+ pivo:['Pivô de irrigação','Tomou um banho de rio inteiro.'],
+ cratera:['Cratera','Tiraram o ouro e deixaram o buraco.'],
+ barrenta:['Água barrenta','O fundo sumiu junto com os peixes.'],
+ draga:['Draga','Ela engole o leito. Você estava nele.'],
+ pedra:['Barranco','Cavaram embaixo e caiu em cima.'],
+ dinamite:['Explosão','Alguém gritou fogo. Baixinho.'],
+ jato:["Jato d'água",'Derruba barranco. Imagina você.'],
+ caminhao:['Caminhão','A estrada cortou o caminho dos bichos no meio.'],
+ carro:['Carro','Bicho atravessa sem olhar. Você também.'],
+ pneu:['Pneu','Largaram na beira e ele resolveu voltar.'],
+ lata:['Lata','Alguém jogou pela janela.'],
+ chorume:['Chorume','O lixo derrete e desce para a água.'],
+ metano:['Gás do lixo','Lixo enterrado respira. E pega fogo.'],
+ sofa:['Sofá','Todo rio e todo lixão tem um.'],
+ sacola:['Sacola','Usada por dez minutos. Voa por anos.'],
+ caco:['Caco de vidro','Era só embrulhar.'],
+ rachadura:['Chão rachado','Aqui era o fundo de uma lagoa.'],
+ sol:['Sol na cabeça','Sem sombra, ficar parado custa caro.'],
+ redemoinho:['Redemoinho','Era solo bom. Agora é vento.'],
+ cacto:['Mandacaru','Ele se adaptou. Você não.'],
+ raio:['Raio','Árvore sozinha no campo chama raio.'],
+ boi:['Boi com sede','Ele chegou primeiro na sombra.'],
+ granizo:['Granizo','Pedra de gelo não pede licença.'],
+ telha:['Telha','O vento levou o telhado e trouxe para você.'],
+ poste:['Poste','A água comeu a base.'],
+ enchente:['Enchente','O rio só voltou para a várzea dele.'],
+ mastro:['O mastro','Faltava um passo. Um.'],
+ enrolou:['Urubu','Enrolou demais. Foi dado como pronto.']
+});
+/* ---------- mundos ---------- */
+const MUNDOS=[
+ ['Pantanal','Os bichos moram aqui. O intruso é você.','#2f8f5b'],
+ ['Fogo','O incêndio não acaba quando a chama some.','#ef7d1a'],
+ ['Rio','O que fazem na margem aparece na água.','#2b86c5'],
+ ['Cidade','Muito cimento, pouca árvore, bueiro entupido.','#8a5bb5'],
+ ['Lavoura','Sem raiz, o chão não fica.','#a3a01c'],
+ ['Garimpo','O ouro sai. O mercúrio fica.','#c08a1e'],
+ ['Estrada','Ela corta a mata, e os bichos precisam passar.','#55606b'],
+ ['Lixão','Jogar fora não existe. É aqui.','#7d6b4f'],
+ ['Seca','A água foi embora antes do tempo.','#d9672b'],
+ ['Enchente','A água voltou. Toda de uma vez.','#3767a8']];
+/* ---------- fases: [nome, fim (a bandeira pode fugir), armadilhas, mastro cai?] ---------- */
+const FASES=[
+ ["É logo ali",[3501,4656],[cova(330,410,'lama'),rola(757,'bola',{v:242}),rola(920,'anta',{v:293,h:34,w:22}),prende(1211,'toca'),rola(1241,'bola',{v:420,lado:-1,d:126}),fixo(1556,'cupim'),cova(1598,1653,'lama'),rola(1872,'anta',{v:292,h:34,w:22}),cova(2026,2097,'lama'),rola(2235,'bola',{v:289}),cova(2470,2533,'lama'),fixo(2763,'cupim'),placa(3011,'SEGURO'),cova(3056,3117,'lama'),cai(3274,88,8,'coco'),cova(3487,3558,'bandeira'),rola(3778,'javali',{v:254,h:26,w:18}),rola(3881,'javali',{v:436,lado:-1,d:242,h:26,w:18}),fixo(4307,'cupim'),cova(4349,4411,'lama')]],
+ ["Agora você já sabe",[2687,4052],[cova(300,380,'lama'),voa(385,'gaviao'),agua(797,1071,'rio'),plat(862,909,0.6,'tronco'),plat(972,1019,0.5,'tronco'),fixo(1213,'cupim'),fixo(1346,'cupim'),fixo(1460,'cupim'),fixo(1679,'cupim'),cai(1852,87,8,'coco'),voa(2154,'gaviao',{v:463}),surge(2329,'arraia'),surge(2547,'arraia',{p:40}),cova(2673,2738,'bandeira'),placa(2986,'PULE!'),alto(2956,3098,'vespa'),fixo(3303,'cupim'),cova(3345,3400,'lama'),fixo(3543,'cupim'),fixo(3666,'cupim'),fixo(3782,'cupim')]],
+ ["Olha onde pisa",[4400],[prende(380,'toca'),rola(412,'bola',{v:420,lado:-1,d:110}),rola(1014,'bola',{v:276}),rola(1139,'anta',{v:426,lado:-1,d:251,h:34,w:22}),placa(1505,'NÃO PULE'),cova(1550,1614,'lama'),voa(1767,'gaviao',{v:416}),voa(1822,'gaviao',{v:408,lado:-1,d:238}),cova(2198,2268,'lama'),voa(2286,'gaviao',{v:455,lado:-1,d:273}),prende(2582,'toca'),rola(2723,'javali',{v:239,h:26,w:18}),fixo(3045,'cupim'),fixo(3148,'cupim'),fixo(3267,'cupim'),prende(3476,'toca'),rola(3506,'bola',{v:420,lado:-1,d:112}),surge(3905,'arraia',{p:39}),fixo(4130,'cupim')]],
+ ["Sombra e água fresca",[3997],[cai(380,90,8,'coco',{rola:1}),cova(600,670,'lama'),rola(864,'javali',{v:251,h:26,w:18}),cova(1024,1093,'lama'),fixo(1253,'cupim'),fixo(1379,'cupim'),fixo(1485,'cupim'),prende(1722,'toca'),rola(1752,'bola',{v:420,lado:-1,d:102}),prende(2112,'toca'),fixo(2316,'cupim'),placa(2472,'SEGURO'),cova(2517,2577,'lama'),voa(2743,'gaviao',{v:453}),surge(2910,'arraia'),voa(3135,'gaviao',{v:462}),voa(3208,'gaviao',{v:439,lado:-1,d:266}),surge(3577,'arraia'),surge(3693,'arraia',{p:69,dur:.8})]],
+ ["Siga as placas",[4976],[placa(380,'PULE!'),alto(350,500,'vespa'),placa(640,'NÃO PULE'),cova(660,740,'lama'),cai(1016,91,8,'coco'),cai(1209,-14,45,'vaca',{T:.6}),voa(1472,'gaviao',{v:437}),surge(1641,'arraia'),rola(1885,'bola',{v:323}),quieto(2197,2361,'onca'),surge(2577,'arraia'),surge(2721,'arraia',{p:69,dur:.8}),fixo(2976,'cupim'),voa(2986,'gaviao',{v:466}),espera(3467,'capivara'),voa(3537,'gaviao',{v:446}),placa(3929,'PULE!'),alto(3899,4069,'vespa'),cova(4187,4260,'lama'),cova(4320,4395,'lama'),voa(4601,'gaviao',{v:461,lado:-1,d:274})],1],
+ ["Dois troncos",[4610],[agua(380,590),plat(425,480,.8,'tronco'),boca(508,552,'jacare'),cova(893,972,'lama'),espera(1276,'capivara'),rola(1343,'javali',{v:267,h:26,w:18}),voa(1663,'gaviao',{v:414}),fixo(1993,'cupim'),fixo(2096,'cupim'),fixo(2200,'cupim'),rola(2440,'javali',{v:282,h:26,w:18}),prende(2737,'toca'),rola(2767,'bola',{v:420,lado:-1,d:130}),fixo(3103,'cupim'),surge(3312,'arraia',{p:53}),placa(3498,'ABAIXE!'),cova(3543,3612,'lama'),placa(3812,'PULE!'),alto(3782,3947,'vespa'),voa(4135,'gaviao',{v:457}),voa(4225,'gaviao',{v:459,lado:-1,d:254})]],
+ ["Com licença",[4527],[espera(480,'capivara'),voa(600,'gaviao'),cova(740,810,'lama'),cai(1070,91,8,'coco',{rola:1}),cova(1344,1407,'lama'),cova(1456,1525,'lama'),cova(1718,1800,'lama'),espera(2073,'capivara'),voa(2120,'gaviao',{v:461}),fixo(2480,'cupim'),rola(2620,'anta',{v:264,h:34,w:22}),rola(2714,'bola',{v:439,lado:-1,d:213}),rola(3048,'anta',{v:310,h:34,w:22}),prende(3315,'toca'),rola(3345,'bola',{v:420,lado:-1,d:123}),surge(3743,'arraia',{p:59}),espera(4092,'capivara'),voa(4153,'gaviao',{v:440})]],
+ ["Olha para cima",[4730],[cai(360,-10,45,'vaca',{T:.6}),cai(620,90,8,'coco',{rola:1}),surge(1199,'arraia'),surge(1340,'arraia',{p:58,dur:.8}),rola(1494,'bola',{v:298}),cova(1683,1760,'lama'),rola(1971,'anta',{v:282,h:34,w:22}),rola(2101,'bola',{v:449,lado:-1,d:216}),placa(2498,'SEGURO'),cova(2543,2605,'lama'),cova(2735,2808,'lama'),cova(2853,2921,'lama'),rola(3135,'javali',{v:312,h:26,w:18}),prende(3415,'toca'),rola(3445,'bola',{v:420,lado:-1,d:131}),fixo(3727,'cupim'),fixo(3833,'cupim'),fixo(3955,'cupim'),espera(4295,'capivara'),voa(4362,'gaviao',{v:428})]],
+ ["Psiu",[2612,4997],[quieto(360,560,'onca'),persegue(800,'tamandua'),cai(1246,91,8,'coco'),placa(1489,'SEGURO'),cova(1534,1609,'lama'),surge(1833,'arraia'),surge(1959,'arraia',{p:61,dur:.8}),cai(2109,88,8,'coco'),cai(2269,-8,45,'vaca',{T:.6}),cova(2598,2669,'bandeira'),agua(2834,2938,'rio'),ciclo(2859,2913,1.5,.7,'piranha',{h:120}),fixo(3131,'cupim'),quieto(3359,3535,'onca'),prende(3754,'toca'),voa(3908,'gaviao',{v:430}),surge(4064,'arraia'),surge(4303,'arraia',{p:41}),rola(4452,'anta',{v:298,h:34,w:22}),rola(4612,'bola',{v:334})]],
+ ["Agora chegou",[480,2067,4408],[cova(462,535,'bandeira'),rola(600,'bola'),voa(760,'gaviao'),surge(1082,'arraia',{p:57}),placa(1336,'SEGURO'),cova(1381,1450,'lama'),rola(1572,'javali',{v:323,h:26,w:18}),rola(1705,'bola',{v:427,lado:-1,d:211}),cova(2053,2127,'bandeira'),cai(2271,93,8,'coco',{rola:1}),cai(2453,-12,45,'vaca',{T:.6}),prende(2706,'toca'),voa(2898,'gaviao',{v:451}),surge(3062,'arraia'),rola(3311,'bola',{v:256}),cova(3481,3563,'lama'),cova(3673,3749,'lama'),voa(3757,'gaviao',{v:428}),placa(4043,'ABAIXE!'),cova(4088,4163,'lama')],1],
+ ["Cheiro de queimado",[5363],[cai(340,92,20,'galho',{fica:1}),ciclo(890,943,1.6,.8,'chama',{o:1.4}),cai(1144,89,20,'galho'),cai(1301,-8,45,'galho',{T:.6}),vento(1558,1971,-52),fixo(1651,'chama'),cova(1856,1921,'turfa'),vento(2087,2377,110),cova(2197,2317,'turfa'),rola(2491,'anta',{v:334,h:34,w:22}),cova(2670,2753,'turfa'),cova(2865,2929,'turfa'),cova(2991,3053,'turfa'),baixo(3230,3366,'fumaca'),quente(3560,3887,'brasa'),surge(4107,'chama',{p:61}),atras(4317,4056,166,'frente',5078),cova(4493,4568,'turfa'),fixo(4734,'chama'),cova(4908,4973,'turfa')]],
+ ["Abaixa que passa",[4748],[baixo(360,520,'fumaca'),cova(640,720,'turfa'),ciclo(1026,1078,1.6,.8,'chama',{o:0.9}),cova(1242,1307,'turfa'),cova(1368,1447,'turfa'),placa(1564,'SEGURO'),cova(1609,1692,'turfa'),cova(1816,1883,'turfa'),rola(2037,'anta',{v:260,h:34,w:22}),rola(2176,'tora',{v:269}),fixo(2528,'chama'),rola(2755,'tora',{v:321}),cova(2919,2997,'turfa'),baixo(3188,3332,'fumaca'),surge(3549,'chama',{p:55}),fixo(3766,'chama'),voa(3776,'gaviao',{v:468}),vento(4099,4503,-82),voa(4138,'gaviao',{v:429}),cova(4394,4453,'turfa')]],
+ ["Não olha para trás",[3274,4785],[atras(150,-120,165,'frente',1190),fixo(420,'chama'),fixo(700,'chama'),cova(930,1010,'turfa'),baixo(1288,1400,'fumaca'),cova(1424,1501,'turfa'),cova(1679,1738,'turfa'),cova(1782,1861,'turfa'),vento(2056,2361,110),cova(2166,2301,'turfa'),surge(2542,'chama'),surge(2680,'chama',{p:48,dur:.8}),rola(2838,'tora',{v:269}),rola(2979,'tora',{v:455,lado:-1,d:235}),cova(3260,3328,'bandeira'),fixo(3574,'chama'),cova(3616,3669,'turfa'),atras(3804,3572,162,'frente',4500),cova(3992,4059,'turfa'),fixo(4205,'chama'),fixo(4388,'chama')]],
+ ["Chão morno",[4408],[cova(300,370,'turfa'),surge(480,'chama'),cova(640,720,'turfa'),fixo(1058,'chama'),ciclo(1215,1265,1.6,.8,'chama'),ciclo(1367,1417,1.6,.8,'chama',{o:0.2}),rola(1568,'tora',{v:239}),rola(1678,'tora',{v:418,lado:-1,d:244}),rola(2002,'tora',{v:271}),cova(2175,2252,'turfa'),fixo(2374,'chama'),voa(2384,'fagulha',{v:475}),cai(2664,87,20,'galho'),cai(2840,-7,45,'galho',{T:.6}),fixo(3086,'chama'),voa(3247,'fagulha',{v:427,lado:-1,d:239}),rola(3509,'anta',{v:240,h:34,w:22}),rola(3626,'anta',{v:453,lado:-1,d:258,h:34,w:22}),cova(3975,4045,'turfa'),cova(4098,4163,'turfa')]],
+ ["Prioridade",[3451,4963],[rola(300,'anta',{v:300,h:34,w:22,d:330}),rola(520,'anta',{v:400,lado:-1,h:34,w:22,d:260}),voa(760,'fagulha'),cova(1122,1200,'turfa'),vento(1324,1617,110),cova(1434,1557,'turfa'),voa(1722,'gaviao',{v:427}),voa(1788,'fagulha',{v:453,lado:-1,d:264}),cai(2126,89,20,'galho'),cai(2308,-12,45,'galho',{T:.6}),vento(2539,2967,-58),fixo(2657,'chama'),cova(2863,2917,'turfa'),placa(3130,'ABAIXE!'),cova(3175,3259,'turfa'),cova(3437,3513,'bandeira'),cova(3649,3733,'turfa'),rola(3860,'anta',{v:298,h:34,w:22}),rola(4006,'tora',{v:455,lado:-1,d:236}),fixo(4304,'chama'),cova(4507,4590,'turfa'),cova(4652,4718,'turfa')],1],
+ ["Pisca pisca",[4609],[ciclo(360,410,1.6,.8,'chama'),ciclo(520,570,1.6,.8,'chama',{o:.8}),surge(740,'chama'),placa(1066,'NÃO PULE'),cova(1111,1184,'turfa'),baixo(1355,1442,'fumaca'),cova(1463,1536,'turfa'),cova(1672,1739,'turfa'),cova(1794,1859,'turfa'),cova(2046,2106,'turfa'),rola(2257,'tora',{v:316}),rola(2367,'tora',{v:410,lado:-1,d:211}),atras(2668,2398,161,'frente',3391),fixo(2839,'chama'),fixo(3012,'chama'),cova(3202,3275,'turfa'),rola(3537,'anta',{v:332,h:34,w:22}),cova(3720,3799,'turfa'),fixo(4015,'chama'),cai(4239,89,20,'galho')]],
+ ["Morro abaixo",[5058],[rola(260,'tora'),rola(480,'tora',{v:330}),cai(740,90,20,'galho',{fica:1}),surge(1279,'chama',{p:54}),fixo(1505,'chama'),fixo(1622,'chama'),fixo(1723,'chama'),placa(1871,'NÃO PULE'),cova(1916,1993,'turfa'),cai(2108,91,20,'galho',{fica:1}),cai(2270,-8,45,'galho',{T:.6}),rola(2549,'anta',{v:255,h:34,w:22}),cova(2737,2805,'turfa'),fixo(2999,'chama'),rola(3219,'tora',{v:258}),rola(3324,'anta',{v:429,lado:-1,d:237,h:34,w:22}),quente(3673,3962,'brasa'),voa(4157,'gaviao',{v:473}),surge(4322,'chama'),cai(4513,90,20,'galho'),cai(4668,-9,45,'galho',{T:.6})]],
+ ["Está ventando",[4374],[vento(300,900,-80),fixo(420,'chama'),voa(560,'fagulha'),cova(740,790,'turfa'),fixo(1130,'chama'),voa(1140,'fagulha',{v:438}),baixo(1422,1537,'fumaca'),cova(1550,1614,'turfa'),rola(1738,'tora',{v:459,lado:-1,d:232}),placa(1995,'ABAIXE!'),cova(2040,2118,'turfa'),surge(2321,'chama',{p:61}),rola(2483,'tora',{v:259}),cova(2635,2699,'turfa'),cai(2867,87,20,'galho',{fica:1}),cai(3048,-12,45,'galho',{T:.6}),baixo(3271,3406,'fumaca'),cai(3564,91,20,'galho'),fixo(3859,'chama'),fixo(3993,'chama'),fixo(4104,'chama')]],
+ ["Pressa e fumaça",[2703,4794],[atras(500,60,120,'frente',1140),baixo(330,430,'fumaca'),fixo(640,'chama'),baixo(780,860,'fumaca'),fixo(1000,'chama'),rola(1343,'anta',{v:306,h:34,w:22}),rola(1481,'tora',{v:320}),fixo(1870,'chama'),voa(1880,'fagulha',{v:430}),cova(2239,2306,'turfa'),baixo(2461,2590,'fumaca'),cova(2689,2760,'bandeira'),surge(2992,'chama'),surge(3122,'chama',{p:65,dur:.8}),ciclo(3367,3426,1.6,.8,'chama',{o:0.7}),rola(3631,'tora',{v:315}),cova(3900,3977,'turfa'),voa(3989,'gaviao',{v:426}),rola(4249,'tora',{v:312}),rola(4410,'anta',{v:300,h:34,w:22})]],
+ ["Fogo apagado",[520,2115,5252,4992],[surge(500,'chama'),cova(650,725,'turfa'),cai(880,90,20,'galho',{fica:1}),atras(1165,928,167,'frente',1968),cova(1357,1424,'turfa'),cova(1575,1657,'turfa'),cova(1781,1855,'turfa'),cova(2101,2168,'bandeira'),voa(2338,'fagulha',{v:471,lado:-1,d:241}),baixo(2604,2704,'fumaca'),cova(2717,2779,'turfa'),fixo(2974,'chama'),fixo(3162,'chama'),fixo(3290,'chama'),fixo(3399,'chama'),quente(3612,3941,'brasa'),rola(4136,'anta',{v:262,h:34,w:22}),cova(4312,4384,'turfa'),espera(4617,'anta'),voa(4683,'gaviao',{v:454})],1],
+ ["Margem",[4767],[agua(320,420),cova(500,565,'areia'),placa(874,'NÃO PULE'),cova(919,995,'rede'),fixo(1176,'galhada'),cova(1218,1281,'areia'),cova(1483,1550,'areia'),cova(1605,1678,'areia'),rola(1855,'peixe',{v:439,lado:-1,d:251}),rola(2158,'peixe',{v:307}),cova(2346,2429,'areia'),voa(2614,'peixe',{v:439}),surge(2766,'arraia'),surge(3013,'arraia',{p:39}),rola(3213,'peixe',{v:283}),rola(3366,'peixe',{v:417,lado:-1,d:215}),surge(3736,'arraia'),surge(3871,'arraia',{p:56,dur:.8}),vento(4096,4522,-72),fixo(4191,'galhada'),cova(4410,4472,'areia')]],
+ ["Pé na água",[4517],[surge(380,'arraia',{h:30}),surge(640,'arraia',{h:30,p:20,dur:.9}),surge(1091,'arraia'),surge(1219,'arraia',{p:68,dur:.8}),fixo(1403,'galhada'),fixo(1537,'galhada'),fixo(1658,'galhada'),fixo(1815,'galhada'),voa(2042,'gaviao',{v:456}),surge(2206,'arraia'),rola(2461,'peixe',{v:432,lado:-1,d:246}),cova(2776,2848,'rede'),voa(2861,'gaviao',{v:458}),cai(3153,89,10,'anzol'),fixo(3470,'galhada'),voa(3480,'gaviao',{v:437}),surge(3833,'arraia',{p:49}),voa(4057,'gaviao',{v:445}),surge(4229,'arraia')]],
+ ["Travessia",[5865],[agua(300,700),plat(350,410,.6,'tronco'),plat(490,545,.35,'canoa'),plat(615,650,.3,'tronco'),cova(1161,1233,'areia'),cai(1399,87,10,'anzol'),quente(1631,1913,'decoada'),voa(2042,'peixe',{v:471}),surge(2214,'arraia'),vento(2452,2753,110),cova(2562,2693,'rede'),espera(2994,'capivara'),rola(3035,'peixe',{v:287}),agua(3323,3413,'rio'),ciclo(3348,3388,1.5,.7,'piranha',{h:120}),rola(3527,'peixe',{v:262}),cova(3726,3800,'rede'),cova(4001,4075,'areia'),fixo(4279,'galhada'),placa(4550,'PULE!'),alto(4520,4677,'vespa'),surge(4875,'arraia'),surge(5015,'arraia',{p:67,dur:.8}),vento(5187,5620,-52),fixo(5286,'galhada'),cova(5502,5570,'rede')]],
+ ["Hora do almoço",[4703],[agua(340,440),ciclo(370,410,1.5,.7,'piranha',{h:120}),voa(620,'peixe'),quente(1078,1277,'decoada'),rola(1455,'peixe',{v:272}),rola(1567,'peixe',{v:306}),placa(1896,'ABAIXE!'),cova(1941,2009,'rede'),surge(2212,'arraia'),surge(2332,'arraia',{p:70,dur:.8}),voa(2489,'peixe',{v:443}),surge(2649,'arraia'),fixo(2878,'galhada'),rola(3004,'peixe',{v:268}),cova(3200,3278,'areia'),placa(3468,'PULE!'),alto(3438,3580,'vespa'),cai(3725,92,10,'anzol'),cai(3899,-9,45,'anzol',{T:.6}),fixo(4175,'galhada'),fixo(4304,'galhada'),fixo(4433,'galhada')]],
+ ["Falta de ar",[2975,5406],[quente(350,760,'decoada'),fixo(1126,'galhada'),fixo(1232,'galhada'),fixo(1335,'galhada'),espera(1621,'capivara'),rola(1676,'peixe',{v:325}),rola(1957,'peixe',{v:324}),rola(2117,'peixe',{v:440,lado:-1,d:238}),cova(2460,2523,'rede'),agua(2697,2782,'rio'),ciclo(2722,2757,1.5,.7,'piranha',{h:120}),cova(2961,3037,'bandeira'),voa(3232,'peixe',{v:442}),placa(3546,'PULE!'),alto(3516,3689,'vespa'),fixo(3841,'galhada'),cova(3883,3941,'rede'),quente(4116,4353,'decoada'),vento(4531,4828,110),cova(4641,4768,'rede'),voa(4946,'peixe',{v:476}),surge(5121,'arraia')],1],
+ ["Pescaria",[4569],[cai(330,88,10,'anzol'),cai(560,-5,40,'anzol'),cova(760,840,'rede'),agua(1160,1532,'rio'),plat(1229,1279,0.7,'canoa'),plat(1332,1366,0.5,'tronco'),plat(1420,1462,0.4,'tronco'),surge(1692,'arraia',{p:58}),fixo(1929,'galhada'),fixo(2039,'galhada'),fixo(2171,'galhada'),enfeite(2410,'galhada'),cova(2450,2512,'rede'),rola(2658,'peixe',{v:291}),rola(2801,'peixe',{v:458,lado:-1,d:216}),voa(3138,'gaviao',{v:483}),surge(3321,'arraia'),vento(3468,3760,110),cova(3578,3700,'areia'),cai(3870,88,10,'anzol'),cai(4041,-13,45,'anzol',{T:.6}),fixo(4299,'galhada')]],
+ ["Piracema",[4247],[voa(300,'peixe'),voa(470,'peixe',{lado:-1,d:240}),rola(680,'peixe'),voa(860,'peixe',{v:560}),fixo(1293,'galhada'),cova(1335,1397,'rede'),cova(1503,1574,'areia'),voa(1581,'gaviao',{v:493,lado:-1,d:254}),enfeite(1893,'galhada'),cova(1933,1992,'areia'),rola(2093,'peixe',{v:264}),rola(2240,'peixe',{v:314}),fixo(2549,'galhada'),voa(2676,'gaviao',{v:467}),surge(2848,'arraia'),cai(3081,90,10,'anzol'),cai(3260,-9,45,'anzol',{T:.6}),surge(3547,'arraia'),surge(3697,'arraia',{p:43,dur:.8}),voa(3872,'peixe',{v:491})]],
+ ["Quem é tronco?",[4589],[agua(300,720),boca(345,395,'jacare'),plat(400,440,.4,'tronco'),plat(540,590,.4,'tronco'),boca(620,665,'jacare'),agua(1100,1469,'rio'),plat(1158,1203,0.5,'canoa'),plat(1267,1315,0.7,'tronco'),plat(1369,1407,0.5,'tronco'),surge(1710,'arraia'),surge(1841,'arraia',{p:46,dur:.8}),vento(2086,2381,110),cova(2196,2321,'rede'),rola(2545,'peixe',{v:417,lado:-1,d:244}),voa(2825,'peixe',{v:459}),surge(2987,'arraia'),placa(3222,'SEGURO'),cova(3267,3336,'rede'),cai(3480,90,10,'anzol'),cai(3664,-7,45,'anzol',{T:.6}),fixo(3947,'galhada'),fixo(4062,'galhada'),fixo(4162,'galhada'),fixo(4319,'galhada')]],
+ ["Correnteza",[4749],[vento(300,980,-70),agua(400,460),surge(620,'arraia',{h:30}),agua(800,865),fixo(1233,'galhada'),fixo(1353,'galhada'),fixo(1460,'galhada'),vento(1595,2026,-77),fixo(1689,'galhada'),cova(1912,1976,'rede'),surge(2218,'arraia'),surge(2361,'arraia',{p:41,dur:.8}),quente(2557,2777,'decoada'),enfeite(2957,'galhada'),cova(2997,3057,'rede'),fixo(3211,'galhada'),cova(3379,3448,'rede'),cova(3496,3566,'rede'),placa(3765,'NÃO PULE'),cova(3810,3879,'rede'),surge(4134,'arraia'),surge(4273,'arraia',{p:46,dur:.8}),agua(4411,4504,'rio'),ciclo(4436,4479,1.5,.7,'piranha',{h:120})]],
+ ["Outra margem",[560,4697],[agua(530,640),plat(575,605,.3,'canoa'),quente(720,930,'decoada'),cai(1010,88,10,'anzol'),surge(1277,'arraia',{p:46}),fixo(1473,'galhada'),rola(1678,'peixe',{v:297}),rola(1807,'peixe',{v:448,lado:-1,d:262}),surge(2139,'arraia'),surge(2249,'arraia',{p:58,dur:.8}),agua(2450,2541,'rio'),ciclo(2475,2516,1.5,.7,'piranha',{h:120}),rola(2737,'peixe',{v:305}),voa(3021,'gaviao',{v:474}),voa(3101,'peixe',{v:496,lado:-1,d:276}),agua(3411,3683,'rio'),plat(3467,3514,0.4,'canoa'),plat(3580,3617,0.5,'tronco'),fixo(3840,'galhada'),cova(3882,3941,'areia'),quente(4123,4452,'decoada')],1],
+ ["Centro",[4273],[cova(340,410,'bueiro'),cova(520,590,'bueiro'),placa(836,'ABAIXE!'),cova(881,953,'bueiro'),voa(1075,'pombo',{v:465,lado:-1,d:280}),cova(1332,1401,'bueiro'),cai(1508,92,16,'ar'),fixo(1786,'lixo'),cova(1828,1881,'bueiro'),rola(1997,'carro',{v:347,h:34,w:22}),rola(2137,'carro',{v:441,lado:-1,d:247,h:34,w:22}),rola(2420,'pneu',{v:332}),cova(2661,2736,'bueiro'),cova(2800,2878,'bueiro'),fixo(3045,'lixo'),voa(3055,'pombo',{v:499}),ciclo(3369,3428,1.6,.8,'esgoto',{o:0.5}),voa(3562,'pombo',{v:457}),surge(3733,'mosquito'),agua(3935,4028,'esgoto')]],
+ ["Calçada",[2440,3814],[cai(330,90,16,'ar'),fixo(580,'lixo'),cai(690,-8,45,'ar',{T:.6}),agua(945,1312,'esgoto'),plat(997,1049,0.6,'pneu'),plat(1106,1156,0.6,'sofa'),plat(1208,1257,0.5,'pneu'),fixo(1468,'lixo'),cova(1510,1572,'bueiro'),baixo(1700,1792,'fio'),cova(1819,1884,'bueiro'),cai(2001,92,16,'ar'),cai(2176,-11,45,'ar',{T:.6}),cova(2426,2494,'bandeira'),fixo(2714,'lixo'),fixo(2825,'lixo'),fixo(2947,'lixo'),cova(3126,3198,'bueiro'),voa(3217,'pombo',{v:442}),baixo(3464,3569,'fio')]],
+ ["Meio-dia",[4440],[quente(320,560,'asfalto'),rola(700,'moto'),fixo(1144,'lixo'),voa(1312,'sacola',{v:500}),surge(1499,'esgoto'),fixo(1693,'lixo'),voa(1703,'sacola',{v:467}),fixo(2067,'lixo'),fixo(2197,'lixo'),fixo(2321,'lixo'),surge(2589,'esgoto'),surge(2725,'esgoto',{p:45,dur:.8}),agua(2925,3019,'esgoto'),agua(3186,3538,'esgoto'),plat(3236,3277,0.7,'sofa'),plat(3344,3386,0.5,'pneu'),plat(3440,3490,0.5,'sofa'),cova(3639,3715,'bueiro'),cai(3873,87,16,'ar'),surge(4170,'mosquito',{p:40})]],
+ ["Trânsito",[4762],[rola(280,'moto',{v:430,lado:-1,d:260}),rola(520,'moto',{v:380,d:380}),rola(760,'moto',{v:430,lado:-1,d:260}),rola(1215,'pneu',{v:272}),rola(1317,'carro',{v:261,h:34,w:22}),surge(1706,'esgoto'),surge(1823,'esgoto',{p:58,dur:.8}),enfeite(2030,'lixo'),cova(2070,2126,'bueiro'),fixo(2333,'lixo'),baixo(2468,2601,'fio'),surge(2795,'esgoto',{p:46}),fixo(2967,'lixo'),fixo(3089,'lixo'),fixo(3208,'lixo'),rola(3351,'carro',{v:451,lado:-1,d:236,h:34,w:22}),voa(3641,'sacola',{v:494,lado:-1,d:261}),surge(4008,'mosquito'),surge(4140,'esgoto',{p:61,dur:.8}),cova(4328,4396,'bueiro'),cova(4442,4517,'bueiro')]],
+ ["Choveu dez minutos",[4935],[atras(120,-140,168,'enxurrada',1240),fixo(400,'lixo'),cova(640,715,'bueiro'),fixo(880,'lixo'),surge(1080,'esgoto',{dur:.5}),baixo(1388,1470,'fio'),cova(1500,1564,'bueiro'),agua(1738,1983,'esgoto'),plat(1794,1842,0.7,'sofa'),plat(1889,1925,0.6,'sofa'),voa(2093,'pombo',{v:449,lado:-1,d:246}),ciclo(2398,2448,1.6,.8,'esgoto',{o:1.0}),quente(2647,2974,'asfalto'),surge(3204,'mosquito',{p:58}),rola(3349,'carro',{v:279,h:34,w:22}),rola(3461,'carro',{v:277,h:34,w:22}),cai(3772,88,16,'ar'),cai(4027,91,16,'ar'),cai(4192,-14,45,'ar',{T:.6}),cova(4499,4571,'bueiro'),cova(4622,4690,'bueiro')],1],
+ ["Praça",[4972],[voa(260,'pombo'),voa(420,'pombo',{lado:-1,d:240}),surge(700,'mosquito'),surge(1130,'esgoto',{p:50}),placa(1330,'PULE!'),alto(1300,1454,'fio'),quente(1610,1927,'asfalto'),cai(2045,91,16,'ar'),ciclo(2315,2361,1.6,.8,'esgoto',{o:1.5}),rola(2582,'pneu',{v:314}),cova(2732,2811,'bueiro'),enfeite(2940,'lixo'),cova(2980,3042,'bueiro'),placa(3237,'SEGURO'),cova(3282,3368,'bueiro'),fixo(3581,'lixo'),fixo(3705,'lixo'),fixo(3808,'lixo'),rola(3976,'moto',{v:464,lado:-1,d:213}),surge(4353,'esgoto',{p:64}),fixo(4516,'lixo'),ciclo(4657,4704,1.6,.8,'esgoto',{o:0.9})]],
+ ["Falta poda",[5173],[baixo(340,460,'fio'),rola(560,'moto'),baixo(740,840,'fio'),cai(1093,92,16,'ar'),baixo(1355,1486,'fio'),agua(1678,1762,'esgoto'),quente(1926,2173,'asfalto'),cova(2302,2374,'bueiro'),atras(2489,2232,165,'enxurrada',3288),fixo(2675,'lixo'),cova(2870,2946,'bueiro'),cova(3086,3167,'bueiro'),rola(3446,'carro',{v:279,h:34,w:22}),rola(3575,'pneu',{v:459,lado:-1,d:274}),ciclo(3881,3939,1.6,.8,'esgoto',{o:0.7}),baixo(4090,4185,'fio'),agua(4334,4612,'esgoto'),plat(4384,4433,0.4,'sofa'),plat(4503,4544,0.6,'sofa'),enfeite(4829,'lixo'),cova(4869,4928,'bueiro')]],
+ ["Obra parada",[4646],[placa(330,'DESVIO'),cova(350,425,'bueiro'),alto(540,680,'fio'),cai(780,92,16,'ar'),surge(980,'esgoto'),voa(1206,'sacola',{v:488}),surge(1372,'mosquito'),placa(1537,'NÃO PULE'),cova(1582,1657,'bueiro'),quente(1848,2107,'asfalto'),rola(2216,'pneu',{v:337}),rola(2354,'moto',{v:283}),rola(2637,'pneu',{v:352}),fixo(2901,'lixo'),fixo(3010,'lixo'),fixo(3144,'lixo'),baixo(3290,3375,'fio'),cova(3389,3466,'bueiro'),agua(3616,3971,'esgoto'),plat(3670,3722,0.5,'sofa'),plat(3781,3830,0.4,'sofa'),plat(3879,3921,0.7,'pneu'),cai(4101,90,16,'ar'),cai(4291,-10,45,'ar',{T:.6})]],
+ ["Esgoto a céu aberto",[3757,5158],[agua(300,620,'esgoto'),plat(345,395,.5,'sofa'),plat(490,530,.35,'pneu'),surge(760,'mosquito'),cova(900,970,'bueiro'),voa(1193,'pombo',{v:481,lado:-1,d:269}),fixo(1492,'lixo'),fixo(1662,'lixo'),voa(1672,'pombo',{v:487}),surge(2039,'mosquito',{p:44}),placa(2279,'PULE!'),alto(2249,2405,'fio'),rola(2574,'moto',{v:467,lado:-1,d:221}),cai(2896,92,16,'ar'),cai(3092,-14,45,'ar',{T:.6}),voa(3387,'sacola',{v:505}),voa(3480,'sacola',{v:476,lado:-1,d:284}),cova(3743,3813,'bandeira'),ciclo(3960,4014,1.6,.8,'esgoto',{o:0.5}),rola(4133,'pneu',{v:350}),rola(4286,'pneu',{v:297}),fixo(4615,'lixo'),cova(4831,4913,'bueiro')]],
+ ["Horário de pico",[600,4768],[quente(300,480,'asfalto'),cova(585,655,'bueiro'),rola(780,'moto',{v:430,lado:-1,d:260}),voa(960,'pombo'),fixo(1315,'lixo'),fixo(1450,'lixo'),fixo(1565,'lixo'),rola(1739,'moto',{v:345}),cova(1922,1984,'bueiro'),rola(2118,'carro',{v:343,h:34,w:22}),baixo(2435,2532,'fio'),cova(2550,2628,'bueiro'),cova(2752,2815,'bueiro'),voa(2823,'sacola',{v:510}),cova(3142,3206,'bueiro'),cova(3253,3321,'bueiro'),voa(3485,'pombo',{v:475}),atras(3763,3510,165,'enxurrada',4483),fixo(3929,'lixo'),cova(4104,4179,'bueiro'),fixo(4321,'lixo')],1],
+ ["Terra boa",[4415],[cova(320,400,'vocoroca'),cova(450,530,'vocoroca'),prende(943,'toca'),rola(1138,'javali',{v:266,h:26,w:18}),rola(1233,'javali',{v:467,lado:-1,d:270,h:26,w:18}),atras(1576,1343,163,'veneno',2202),fixo(1760,'cerca',{h:30}),fixo(1927,'cerca',{h:30}),fixo(2091,'cerca',{h:30}),fixo(2415,'cerca',{h:30}),cova(2457,2513,'vocoroca'),espera(2810,'boi'),rola(2881,'javali',{v:284,h:26,w:18}),cova(3134,3202,'vocoroca'),cova(3258,3338,'vocoroca'),fixo(3529,'cerca',{h:30}),fixo(3641,'cerca',{h:30}),fixo(3743,'cerca',{h:30}),fixo(3979,'cerca',{h:30}),prende(4145,'toca')]],
+ ["Voo baixo",[4365],[voa(300,'aviao',{v:560,d:360}),rola(520,'fardo'),voa(700,'aviao',{v:620,lado:-1,d:330}),rola(1062,'javali',{v:315,h:26,w:18}),espera(1449,'boi'),voa(1529,'gaviao',{v:485}),voa(1763,'aviao',{v:455}),voa(1849,'aviao',{v:484,lado:-1,d:290}),rola(2109,'javali',{v:286,h:26,w:18}),cova(2276,2357,'vocoroca'),fixo(2483,'cerca',{h:30}),cova(2525,2583,'vocoroca'),fixo(2741,'cerca',{h:30}),fixo(2866,'cerca',{h:30}),fixo(3000,'cerca',{h:30}),cai(3178,90,26,'arvore'),cai(3378,-9,45,'arvore',{T:.6}),fixo(3676,'cerca',{h:30}),voa(3686,'gaviao',{v:509}),cova(4039,4120,'vocoroca')]],
+ ["Única sombra",[2101,5219],[cai(400,80,26,'arvore',{fica:1}),quente(560,720,'sol'),placa(978,'SEGURO'),cova(1023,1094,'vocoroca'),cova(1216,1297,'vocoroca'),espera(1522,'boi'),voa(1568,'gaviao',{v:504}),cai(1870,90,10,'fardo',{rola:1}),cova(2087,2152,'bandeira'),ciclo(2355,2400,1.6,.8,'pivo',{o:1.1}),fixo(2627,'cerca',{h:30}),fixo(2743,'cerca',{h:30}),fixo(2857,'cerca',{h:30}),placa(3034,'ABAIXE!'),cova(3079,3143,'vocoroca'),fixo(3354,'cerca',{h:30}),voa(3364,'gaviao',{v:456}),fixo(3727,'cerca',{h:30}),cova(3881,3960,'vocoroca'),placa(4207,'PULE!'),alto(4177,4337,'abelha'),voa(4491,'aviao',{v:498,lado:-1,d:244}),quente(4751,4974,'sol')]],
+ ["Hora extra",[4927],[alto(330,520,'abelha'),persegue(780,'colheita',{v:180}),espera(1291,'boi'),voa(1369,'gaviao',{v:482}),rola(1655,'fardo',{v:351}),rola(1767,'fardo',{v:415,lado:-1,d:239}),rola(2128,'javali',{v:338,h:26,w:18}),cova(2317,2382,'vocoroca'),atras(2535,2279,161,'veneno',3222),fixo(2728,'cerca',{h:30}),fixo(2914,'cerca',{h:30}),fixo(3070,'cerca',{h:30}),cova(3406,3481,'vocoroca'),voa(3500,'aviao',{v:494,lado:-1,d:243}),prende(3812,'toca'),cai(3946,91,10,'fardo'),cai(4106,-12,45,'arvore',{T:.6}),fixo(4437,'cerca',{h:30}),fixo(4543,'cerca',{h:30}),fixo(4657,'cerca',{h:30})]],
+ ["Vento errado",[4977],[atras(140,-130,166,'veneno',1190),fixo(420,'cerca',{h:30}),cova(680,755,'vocoroca'),fixo(960,'cerca',{h:30}),cova(1344,1422,'vocoroca'),cova(1484,1548,'vocoroca'),fixo(1727,'cerca',{h:30}),voa(1737,'gaviao',{v:482}),prende(2102,'toca'),placa(2299,'PULE!'),alto(2269,2426,'abelha'),rola(2609,'fardo',{v:258}),placa(2922,'NÃO PULE'),cova(2967,3038,'vocoroca'),fixo(3190,'cerca',{h:30}),cai(3353,91,26,'arvore'),rola(3589,'javali',{v:270,h:26,w:18}),rola(3704,'javali',{v:449,lado:-1,d:236,h:26,w:18}),cova(4064,4140,'vocoroca'),cova(4203,4287,'vocoroca'),fixo(4460,'cerca',{h:30}),fixo(4579,'cerca',{h:30}),fixo(4707,'cerca',{h:30})],1],
+ ["Bicho solto",[1596,4814],[rola(270,'javali',{v:350}),rola(460,'javali',{v:420,lado:-1,d:240}),cova(720,800,'vocoroca'),rola(850,'javali',{v:350}),espera(1276,'boi'),rola(1330,'javali',{v:295,h:26,w:18}),cova(1582,1656,'bandeira'),prende(1878,'toca'),voa(2067,'gaviao',{v:515}),voa(2160,'aviao',{v:461,lado:-1,d:291}),cai(2409,93,10,'fardo'),cai(2606,-11,45,'arvore',{T:.6}),rola(2836,'fardo',{v:272}),cova(3024,3097,'vocoroca'),enfeite(3229,'cerca'),cova(3269,3322,'vocoroca'),rola(3448,'javali',{v:350,h:26,w:18}),rola(3618,'fardo',{v:420,lado:-1,d:220}),espera(3997,'boi'),voa(4060,'gaviao',{v:498}),fixo(4314,'cerca',{h:30}),fixo(4417,'cerca',{h:30}),fixo(4544,'cerca',{h:30})]],
+ ["Irrigação",[4645],[ciclo(330,390,1.8,1,'pivo'),ciclo(520,580,1.8,1,'pivo',{o:.9}),cova(760,840,'vocoroca'),voa(1095,'gaviao',{v:500}),voa(1163,'aviao',{v:476,lado:-1,d:242}),ciclo(1466,1514,1.6,.8,'pivo',{o:0.4}),rola(1658,'javali',{v:285,h:26,w:18}),cova(1845,1928,'vocoroca'),fixo(2079,'cerca',{h:30}),voa(2089,'gaviao',{v:493}),cai(2423,87,10,'fardo'),cai(2593,-7,45,'arvore',{T:.6}),fixo(2869,'cerca',{h:30}),placa(3020,'SEGURO'),cova(3065,3150,'vocoroca'),ciclo(3294,3348,1.6,.8,'pivo',{o:0.8}),fixo(3557,'cerca',{h:30}),cova(3599,3662,'vocoroca'),voa(3769,'gaviao',{v:468}),voa(3850,'gaviao',{v:489,lado:-1,d:293}),fixo(4144,'cerca',{h:30}),fixo(4271,'cerca',{h:30}),fixo(4375,'cerca',{h:30})]],
+ ["Porteira",[5352],[espera(470,'boi'),fixo(620,'cerca',{h:30}),cai(760,90,10,'fardo',{rola:1}),enfeite(1133,'cerca'),cova(1173,1235,'vocoroca'),rola(1370,'fardo',{v:261}),cova(1530,1614,'vocoroca'),cova(1759,1825,'vocoroca'),cova(1884,1959,'vocoroca'),rola(2107,'fardo',{v:260}),rola(2270,'fardo',{v:286}),fixo(2600,'cerca',{h:30}),cova(2642,2702,'vocoroca'),voa(2857,'gaviao',{v:506}),voa(2930,'gaviao',{v:510,lado:-1,d:262}),quente(3268,3504,'sol'),rola(3662,'javali',{v:424,lado:-1,d:220,h:26,w:18}),placa(4019,'PULE!'),alto(3989,4164,'abelha'),atras(4352,4113,164,'veneno',5067),fixo(4509,'cerca',{h:30}),cova(4663,4737,'vocoroca'),fixo(4899,'cerca',{h:30})]],
+ ["Colheita",[5094],[persegue(560,'colheita',{v:180}),cova(300,365,'vocoroca'),voa(800,'aviao',{v:560}),alto(960,1120,'abelha'),quente(1398,1605,'sol'),enfeite(1804,'cerca'),cova(1844,1905,'vocoroca'),fixo(2054,'cerca',{h:30}),cova(2096,2152,'vocoroca'),rola(2305,'javali',{v:325,h:26,w:18}),rola(2403,'javali',{v:463,lado:-1,d:277,h:26,w:18}),voa(2752,'gaviao',{v:520,lado:-1,d:278}),cova(2987,3053,'vocoroca'),cova(3109,3193,'vocoroca'),rola(3354,'fardo',{v:267}),cova(3548,3621,'vocoroca'),placa(3813,'SEGURO'),cova(3858,3937,'vocoroca'),cai(4089,92,10,'fardo'),cai(4266,-8,45,'arvore',{T:.6}),cova(4528,4602,'vocoroca'),voa(4719,'gaviao',{v:517})]],
+ ["Fim da lavoura",[500,5418,5158],[cova(700,780,'vocoroca'),voa(900,'aviao',{v:560}),cova(1236,1313,'vocoroca'),fixo(1516,'cerca',{h:30}),cova(1558,1619,'vocoroca'),enfeite(1785,'cerca'),cova(1825,1882,'vocoroca'),prende(2008,'toca'),rola(2172,'fardo',{v:262}),rola(2293,'fardo',{v:438,lado:-1,d:230}),placa(2604,'SEGURO'),cova(2649,2715,'vocoroca'),cai(2871,90,10,'fardo'),cai(3059,-12,45,'arvore',{T:.6}),fixo(3331,'cerca',{h:30}),cova(3373,3429,'vocoroca'),rola(3571,'fardo',{v:306}),cova(3733,3814,'vocoroca'),voa(3951,'aviao',{v:514}),fixo(4256,'cerca',{h:30}),rola(4446,'javali',{v:280,h:26,w:18}),fixo(4719,'cerca',{h:30}),fixo(4827,'cerca',{h:30}),fixo(4948,'cerca',{h:30})],1],
+ ["Brilho no chão",[4977],[cova(330,420,'cratera'),cai(520,88,16,'pedra',{rola:1}),rola(859,'tora',{v:320}),voa(1096,'gaviao',{v:482,lado:-1,d:234}),troca(1411,1820),voa(1471,'gaviao',{v:488}),cova(1715,1770,'cratera'),cova(1991,2063,'cratera'),cova(2123,2200,'cratera'),placa(2377,'SEGURO'),cova(2422,2497,'cratera'),rola(2685,'pedra',{v:346}),rola(2819,'pedra',{v:414,lado:-1,d:262}),agua(3105,3192,'barrenta'),fixo(3314,'pedra'),cova(3356,3412,'cratera'),rola(3524,'pedra',{v:459,lado:-1,d:240}),cova(3824,3903,'cratera'),ciclo(4031,4079,1.6,.8,'jato',{o:0.4}),fixo(4232,'pedra'),fixo(4465,'pedra'),fixo(4580,'pedra'),fixo(4707,'pedra')]],
+ ["Mão trêmula",[4580],[placa(300,'MERCÚRIO'),troca(320,760),fixo(470,'pedra'),cova(620,690,'cratera'),troca(1000,1408),fixo(1103,'pedra'),cova(1290,1358,'cratera'),surge(1594,'dinamite'),surge(1713,'dinamite',{p:44,dur:.8}),rola(1904,'pedra',{v:291}),rola(2063,'tora',{v:347}),espera(2476,'anta'),voa(2544,'gaviao',{v:513}),fixo(2811,'pedra'),rola(2956,'tora',{v:274}),cova(3143,3217,'cratera'),placa(3378,'NÃO PULE'),cova(3423,3488,'cratera'),voa(3599,'gaviao',{v:515}),voa(3662,'gaviao',{v:477,lado:-1,d:287}),troca(3931,4335),voa(3973,'gaviao',{v:493}),cova(4232,4285,'cratera')]],
+ ["Barranco",[4623],[cova(320,520,'cratera'),plat(320,370,.25,'barro'),plat(445,475,.25,'barro'),cai(640,-8,45,'pedra'),rola(1080,'pedra',{v:266}),cova(1251,1317,'cratera'),cai(1420,90,16,'pedra',{fica:1}),agua(1688,1789,'barrenta'),voa(1916,'gaviao',{v:490}),voa(2186,'gaviao',{v:476}),voa(2277,'gaviao',{v:497,lado:-1,d:282}),surge(2610,'dinamite',{p:59}),cova(2746,2824,'cratera'),cova(2886,2953,'cratera'),rola(3068,'tora',{v:287}),rola(3190,'pedra',{v:425,lado:-1,d:249}),troca(3519,3951),fixo(3637,'pedra'),cova(3837,3901,'cratera'),fixo(4117,'pedra'),fixo(4231,'pedra'),fixo(4353,'pedra')]],
+ ["Fogo!",[2353,5061],[surge(360,'dinamite'),surge(520,'dinamite',{p:70}),surge(760,'dinamite',{p:15,dur:.8}),cai(1046,89,16,'pedra',{fica:1}),cai(1225,-8,45,'pedra',{T:.6}),cai(1499,93,16,'pedra',{fica:1}),surge(1862,'dinamite',{p:45}),placa(2084,'SEGURO'),cova(2129,2193,'cratera'),cova(2339,2411,'bandeira'),rola(2548,'tora',{v:454,lado:-1,d:234}),agua(2782,3065,'barrenta'),plat(2854,2898,0.5,'barro'),plat(2956,3007,0.4,'barro'),agua(3250,3335,'barrenta'),enfeite(3537,'pedra'),cova(3577,3632,'cratera'),voa(3749,'gaviao',{v:471}),fixo(4009,'pedra'),fixo(4118,'pedra'),fixo(4249,'pedra'),placa(4425,'NÃO PULE'),cova(4470,4537,'cratera'),cai(4691,89,16,'pedra',{fica:1})]],
+ ["Mangueira",[4706],[ciclo(320,400,1.7,.9,'jato'),fixo(560,'pedra'),ciclo(660,740,1.7,.9,'jato',{o:.5}),enfeite(1097,'pedra'),cova(1137,1190,'cratera'),fixo(1311,'pedra'),voa(1321,'gaviao',{v:516}),ciclo(1595,1651,1.6,.8,'jato',{o:0.1}),cova(1802,1880,'cratera'),voa(1993,'gaviao',{v:522}),surge(2166,'dinamite'),rola(2354,'pedra',{v:281}),cova(2527,2613,'cratera'),rola(2740,'pedra',{v:362}),surge(3033,'dinamite',{p:51}),enfeite(3248,'pedra'),cova(3288,3340,'cratera'),ciclo(3519,3576,1.6,.8,'jato',{o:0.8}),placa(3777,'SEGURO'),cova(3822,3896,'cratera'),troca(4029,4461),fixo(4124,'pedra'),cova(4349,4411,'cratera')],1],
+ ["A máquina",[4764],[persegue(600,'draga',{v:182,dur:2}),agua(300,380,'barrenta'),cova(850,930,'cratera'),enfeite(1260,'pedra'),cova(1300,1362,'cratera'),troca(1484,1931),fixo(1600,'pedra'),cova(1812,1881,'cratera'),agua(2061,2346,'barrenta'),plat(2124,2166,0.5,'canoa'),plat(2237,2275,0.4,'canoa'),surge(2558,'dinamite'),surge(2679,'dinamite',{p:58,dur:.8}),agua(2866,2963,'barrenta'),ciclo(3146,3205,1.6,.8,'jato',{o:0.5}),voa(3383,'gaviao',{v:529,lado:-1,d:267}),enfeite(3695,'pedra'),cova(3735,3793,'cratera'),fixo(3920,'pedra'),fixo(4053,'pedra'),fixo(4165,'pedra'),fixo(4349,'pedra'),voa(4359,'gaviao',{v:496})]],
+ ["Tontura",[4787],[troca(300,900),voa(400,'gaviao'),fixo(640,'pedra'),voa(720,'gaviao',{lado:-1,d:260}),troca(1206,1638),fixo(1298,'pedra'),cova(1517,1588,'cratera'),cova(1766,1853,'cratera'),cova(1913,1998,'cratera'),enfeite(2124,'pedra'),cova(2164,2220,'cratera'),cai(2325,87,16,'pedra',{rola:1}),voa(2602,'gaviao',{v:524}),cai(2874,90,16,'pedra',{rola:1}),cai(3064,-11,45,'pedra',{T:.6}),voa(3299,'gaviao',{v:504}),surge(3481,'dinamite'),ciclo(3670,3716,1.6,.8,'jato',{o:1.4}),enfeite(3876,'pedra'),cova(3916,3971,'cratera'),surge(4148,'dinamite',{p:52}),cova(4325,4392,'cratera'),voa(4411,'gaviao',{v:520})]],
+ ["Balsa",[4421],[agua(300,760,'barrenta'),plat(345,400,.5,'canoa'),plat(485,525,.3,'barro'),plat(620,665,.3,'canoa'),surge(900,'dinamite'),fixo(1178,'pedra'),fixo(1360,'pedra'),cova(1402,1466,'cratera'),rola(1603,'pedra',{v:305}),rola(1741,'tora',{v:420,lado:-1,d:239}),troca(2064,2507),fixo(2193,'pedra'),cova(2391,2457,'cratera'),voa(2637,'gaviao',{v:489}),voa(2688,'gaviao',{v:498,lado:-1,d:272}),rola(2975,'pedra',{v:323}),cova(3175,3245,'cratera'),fixo(3384,'pedra'),fixo(3491,'pedra'),fixo(3595,'pedra'),cova(3728,3801,'cratera'),voa(3818,'gaviao',{v:482}),fixo(4151,'pedra')]],
+ ["Desabou",[4664],[cai(280,90,16,'pedra',{rola:1}),cai(520,-8,45,'pedra'),cova(700,780,'cratera'),cai(880,90,16,'pedra',{fica:1}),cai(1254,91,16,'pedra',{fica:1}),cai(1431,-8,45,'pedra',{T:.6}),voa(1654,'gaviao',{v:498,lado:-1,d:278}),cova(1921,2004,'cratera'),cova(2056,2130,'cratera'),espera(2423,'anta'),voa(2487,'gaviao',{v:487}),agua(2713,2820,'barrenta'),troca(2999,3421),fixo(3126,'pedra'),cova(3309,3371,'cratera'),persegue(3590,'draga',{v:180,dur:1.6}),agua(3801,4078,'barrenta'),plat(3854,3905,0.5,'canoa'),plat(3975,4022,0.6,'canoa'),surge(4244,'dinamite'),surge(4388,'dinamite',{p:54,dur:.8})]],
+ ["Ouro de tolo",[540,4673],[troca(400,820),cova(525,600,'cratera'),fixo(740,'pedra'),persegue(1010,'draga',{v:175,dur:1.6}),surge(1295,'dinamite',{p:57}),surge(1476,'dinamite'),surge(1597,'dinamite',{p:44,dur:.8}),voa(1807,'gaviao',{v:534}),rola(2108,'tora',{v:275}),rola(2234,'pedra',{v:353}),voa(2537,'gaviao',{v:527}),voa(2595,'gaviao',{v:528,lado:-1,d:298}),fixo(2933,'pedra'),fixo(3052,'pedra'),fixo(3184,'pedra'),ciclo(3321,3374,1.6,.8,'jato',{o:1.4}),enfeite(3574,'pedra'),cova(3614,3671,'cratera'),surge(3866,'dinamite',{p:44}),cova(4072,4148,'cratera'),placa(4304,'NÃO PULE'),cova(4349,4428,'cratera')],1],
+ ["Acostamento",[3572,5082],[cova(320,390,'buraco'),rola(480,'carro',{v:420,h:34,w:22,d:400}),rola(919,'carro',{v:268,h:34,w:22}),cova(1087,1175,'buraco'),fixo(1366,'pneu'),fixo(1476,'cerca',{h:30}),fixo(1606,'cerca',{h:30}),rola(1807,'pneu',{v:469,lado:-1,d:215}),liso(2045,2487),voa(2084,'lata',{v:533}),cova(2364,2437,'buraco'),espera(2736,'capivara'),rola(2802,'caminhao',{v:317,h:44,w:26}),baixo(3097,3200,'fumaca'),placa(3339,'NÃO PULE'),cova(3384,3469,'buraco'),cova(3558,3632,'bandeira'),fixo(3841,'cerca',{h:30}),cai(4032,92,16,'pedra',{rola:1}),rola(4308,'pneu',{v:456,lado:-1,d:278}),rola(4584,'carro',{v:344,h:34,w:22}),cova(4754,4837,'buraco')]],
+ ["Mão dupla",[4684],[rola(260,'carro',{v:420,h:34,w:22,d:400}),rola(480,'carro',{v:480,h:34,w:22,lado:-1,d:300}),rola(740,'caminhao',{v:330,h:44,w:26,d:380}),fixo(1182,'pneu'),fixo(1314,'pneu'),fixo(1425,'cerca',{h:30}),cai(1614,89,16,'pedra',{fica:1}),cai(1767,-9,45,'pedra',{T:.6}),voa(2036,'sacola',{v:539}),voa(2127,'sacola',{v:499,lado:-1,d:231}),fixo(2463,'cerca',{h:30}),rola(2641,'pneu',{v:322}),cova(2821,2887,'buraco'),baixo(3049,3137,'fumaca'),cova(3166,3252,'buraco'),fixo(3426,'pneu'),fixo(3547,'pneu'),fixo(3670,'cerca',{h:30}),fixo(3896,'pneu'),cova(3938,3992,'buraco'),cai(4139,88,16,'pedra'),cai(4299,-12,45,'pedra',{T:.6})]],
+ ["Pista molhada",[5182],[liso(280,820),cova(460,520,'buraco'),espera(760,'anta'),baixo(1054,1164,'fumaca'),cai(1269,88,16,'pedra',{rola:1}),cai(1443,-9,45,'pedra',{T:.6}),enfeite(1705,'cerca'),cova(1745,1802,'buraco'),cova(1918,1997,'buraco'),voa(2016,'sacola',{v:508}),liso(2285,2705),fixo(2385,'cerca',{h:30}),cova(2595,2655,'buraco'),cova(2848,2933,'buraco'),rola(3073,'pneu',{v:331}),cova(3254,3323,'buraco'),cova(3424,3500,'buraco'),cova(3553,3625,'buraco'),voa(3753,'lata',{v:517,lado:-1,d:271}),quente(3993,4236,'asfalto'),baixo(4388,4486,'fumaca'),cova(4499,4567,'buraco'),fixo(4697,'pneu'),fixo(4808,'cerca',{h:30}),fixo(4912,'pneu')]],
+ ["Janela aberta",[4230],[voa(270,'lata',{v:560}),rola(430,'pneu',{v:300}),voa(620,'lata',{v:560,lado:-1,d:320}),cova(800,875,'buraco'),cova(1051,1120,'buraco'),cova(1167,1242,'buraco'),cai(1401,91,16,'pedra',{rola:1}),cai(1576,-11,45,'pedra',{T:.6}),rola(1811,'caminhao',{v:269,h:44,w:26}),cova(1999,2065,'buraco'),voa(2190,'lata',{v:501}),voa(2255,'lata',{v:530,lado:-1,d:235}),rola(2529,'pneu',{v:463,lado:-1,d:263}),fixo(2836,'pneu'),cova(2878,2935,'buraco'),fixo(3100,'pneu'),espera(3388,'capivara'),rola(3454,'carro',{v:275,h:34,w:22}),fixo(3756,'cerca',{h:30}),fixo(3858,'pneu'),fixo(3960,'cerca',{h:30})]],
+ ["Travessia de fauna",[5110],[placa(300,'BICHOS'),espera(480,'anta'),rola(640,'carro',{v:480,h:34,w:22,lado:-1,d:300}),espera(880,'capivara'),cova(1105,1179,'buraco'),fixo(1348,'cerca',{h:30}),fixo(1448,'pneu'),fixo(1549,'pneu'),fixo(1729,'cerca',{h:30}),baixo(1933,2025,'fumaca'),placa(2149,'NÃO PULE'),cova(2194,2265,'buraco'),rola(2428,'pneu',{v:351}),cova(2607,2693,'buraco'),liso(2826,3251),fixo(2922,'pneu'),cova(3148,3201,'buraco'),cai(3402,93,16,'pedra',{fica:1}),cai(3590,-12,45,'pedra',{T:.6}),rola(3872,'moto',{v:345}),rola(4024,'moto',{v:417,lado:-1,d:237}),voa(4276,'sacola',{v:539}),voa(4368,'sacola',{v:486,lado:-1,d:269}),baixo(4647,4767,'fumaca'),cova(4796,4865,'buraco')],1],
+ ["Serra",[5031],[rola(260,'pneu',{v:380,lado:-1,d:220}),cai(480,90,16,'pedra',{fica:1}),rola(700,'caminhao',{v:380,h:44,w:26,d:380}),cai(1120,87,16,'pedra',{fica:1}),fixo(1394,'pneu'),enfeite(1555,'cerca'),cova(1595,1652,'buraco'),cova(1764,1847,'buraco'),cova(1891,1966,'buraco'),baixo(2085,2190,'fumaca'),rola(2344,'pneu',{v:309}),cai(2635,89,16,'pedra',{rola:1}),voa(2893,'lata',{v:504}),voa(2950,'sacola',{v:534,lado:-1,d:295}),liso(3224,3665),voa(3258,'sacola',{v:541}),cova(3546,3615,'buraco'),rola(3815,'pneu',{v:336}),cova(3972,4053,'buraco'),fixo(4226,'pneu'),cova(4268,4321,'buraco'),espera(4596,'capivara'),rola(4671,'carro',{v:313,h:34,w:22})]],
+ ["Óleo",[5222],[liso(260,900),fixo(430,'pneu'),cai(600,95,16,'pedra'),cova(820,870,'buraco'),fixo(1188,'pneu'),voa(1198,'lata',{v:501}),cova(1530,1595,'buraco'),rola(1723,'pneu',{v:288}),rola(1850,'moto',{v:462,lado:-1,d:242}),espera(2262,'boi'),rola(2311,'carro',{v:288,h:34,w:22}),cai(2612,91,16,'pedra',{rola:1}),cai(2784,-9,45,'pedra',{T:.6}),cova(3033,3119,'buraco'),voa(3126,'lata',{v:497}),rola(3442,'pneu',{v:367}),cova(3602,3674,'buraco'),voa(3783,'lata',{v:522,lado:-1,d:259}),cai(4077,86,16,'pedra'),liso(4318,4749),fixo(4435,'cerca',{h:30}),cova(4642,4699,'buraco'),fixo(4876,'pneu'),cova(4918,4977,'buraco')]],
+ ["Comboio",[5425],[rola(260,'caminhao',{v:360,h:44,w:26,d:380}),rola(420,'caminhao',{v:360,h:44,w:26,d:380}),rola(640,'caminhao',{v:460,h:44,w:26,lado:-1,d:300}),cova(960,1040,'buraco'),cova(1355,1427,'buraco'),voa(1439,'lata',{v:549,lado:-1,d:231}),quente(1705,1963,'asfalto'),espera(2224,'capivara'),rola(2267,'carro',{v:359,h:34,w:22}),placa(2555,'SEGURO'),cova(2600,2679,'buraco'),cai(2827,87,16,'pedra',{fica:1}),cai(3001,-13,45,'pedra',{T:.6}),enfeite(3299,'pneu'),cova(3339,3397,'buraco'),rola(3508,'moto',{v:276}),cova(3749,3834,'buraco'),cova(3896,3976,'buraco'),liso(4149,4577),voa(4201,'sacola',{v:521}),cova(4460,4527,'buraco'),fixo(4730,'cerca',{h:30}),fixo(4899,'cerca',{h:30}),fixo(5020,'pneu'),fixo(5155,'pneu')]],
+ ["Contramão",[5829],[persegue(520,'caminhao',{v:180,dur:1.9}),voa(760,'lata',{v:560}),fixo(960,'cerca',{h:30}),baixo(1253,1398,'fumaca'),fixo(1563,'pneu'),quente(1760,2003,'asfalto'),rola(2157,'moto',{v:290}),liso(2400,2801),voa(2449,'lata',{v:545}),cova(2691,2751,'buraco'),persegue(2970,'caminhao',{v:179,dur:1.9}),voa(3180,'lata',{v:504,lado:-1,d:238}),fixo(3504,'cerca',{h:30}),fixo(3615,'cerca',{h:30}),fixo(3719,'cerca',{h:30}),placa(3865,'SEGURO'),cova(3910,3976,'buraco'),fixo(4107,'pneu'),cai(4310,86,16,'pedra',{rola:1}),cai(4466,-8,45,'pedra',{T:.6}),quente(4755,5075,'asfalto'),cova(5243,5317,'buraco'),cai(5459,92,16,'pedra')]],
+ ["Última saída",[620,2606,5232,4972],[cova(605,680,'buraco'),rola(760,'carro',{v:480,h:34,w:22,lado:-1,d:300}),rola(980,'carro',{v:420,h:34,w:22,d:380}),fixo(1359,'pneu'),cova(1401,1458,'buraco'),cai(1559,92,16,'pedra',{rola:1}),cai(1738,-8,45,'pedra',{T:.6}),fixo(2005,'cerca',{h:30}),fixo(2157,'cerca',{h:30}),fixo(2279,'pneu'),fixo(2404,'cerca',{h:30}),cova(2592,2663,'bandeira'),placa(2845,'SEGURO'),cova(2890,2959,'buraco'),fixo(3124,'cerca',{h:30}),voa(3134,'lata',{v:537}),cai(3463,88,16,'pedra',{fica:1}),quente(3755,4001,'asfalto'),baixo(4137,4236,'fumaca'),baixo(4377,4472,'fumaca'),cova(4490,4561,'buraco'),enfeite(4686,'pneu'),cova(4726,4787,'buraco')],1],
+ ["Tudo que você jogou",[4547],[fixo(350,'caco'),cova(480,560,'chorume'),baixo(931,1020,'fumaca'),cova(1048,1117,'chorume'),voa(1275,'sacola',{v:541}),voa(1364,'lata',{v:495,lado:-1,d:236}),cova(1617,1684,'chorume'),cova(1737,1806,'chorume'),fixo(1977,'caco'),cova(2019,2074,'chorume'),baixo(2184,2307,'fumaca'),cova(2455,2532,'chorume'),surge(2725,'metano'),surge(2835,'mosquito',{p:64,dur:.8}),voa(3048,'sacola',{v:510}),surge(3203,'mosquito'),rola(3434,'pneu',{v:447,lado:-1,d:226}),cova(3719,3789,'chorume'),voa(3801,'sacola',{v:539}),fixo(4132,'lixo'),voa(4142,'sacola',{v:524})]],
+ ["Colchão velho",[4924],[agua(330,475,'chorume'),mola(310,680,'colchao'),surge(740,'mosquito'),fixo(1065,'lixo'),cai(1219,91,24,'sofa',{fica:1}),cai(1394,-13,45,'sofa',{T:.6}),fixo(1658,'caco'),fixo(1769,'caco'),fixo(1892,'lixo'),cova(2056,2136,'chorume'),cova(2183,2269,'chorume'),voa(2436,'lata',{v:551}),surge(2592,'mosquito'),cova(2776,2857,'chorume'),voa(2875,'lata',{v:502}),surge(3237,'metano',{p:49}),fixo(3425,'lixo'),cova(3467,3526,'chorume'),agua(3669,3763,'chorume'),cai(3924,89,24,'sofa',{fica:1}),ciclo(4218,4264,1.6,.8,'metano',{o:0.3}),voa(4449,'lata',{v:552}),voa(4505,'lata',{v:528,lado:-1,d:270})]],
+ ["Vento e plástico",[2889,5158],[voa(270,'sacola',{v:330}),voa(430,'sacola',{v:520}),cova(660,735,'chorume'),rola(1058,'pneu',{v:296}),rola(1207,'pneu',{v:287}),cai(1528,90,24,'sofa',{fica:1}),cai(1692,-11,45,'sofa',{T:.6}),espera(2068,'boi'),rola(2128,'pneu',{v:325}),fixo(2429,'caco'),cova(2471,2535,'chorume'),ciclo(2700,2748,1.6,.8,'metano',{o:0.7}),cova(2875,2943,'bandeira'),cai(3118,89,24,'sofa'),fixo(3407,'lixo'),fixo(3531,'caco'),fixo(3660,'caco'),placa(3859,'PULE!'),alto(3829,3979,'fio'),placa(4184,'ABAIXE!'),cova(4229,4307,'chorume'),agua(4478,4563,'chorume'),ciclo(4691,4741,1.6,.8,'metano'),ciclo(4853,4903,1.6,.8,'metano',{o:0.4})]],
+ ["Bafo do lixo",[4898],[ciclo(330,390,1.5,.8,'metano'),ciclo(500,560,1.5,.8,'metano',{o:.6}),cai(700,90,24,'sofa'),ciclo(1056,1106,1.6,.8,'metano'),ciclo(1227,1277,1.6,.8,'metano',{o:1.3}),espera(1507,'boi'),voa(1574,'lata',{v:532}),voa(1824,'lata',{v:506}),baixo(2092,2200,'fumaca'),cova(2335,2403,'chorume'),agua(2566,2664,'chorume'),cova(2766,2853,'chorume'),cova(2904,2978,'chorume'),rola(3143,'pneu',{v:444,lado:-1,d:259}),fixo(3397,'caco'),voa(3407,'lata',{v:527}),rola(3685,'pneu',{v:341}),cova(3842,3915,'chorume'),cova(4074,4161,'chorume'),placa(4295,'SEGURO'),cova(4340,4421,'chorume'),voa(4523,'sacola',{v:552})]],
+ ["Mudança",[4823],[cai(280,-8,48,'sofa',{T:.6}),cai(480,90,24,'sofa',{fica:1}),rola(760,'pneu',{v:300}),voa(1109,'sacola',{v:534}),surge(1262,'mosquito'),placa(1450,'NÃO PULE'),cova(1495,1561,'chorume'),cai(1705,91,24,'sofa',{fica:1}),cai(1867,-13,45,'sofa',{T:.6}),ciclo(2125,2175,1.6,.8,'metano'),ciclo(2315,2365,1.6,.8,'metano',{o:0.4}),agua(2539,2630,'chorume'),voa(2754,'sacola',{v:506}),rola(2987,'pneu',{v:454,lado:-1,d:218}),baixo(3220,3337,'fumaca'),agua(3443,3822,'chorume'),plat(3506,3547,0.3,'sofa'),plat(3616,3668,0.4,'sofa'),plat(3718,3757,0.7,'pneu'),cova(3974,4042,'chorume'),cova(4104,4176,'chorume'),voa(4348,'sacola',{v:500}),voa(4430,'sacola',{v:502,lado:-1,d:278})],1],
+ ["Outro colchão",[5150],[mola(400,560,'colchao'),alto(360,560,'fio'),cova(680,760,'chorume'),fixo(1009,'lixo'),voa(1019,'sacola',{v:554}),placa(1364,'NÃO PULE'),cova(1409,1493,'chorume'),baixo(1649,1749,'fumaca'),cova(1905,1994,'chorume'),cova(2052,2130,'chorume'),agua(2246,2522,'chorume'),plat(2302,2345,0.3,'pneu'),plat(2408,2451,0.6,'sofa'),espera(2748,'boi'),voa(2795,'sacola',{v:507}),cai(3075,92,24,'sofa',{rola:1}),enfeite(3388,'lixo'),cova(3428,3488,'chorume'),voa(3615,'lata',{v:533}),surge(3779,'metano'),rola(3932,'pneu',{v:372}),cova(4097,4169,'chorume'),placa(4372,'PULE!'),alto(4342,4515,'fio'),agua(4635,4905,'chorume'),plat(4707,4753,0.3,'sofa'),plat(4811,4859,0.5,'pneu')]],
+ ["Copinho",[4884],[surge(340,'mosquito'),surge(460,'mosquito',{p:70}),fixo(620,'caco'),voa(740,'sacola',{lado:-1,d:260}),voa(1115,'lata',{v:546}),voa(1207,'sacola',{v:537,lado:-1,d:277}),enfeite(1466,'lixo'),cova(1506,1560,'chorume'),fixo(1738,'caco'),cai(1894,90,24,'sofa',{rola:1}),cova(2170,2257,'chorume'),cova(2313,2400,'chorume'),rola(2526,'pneu',{v:336}),rola(2677,'pneu',{v:334}),voa(2955,'sacola',{v:515}),surge(3112,'metano'),espera(3448,'boi'),voa(3508,'lata',{v:532}),voa(3786,'sacola',{v:513}),fixo(4102,'lixo'),voa(4112,'lata',{v:501}),rola(4382,'pneu',{v:331}),cova(4565,4639,'chorume')]],
+ ["Monte de pneu",[4750],[rola(260,'pneu',{v:300}),rola(380,'pneu',{v:300}),rola(560,'pneu',{v:420,lado:-1,d:230}),surge(860,'metano'),cova(1236,1313,'chorume'),fixo(1497,'lixo'),fixo(1610,'caco'),fixo(1715,'caco'),ciclo(1847,1894,1.6,.8,'metano',{o:0.9}),cova(2029,2096,'chorume'),cova(2148,2226,'chorume'),mola(2369,592,'colchao'),alto(2329,2499,'fio'),voa(2659,'lata',{v:561}),agua(2933,3020,'chorume'),rola(3177,'pneu',{v:364}),cova(3338,3428,'chorume'),ciclo(3587,3643,1.6,.8,'metano',{o:0.4}),agua(3798,4152,'chorume'),plat(3860,3902,0.6,'pneu'),plat(3949,3989,0.7,'sofa'),plat(4058,4104,0.3,'sofa'),voa(4275,'lata',{v:540}),voa(4333,'sacola',{v:553,lado:-1,d:252})]],
+ ["Lagoa preta",[5058],[agua(300,700,'chorume'),plat(345,395,.4,'sofa'),plat(485,515,.3,'pneu'),plat(620,650,.3,'sofa'),cai(840,90,24,'sofa',{rola:1}),placa(1273,'PULE!'),alto(1243,1384,'fio'),agua(1537,1622,'chorume'),fixo(1808,'caco'),cova(1850,1903,'chorume'),cova(2063,2132,'chorume'),cova(2192,2263,'chorume'),fixo(2397,'lixo'),ciclo(2562,2610,1.6,.8,'metano',{o:0.5}),enfeite(2822,'lixo'),cova(2862,2923,'chorume'),baixo(3050,3160,'fumaca'),rola(3280,'pneu',{v:303}),cova(3447,3528,'chorume'),baixo(3699,3818,'fumaca'),cova(3845,3932,'chorume'),fixo(4092,'lixo'),voa(4102,'lata',{v:518}),fixo(4436,'caco'),surge(4638,'metano'),surge(4760,'mosquito',{p:52,dur:.8})]],
+ ["Fora não existe",[560,2877,4990],[cova(545,620,'chorume'),mola(760,600,'colchao'),fixo(850,'caco',{w:30}),voa(980,'sacola',{v:520}),voa(1262,'lata',{v:513}),surge(1446,'mosquito'),rola(1641,'pneu',{v:371}),rola(1783,'pneu',{v:455,lado:-1,d:265}),surge(2104,'metano',{p:53}),rola(2294,'pneu',{v:300}),cova(2449,2519,'chorume'),cai(2626,90,24,'sofa',{fica:1}),cova(2863,2927,'bandeira'),mola(3089,546,'colchao'),alto(3049,3219,'fio'),voa(3380,'sacola',{v:550}),voa(3453,'sacola',{v:561,lado:-1,d:242}),cova(3717,3796,'chorume'),baixo(3937,4052,'fumaca'),cova(4066,4132,'chorume'),ciclo(4248,4295,1.6,.8,'metano',{o:1.4}),fixo(4509,'lixo'),fixo(4616,'caco'),fixo(4720,'caco')],1],
+ ["Fundo da lagoa",[5053],[cova(310,380,'rachadura'),cova(470,550,'rachadura'),baixo(941,1059,'poeira'),cova(1201,1267,'rachadura'),vento(1416,1836,-85),voa(1448,'sacola',{v:560}),cova(1719,1786,'rachadura'),fixo(1973,'cacto',{h:30}),fixo(2087,'cacto',{h:30}),fixo(2221,'cacto',{h:30}),rola(2359,'redemoinho',{v:341}),rola(2466,'redemoinho',{v:465,lado:-1,d:230}),cai(2825,90,10,'raio'),cai(2996,-14,45,'raio',{T:.6}),rola(3273,'redemoinho',{v:450,lado:-1,d:243}),fixo(3565,'cacto',{h:30}),cova(3607,3661,'rachadura'),cova(3772,3839,'rachadura'),voa(3989,'sacola',{v:548}),quente(4248,4443,'sol'),cova(4602,4681,'rachadura'),cova(4733,4808,'rachadura')]],
+ ["Miragem",[400,760,5584],[cova(560,640,'rachadura'),quente(780,960,'sol'),fixo(1114,'cacto',{h:30}),cova(1156,1214,'rachadura'),rola(1374,'redemoinho',{v:308}),cova(1564,1633,'rachadura'),cova(1778,1862,'rachadura'),cova(2018,2101,'rachadura'),voa(2109,'gaviao',{v:534}),fixo(2420,'cacto',{h:30}),rola(2594,'redemoinho',{v:324}),rola(2719,'redemoinho',{v:445,lado:-1,d:229}),enfeite(3061,'cacto'),cova(3101,3159,'rachadura'),cai(3301,89,10,'raio'),voa(3555,'gaviao',{v:545}),vento(3844,4138,110),cova(3954,4078,'rachadura'),voa(4296,'gaviao',{v:515}),voa(4386,'sacola',{v:528,lado:-1,d:291}),rola(4627,'redemoinho',{v:342}),cova(4788,4872,'rachadura'),cai(5039,89,10,'raio'),cai(5209,-12,45,'raio',{T:.6})]],
+ ["Moleza",[5899],[calor(280,760),fixo(400,'cacto',{w:6}),cova(560,605,'rachadura'),fixo(1026,'cacto',{h:30}),voa(1036,'sacola',{v:539}),cova(1353,1433,'rachadura'),vento(1597,1907,110),cova(1707,1847,'rachadura'),placa(2070,'NÃO PULE'),cova(2115,2185,'rachadura'),rola(2322,'redemoinho',{v:303}),cova(2476,2549,'rachadura'),baixo(2654,2758,'poeira'),cova(2770,2859,'rachadura'),quente(2961,3154,'sol'),rola(3277,'redemoinho',{v:330}),voa(3542,'gaviao',{v:510}),espera(3946,'boi'),voa(4021,'gaviao',{v:527}),cova(4285,4367,'rachadura'),voa(4375,'sacola',{v:560}),cai(4677,86,10,'raio'),enfeite(4976,'cacto'),cova(5016,5069,'rachadura'),vento(5215,5654,-82),fixo(5339,'cacto',{h:30}),cova(5541,5604,'rachadura')]],
+ ["Poeira",[5137],[vento(300,880,-90),rola(380,'redemoinho',{v:260}),cova(560,605,'rachadura'),rola(700,'redemoinho',{v:260}),placa(1142,'SEGURO'),cova(1187,1258,'rachadura'),fixo(1417,'cacto',{h:30}),rola(1571,'redemoinho',{v:340}),cova(1742,1822,'rachadura'),quente(1931,2190,'sol'),cova(2354,2440,'rachadura'),voa(2459,'gaviao',{v:560,lado:-1,d:262}),vento(2696,3117,-73),voa(2731,'gaviao',{v:538}),cova(2997,3067,'rachadura'),persegue(3331,'redemoinho',{v:180,dur:1.7}),enfeite(3534,'cacto'),cova(3574,3634,'rachadura'),fixo(3774,'cacto',{h:30}),vento(3948,4252,110),cova(4058,4192,'rachadura'),fixo(4389,'cacto',{h:30}),fixo(4518,'cacto',{h:30}),fixo(4622,'cacto',{h:30}),fixo(4798,'cacto',{h:30}),cova(4840,4892,'rachadura')]],
+ ["Vento a favor",[5630],[vento(300,860,110),fixo(440,'cacto',{h:34}),cova(620,760,'rachadura'),espera(1255,'boi'),voa(1333,'sacola',{v:515}),vento(1567,2001,-52),fixo(1676,'cacto',{h:30}),cova(1888,1951,'rachadura'),quente(2115,2392,'sol'),cova(2515,2595,'rachadura'),cai(2733,88,10,'raio'),placa(3023,'SEGURO'),cova(3068,3143,'rachadura'),cova(3266,3347,'rachadura'),voa(3351,'gaviao',{v:529}),fixo(3628,'cacto',{h:30}),baixo(3766,3878,'poeira'),cova(3891,3978,'rachadura'),fixo(4127,'cacto',{h:30}),voa(4137,'sacola',{v:527}),calor(4424,4754),fixo(4514,'cacto',{h:30}),cova(4624,4666,'rachadura'),enfeite(4900,'cacto'),cova(4940,4996,'rachadura'),rola(5116,'redemoinho',{v:343}),cova(5299,5385,'rachadura')],1],
+ ["Nada aqui",[5878],[fixo(1187,'cacto',{h:30}),cai(1337,88,10,'raio'),prende(1628,'toca'),quente(1791,2023,'sol'),baixo(2172,2266,'poeira'),placa(2442,'SEGURO'),cova(2487,2562,'rachadura'),rola(2697,'redemoinho',{v:330}),cova(2897,2986,'rachadura'),fixo(3171,'cacto',{h:30}),cova(3213,3268,'rachadura'),fixo(3411,'cacto',{h:30}),voa(3421,'gaviao',{v:541}),quente(3726,4034,'sol'),voa(4159,'gaviao',{v:557}),voa(4253,'gaviao',{v:526,lado:-1,d:290}),cova(4536,4624,'rachadura'),cai(4725,93,10,'raio'),cova(4990,5062,'rachadura'),cova(5119,5201,'rachadura'),cai(5333,86,10,'raio'),cai(5519,-8,45,'raio',{T:.6})]],
+ ["Bebedouro",[5806],[espera(460,'boi'),quente(560,760,'sol'),voa(850,'gaviao'),cova(1147,1228,'rachadura'),cova(1286,1353,'rachadura'),placa(1472,'ABAIXE!'),cova(1517,1596,'rachadura'),cai(1721,91,10,'raio'),baixo(2002,2094,'poeira'),cova(2120,2197,'rachadura'),cai(2324,89,10,'raio'),cai(2478,-6,45,'raio',{T:.6}),rola(2730,'redemoinho',{v:439,lado:-1,d:236}),voa(3014,'sacola',{v:543}),voa(3104,'gaviao',{v:564,lado:-1,d:240}),placa(3409,'SEGURO'),cova(3454,3544,'rachadura'),cova(3669,3759,'rachadura'),calor(3874,4204),fixo(3964,'cacto',{h:30}),cova(4074,4116,'rachadura'),cai(4311,87,10,'raio'),voa(4544,'gaviao',{v:566}),vento(4840,5134,110),cova(4950,5074,'rachadura'),rola(5261,'redemoinho',{v:358}),rola(5367,'redemoinho',{v:357})]],
+ ["Céu limpo",[4904],[cai(290,90,10,'raio',{T:.45}),cai(480,-5,40,'raio',{T:.45}),cai(700,90,10,'raio',{T:.45}),cai(860,-5,40,'raio',{T:.45}),cova(1111,1187,'rachadura'),cai(1303,90,10,'raio'),fixo(1557,'cacto',{h:30}),fixo(1674,'cacto',{h:30}),fixo(1775,'cacto',{h:30}),cova(1927,2001,'rachadura'),cova(2057,2144,'rachadura'),rola(2290,'redemoinho',{v:420,lado:-1,d:213}),rola(2542,'redemoinho',{v:343}),rola(2659,'redemoinho',{v:355}),cova(2962,3042,'rachadura'),voa(3046,'gaviao',{v:534,lado:-1,d:289}),espera(3448,'boi'),voa(3520,'sacola',{v:524}),vento(3772,4184,-62),fixo(3872,'cacto',{h:30}),cova(4071,4134,'rachadura'),prende(4307,'toca'),baixo(4483,4566,'poeira'),cova(4589,4659,'rachadura')]],
+ ["Meio do nada",[5241],[calor(300,520),rola(360,'redemoinho',{v:200}),cova(640,730,'rachadura'),quente(800,980,'sol'),fixo(1100,'cacto',{h:34}),rola(1314,'redemoinho',{v:350}),cova(1505,1575,'rachadura'),persegue(1738,'redemoinho',{v:179,dur:1.5}),vento(1931,2233,110),cova(2041,2173,'rachadura'),fixo(2353,'cacto',{h:30}),fixo(2549,'cacto',{h:30}),cova(2591,2644,'rachadura'),cova(2767,2850,'rachadura'),voa(2855,'gaviao',{v:563,lado:-1,d:252}),prende(3157,'toca'),voa(3301,'gaviao',{v:525}),quente(3585,3776,'sol'),rola(3932,'redemoinho',{v:368}),cova(4110,4192,'rachadura'),baixo(4324,4439,'poeira'),cova(4468,4558,'rachadura'),cai(4696,88,10,'raio'),cai(4861,-7,45,'raio',{T:.6})]],
+ ["Água à vista",[500,900,5947,5687],[cova(620,690,'rachadura'),fixo(1020,'cacto',{h:34}),rola(1100,'redemoinho',{v:260}),vento(1446,1751,110),cova(1556,1691,'rachadura'),baixo(1866,1979,'poeira'),cova(2001,2084,'rachadura'),rola(2218,'redemoinho',{v:300}),rola(2382,'redemoinho',{v:463,lado:-1,d:255}),voa(2633,'sacola',{v:536}),rola(2925,'redemoinho',{v:339}),fixo(3175,'cacto',{h:30}),voa(3185,'sacola',{v:558}),voa(3459,'sacola',{v:525}),voa(3519,'gaviao',{v:523,lado:-1,d:251}),fixo(3860,'cacto',{h:30}),baixo(4002,4102,'poeira'),cova(4120,4209,'rachadura'),quente(4311,4628,'sol'),cova(4735,4809,'rachadura'),cova(4872,4954,'rachadura'),prende(5128,'toca'),cova(5262,5352,'rachadura'),voa(5363,'sacola',{v:537,lado:-1,d:262})],1],
+ ["Primeiro pingo",[5395],[cai(290,90,10,'raio',{T:.45}),agua(500,600,'enchente'),placa(1014,'ABAIXE!'),cova(1059,1149,'bueiro'),ciclo(1307,1357,1.6,.8,'granizo'),ciclo(1462,1512,1.6,.8,'granizo',{o:0.1}),voa(1679,'telha',{v:579}),surge(1845,'esgoto'),atras(2056,1823,163,'enxurrada',2795),fixo(2242,'lixo'),cova(2419,2504,'bueiro'),fixo(2626,'lixo'),agua(2943,3028,'enchente'),vento(3190,3611,-52),voa(3226,'telha',{v:524}),cova(3502,3561,'vocoroca'),baixo(3770,3861,'fio'),cova(3875,3964,'bueiro'),voa(4128,'telha',{v:563}),cai(4381,88,10,'raio'),cova(4645,4735,'bueiro'),voa(4740,'telha',{v:550}),fixo(5049,'lixo'),cova(5091,5150,'vocoroca')]],
+ ["Pedra de gelo",[5009],[ciclo(320,410,1.6,.9,'granizo'),ciclo(560,650,1.6,.9,'granizo',{o:.7}),voa(760,'telha',{v:520}),ciclo(1068,1128,1.6,.8,'granizo',{o:0.5}),agua(1244,1525,'enchente'),plat(1314,1359,0.4,'pneu'),plat(1430,1478,0.5,'canoa'),voa(1677,'telha',{v:570}),voa(1766,'telha',{v:555,lado:-1,d:251}),ciclo(2049,2099,1.6,.8,'granizo'),ciclo(2207,2257,1.6,.8,'granizo',{o:1.3}),cai(2391,91,10,'raio'),cai(2563,-12,45,'poste',{T:.6}),agua(2795,2886,'enchente'),rola(2986,'pneu',{v:354}),enfeite(3249,'lixo'),cova(3289,3353,'vocoroca'),placa(3484,'SEGURO'),cova(3529,3596,'vocoroca'),voa(3751,'telha',{v:565}),voa(3840,'telha',{v:554,lado:-1,d:282}),ciclo(4126,4178,1.6,.8,'granizo',{o:1.0}),cova(4307,4376,'vocoroca'),voa(4395,'telha',{v:572}),voa(4634,'telha',{v:563})]],
+ ["Telhado voando",[3928,5101],[vento(260,900,-70),voa(330,'telha',{v:460}),voa(480,'telha',{v:460}),cova(700,755,'bueiro'),voa(1135,'telha',{v:538,lado:-1,d:242}),surge(1480,'arraia',{p:53}),voa(1663,'telha',{v:536}),surge(1830,'esgoto'),fixo(2056,'lixo'),baixo(2187,2281,'fio'),cova(2303,2394,'vocoroca'),fixo(2562,'lixo'),cova(2604,2668,'vocoroca'),rola(2830,'tora',{v:335}),surge(3177,'esgoto'),surge(3296,'esgoto',{p:50,dur:.8}),agua(3471,3811,'enchente'),plat(3527,3568,0.6,'canoa'),boca(3620,3658,'jacare'),plat(3708,3746,0.4,'canoa'),cova(3914,3980,'bandeira'),espera(4257,'capivara'),rola(4318,'tora',{v:371}),rola(4610,'pneu',{v:345}),cova(4770,4856,'bueiro')]],
+ ["Água atrás",[5074],[atras(130,-130,172,'enxurrada',1290),fixo(400,'lixo'),cova(620,700,'bueiro'),surge(880,'esgoto',{dur:.5}),fixo(1120,'lixo'),fixo(1410,'lixo'),placa(1582,'ABAIXE!'),cova(1627,1712,'bueiro'),baixo(1827,1926,'fio'),cova(1955,2034,'bueiro'),cova(2168,2253,'vocoroca'),voa(2260,'telha',{v:529}),voa(2546,'telha',{v:549}),cai(2790,88,24,'poste',{fica:1}),fixo(3077,'lixo'),fixo(3177,'lixo'),fixo(3304,'lixo'),rola(3486,'pneu',{v:312}),fixo(3798,'lixo'),voa(3808,'telha',{v:551}),ciclo(4088,4143,1.6,.8,'granizo',{o:0.3}),vento(4269,4573,110),cova(4379,4513,'vocoroca'),baixo(4688,4829,'fio')]],
+ ["Rua que virou rio",[5703],[agua(300,820,'enchente'),plat(345,390,.4,'sofa'),plat(480,520,.3,'canoa'),plat(610,645,.3,'pneu'),plat(735,765,.25,'sofa'),rola(1201,'tora',{v:371}),cai(1443,87,24,'poste',{fica:1}),cai(1624,-13,45,'raio',{T:.6}),placa(1878,'NÃO PULE'),cova(1923,2014,'vocoroca'),fixo(2193,'lixo'),fixo(2312,'lixo'),fixo(2418,'lixo'),voa(2563,'telha',{v:564,lado:-1,d:283}),baixo(2796,2914,'fio'),cova(2943,3023,'vocoroca'),atras(3178,2916,167,'enxurrada',3939),cova(3341,3431,'vocoroca'),fixo(3591,'lixo'),cova(3760,3847,'bueiro'),agua(4112,4492,'enchente'),plat(4181,4223,0.7,'pneu'),plat(4291,4341,0.7,'pneu'),plat(4391,4428,0.3,'sofa'),ciclo(4629,4679,1.6,.8,'granizo'),ciclo(4785,4835,1.6,.8,'granizo',{o:1.2}),enfeite(5005,'lixo'),cova(5045,5102,'bueiro'),cova(5241,5325,'bueiro'),cova(5376,5458,'bueiro')],1],
+ ["Poste",[4040,5268],[cai(290,85,24,'poste',{fica:1}),baixo(500,600,'fio'),cai(720,-8,45,'poste'),rola(1128,'pneu',{v:321}),rola(1266,'tora',{v:470,lado:-1,d:249}),fixo(1584,'lixo'),cova(1626,1684,'vocoroca'),fixo(1828,'lixo'),cova(1983,2068,'bueiro'),cova(2126,2208,'bueiro'),placa(2383,'SEGURO'),cova(2428,2512,'vocoroca'),cai(2614,89,10,'raio'),atras(2882,2631,162,'enxurrada',3625),cova(3058,3144,'bueiro'),fixo(3303,'lixo'),fixo(3492,'lixo'),enfeite(3786,'lixo'),cova(3826,3884,'bueiro'),cova(4026,4102,'bandeira'),baixo(4230,4339,'fio'),cova(4368,4438,'bueiro'),vento(4563,5023,-75),fixo(4677,'lixo'),cova(4898,4973,'vocoroca')]],
+ ["Quem mora na água",[4886],[agua(300,520,'enchente'),boca(330,372,'jacare'),plat(385,425,.35,'canoa'),surge(700,'arraia',{h:30}),espera(920,'capivara'),surge(1219,'esgoto'),surge(1338,'esgoto',{p:43,dur:.8}),fixo(1528,'lixo'),voa(1538,'telha',{v:533}),rola(1844,'pneu',{v:299}),cova(2027,2113,'bueiro'),surge(2276,'esgoto',{p:55}),voa(2426,'telha',{v:551}),surge(2616,'arraia'),fixo(2805,'lixo'),cova(2987,3078,'bueiro'),cova(3123,3213,'bueiro'),agua(3327,3418,'enchente'),cova(3562,3632,'vocoroca'),rola(3775,'tora',{v:309}),rola(3876,'tora',{v:369}),liso(4204,4641),fixo(4311,'lixo'),cova(4517,4591,'vocoroca')]],
+ ["Barranco molhado",[5246],[liso(260,900),cai(360,95,16,'pedra'),cova(600,655,'vocoroca'),rola(720,'tora',{v:260}),espera(1311,'capivara'),voa(1377,'telha',{v:552}),cai(1632,90,10,'raio'),cai(1790,-11,45,'poste',{T:.6}),baixo(2048,2135,'fio'),cova(2152,2243,'vocoroca'),fixo(2418,'lixo'),cai(2558,90,10,'raio'),rola(2824,'pneu',{v:352}),rola(2973,'tora',{v:454,lado:-1,d:280}),atras(3240,2980,165,'enxurrada',3990),fixo(3400,'lixo'),cova(3586,3676,'bueiro'),fixo(3823,'lixo'),fixo(4178,'lixo'),cova(4220,4278,'bueiro'),cova(4412,4493,'vocoroca'),voa(4498,'telha',{v:585}),ciclo(4770,4820,1.6,.8,'granizo'),ciclo(4941,4991,1.6,.8,'granizo',{o:1.1})]],
+ ["Quase",[640,5107],[cai(280,90,10,'raio',{T:.45}),cova(625,700,'enchente'),voa(800,'telha',{v:520}),atras(760,560,170,'enxurrada',1340),fixo(1100,'lixo'),cova(1230,1300,'bueiro'),liso(1477,1871),voa(1514,'telha',{v:568}),cova(1756,1821,'vocoroca'),cova(2019,2091,'bueiro'),voa(2192,'telha',{v:535}),voa(2461,'telha',{v:554}),surge(2629,'esgoto'),baixo(2785,2899,'fio'),agua(3030,3113,'enchente'),rola(3272,'tora',{v:332}),cova(3446,3530,'bueiro'),fixo(3703,'lixo'),fixo(3819,'lixo'),fixo(3946,'lixo'),vento(4095,4487,-83),fixo(4197,'lixo'),cova(4381,4437,'vocoroca'),surge(4687,'esgoto'),surge(4805,'arraia',{p:50,dur:.8})]]
+].map(([nome,fim,e,mastro])=>({nome,fim,e,mastro}));
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),c=cv.getContext('2d');
+const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* ---------- memória do aparelho ---------- */
+let M={n:0,rec:0,som:true,win:0,fase:1,at:1,ten:{},pul:{},rp:{}};
+try{Object.assign(M,JSON.parse(localStorage.getItem('quase-la')||'{}'))}catch(e){}
+const salvar=()=>{try{localStorage.setItem('quase-la',JSON.stringify(M))}catch(e){}};
+/* ---------- som ---------- */
+let A=null;
+const ligar=()=>{if(!A)try{A=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(A&&A.state=='suspended')A.resume().catch(()=>{})};
+function nota(f,f2,d,q=0,tp='triangle',v=.13){if(!A||!M.som)return;const o=A.createOscillator(),g=A.createGain(),t=A.currentTime+q;o.type=tp;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(A.destination);o.start(t);o.stop(t+d)}
+function chiado(d,v){if(!A||!M.som)return;const b=A.createBuffer(1,A.sampleRate*d,A.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);const s=A.createBufferSource(),g=A.createGain(),f=A.createBiquadFilter();f.type='lowpass';f.frequency.value=1400;s.buffer=b;g.gain.value=v;s.connect(f).connect(g).connect(A.destination);s.start()}
+const SOM={pulo:()=>nota(260,560,.13),toc:()=>nota(190,90,.09,0,'square',.07),preso:()=>nota(300,120,.2),boia:()=>{nota(520,520,.1);nota(780,780,.2,.1)},fura:()=>{chiado(.7,.35)},cai:()=>nota(1500,300,.55,0,'sine',.09),pof:()=>{chiado(.2,.6);nota(110,45,.25)},chuva:()=>chiado(5,.22),ri:()=>[0,.1,.2].forEach(q=>nota(700,520,.08,q)),
+ morte:()=>{chiado(.1,.4);nota(330,310,.17,.05,'sawtooth',.06);nota(294,275,.17,.24,'sawtooth',.06);nota(247,150,.5,.43,'sawtooth',.06)},ganhou:()=>[392,523,659,784].forEach((f,i)=>nota(f,f,.22,i*.13))};
+/* ---------- entrada ---------- */
+const I={l:0,r:0,d:0,j:0},tec={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',ArrowDown:'d',s:'d',ArrowUp:'j',w:'j',' ':'j'},kb={},pt=new Map();
+const junta=()=>{for(const k in I){const v=!!kb[k]||[...pt.values()].includes(k);I[k]=v}document.querySelectorAll('#pad button').forEach(b=>b.classList.toggle('on',I[b.dataset.k]))};
+let modo='ini',s=novaF(Math.min(M.at,99)),avisoAte=0,prox=0;
+addEventListener('keydown',e=>{const k=tec[e.key.length==1?e.key.toLowerCase():e.key];
+ if(modo=='menu'){if(e.key=='Escape')fechar();return}
+ if(modo!='jogo'){if((k=='j'||k=='r')&&!e.repeat&&e.target.tagName!='BUTTON'){e.preventDefault();if(modo=='ini')abrir(M.at)}return}
+ if(!k)return;e.preventDefault();ligar();if(!e.repeat){kb[k]=1;junta();tentar()}});
+addEventListener('keyup',e=>{const k=tec[e.key.length==1?e.key.toLowerCase():e.key];if(k){kb[k]=0;junta()}});
+const solte=()=>{for(const k in kb)kb[k]=0;pt.clear();junta()};
+addEventListener('blur',solte);document.addEventListener('visibilitychange',solte);
+const bot=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest?.('#pad button')?.dataset.k;
+$('pad').addEventListener('pointerdown',e=>{e.preventDefault();ligar();const k=bot(e);if(!k)return;try{e.target.releasePointerCapture(e.pointerId)}catch(x){}pt.set(e.pointerId,k);junta();if(modo=='ini')abrir(M.at);else tentar()});
+addEventListener('pointermove',e=>{if(pt.has(e.pointerId)){const k=bot(e);if(k&&k!=pt.get(e.pointerId)){pt.set(e.pointerId,k);junta()}}});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(pt.delete(e.pointerId))junta()});
+addEventListener('contextmenu',e=>e.preventDefault());
+$('stage').addEventListener('pointerdown',e=>{if(modo!='jogo'||e.target.closest('button'))return;ligar();if(s.morto)return tentar();pt.set(e.pointerId,'j');junta()});
+/* ---------- fluxo ---------- */
+function hud(){$('nm').textContent=M.n;$('rc').textContent=M.at+'/100';$('bs').textContent=M.som?'Som':'Mudo';$('bs').setAttribute('aria-pressed',M.som)}
+const criar=()=>M.at==100?novo():novaF(M.at);
+const mensagem=(t,p)=>{const a=document.createElement('strong'),b=document.createElement('span');a.textContent=t;b.textContent=p;$('msg').replaceChildren(a,b)};
+function abrir(n){M.at=n;salvar();hud();comecar();const w=Math.floor((n-1)/10);
+ mensagem(n==100?'Quase Lá':FASES[n-1].nome,n==100?'Tudo de uma vez. Boa sorte.':(n%10==1?MUNDOS[w][0]+'. '+MUNDOS[w][1]:MUNDOS[w][0]+', fase '+n));avisoAte=T+(n%10==1?3:1.6)}
+function comecar(){ligar();$('pf').hidden=true;prox=0;avisoAte=0;s=criar();s.ja=!!I.j;cam=null;modo='jogo';$('ini').hidden=$('fim').hidden=true;$('msg').textContent='';document.activeElement?.blur?.()}
+function tentar(){if(s.morto&&s.morto.t>.75)comecar()}
+function eventos(){for(const e of s.ev){SOM[e]?.();
+ if(e=='pof'||e=='morte')treme=8;
+ if(e=='morte'){const k=s.morto.k,f=M.at;M.n++;M.ten[f]=(M.ten[f]||0)+1;avisoAte=0;if(f==100)M.rec=Math.max(M.rec,Math.min(99,Math.max(0,Math.floor(s.max/FIM*100))));$('pf').hidden=f==100||M.ten[f]<60;const pc=f==100?M.rec:Math.max(0,Math.min(99,Math.floor((s.max-60)/(Math.max(...s.L.fim)-60)*100)));M.rp[f]=Math.max(M.rp[f]||0,pc);salvar();hud();
+  mensagem(MORTES[k][0],MORTES[k][1]+' Chegou a '+(f==100?Math.min(99,Math.max(0,Math.floor(s.max/FIM*100))):pc)+'%, recorde '+M.rp[f]+'%.')}
+ if(e=='ganhou'&&s.L){M.fase=Math.max(M.fase,M.at+1);salvar();mensagem('Passou!','');prox=T+1.1}
+ if(e=='ganhou'&&!s.L){M.rec=100;M.win++;salvar();hud();setTimeout(()=>{if(!s.venceu)return;modo='fim';$('ft').textContent=(M.n==1?'Foi só 1 morte.':'Foram só '+M.n+' mortes.');$('fim').hidden=false},1500)}
+ }s.ev.length=0}
+$('bi').onclick=()=>abrir(M.at);$('bf').onclick=()=>abrir(1);
+$('pf').onclick=()=>{const n=M.at;M.pul[n]=1;M.fase=Math.max(M.fase,n+1);abrir(n+1);$('pf').blur()};
+let volta='ini';const fechar=()=>{$('menu').hidden=true;modo=volta};
+$('ba').onclick=()=>{if(modo=='menu')return fechar();volta=modo;modo='menu';solte();const nos=[];
+ MUNDOS.forEach((w,i)=>{const t=document.createElement('h3'),d=document.createElement('div');t.textContent=M.fase>i*10?w[0]:'?';for(let n=i*10+1;n<=i*10+10;n++){const b=document.createElement('button');b.textContent=n;b.disabled=n>M.fase;if(n==M.at)b.className='at';b.setAttribute('aria-label','Fase '+n+(n>M.fase?', fechada':''));b.onclick=()=>{$('menu').hidden=true;abrir(n)};d.append(b)}nos.push(t,d)});
+ $('lista').replaceChildren(...nos);$('menu').hidden=false;$('ba').blur();$('lista').querySelector('.at')?.scrollIntoView({block:'center'})};
+$('bx').onclick=fechar;
+$('bs').onclick=()=>{M.som=!M.som;ligar();salvar();hud();$('bs').blur()};
+/* ---------- traço ---------- */
+const INK='#1b1b1b',RED='#e0322b',CZ='#d9d9d9',CM='#8a8a8a';
+let W=0,H=0,E=1,cam=null,camY=0,treme=0,boil=0,seed=0,T=0;
+const rr=()=>{seed=(seed*16807+11)%2147483647;return seed/2147483647-.5};
+function tr(p,o={}){ // linha torta passando por pontos [x,y,...]
+ const j=o.j??1.3;c.beginPath();const q=[];for(let i=0;i<p.length;i+=2)q.push([p[i]+rr()*j,p[i+1]+rr()*j]);
+ if(o.r){q.forEach((p,i)=>c[i?'lineTo':'moveTo'](...p));if(o.f)c.closePath()}
+ else if(o.f){const n=q.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];c.moveTo(...m(q[n-1],q[0]));for(let i=0;i<n;i++)c.quadraticCurveTo(...q[i],...m(q[i],q[(i+1)%n]));c.closePath()}
+ else{c.moveTo(...q[0]);for(let i=1;i<q.length-1;i++)c.quadraticCurveTo(...q[i],(q[i][0]+q[i+1][0])/2,(q[i][1]+q[i+1][1])/2);c.lineTo(...q[q.length-1])}
+ if(o.c){c.fillStyle=o.c;c.fill()}if(o.w!==0){c.strokeStyle=o.s||INK;c.lineWidth=o.w||2.4;c.stroke()}}
+const ov=(x,y,a,b,o={})=>{const p=[];for(let i=0;i<9;i++){const t=i/9*6.283;p.push(x+Math.cos(t)*a*1.06,y+Math.sin(t)*b*1.06)}tr(p,{f:1,c:'#fff',j:1,...o})};
+const pto=(x,y,r=1.6,k=INK)=>{c.fillStyle=k;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+const em=(x,y,f,a=0,ex=1,ey=1)=>{c.save();c.translate(x,y);c.rotate(a);c.scale(ex,ey);f();c.restore()};
+const txt=(t,x,y,z=16,k=INK)=>{c.fillStyle=k;c.font=z+'px "Gochi Hand",cursive';c.textAlign='center';c.fillText(t,x,y)};
+/* boneco mole: tudo é macarrão */
+function boneco(o){const{v=0,ch=true,ab=false,mole=0,boia=false,olho=0}=o,f=T*13,an=Math.abs(v)>12&&ch,k=an?Math.sin(f):0,k2=an?Math.sin(f+3.14):0,bal=Math.sin(T*3)*1.5;
+ const h=ab?-15:-27+(an?Math.abs(Math.sin(f))*2:0),q=ab?-7:-13;
+ const lx=ab?3:0;
+ if(ch){tr([0,q,4+k*6,q/2,k*11-2,Math.min(0,-k2*5),k*11+5,Math.min(0,-k2*5)]);tr([0,q,4+k2*6,q/2,k2*11-2,Math.min(0,-k*5),k2*11+5,Math.min(0,-k*5)])}
+ else{const w=Math.sin(T*22)*4;tr([0,q,-6,q+5+w,-12,q+9-w,-9,q+13]);tr([0,q,5,q+7-w,2,q+12+w,8,q+14])}
+ tr([0,q,-3+mole,(q+h)/2,lx,h],{w:3.4});
+ const bw=ch?(an?k*8:bal):-14,b2=ch?(an?k2*8:-bal):-16;
+ tr([lx,h+3,-7,h+8,-10+bw*.6,h+13+(ch?0:-20),-12+bw,h+17+(ch?0:-30)]);tr([lx,h+3,6,h+9,8+b2*.6,h+12+(ch?0:-20),12+b2*.4,h+17+(ch?0:-32)]);
+ const cx=lx+3+bal*.5,cy=h-9+(an?Math.abs(k)*1.5:0);
+ tr([lx-1,h+1,-8-Math.abs(v)*.03,h+1+Math.sin(T*9)*3,-14-Math.abs(v)*.04,h+3+Math.sin(T*9+1)*4],{s:RED,w:4.5});
+ ov(cx,cy,9,8.5);
+ if(olho){for(const e of[0,6]){tr([cx+e-2,cy-3,cx+e+2,cy+1],{w:1.6,j:.4});tr([cx+e+2,cy-3,cx+e-2,cy+1],{w:1.6,j:.4})}tr([cx,cy+5,cx+3,cy+4,cx+6,cy+5],{w:1.6,j:.4})}
+ else{ov(cx+1,cy-2,2.6,3,{w:1.3,j:.3});ov(cx+6,cy-2,2.6,3,{w:1.3,j:.3});pto(cx+2,cy-1.5,1.2);pto(cx+7,cy-1.5,1.2);tr([cx+1,cy+4,cx+4,cy+(ch?4.5:6),cx+6,cy+4],{w:1.6,j:.4})}
+ tr([cx-3,cy-8,cx-5,cy-13,cx-8,cy-12],{w:1.8});tr([cx,cy-8,cx+1,cy-14,cx-2,cy-15],{w:1.8});
+ if(boia){ov(0,q-2,14,6,{c:RED});tr([-7,q-7,-6,q+3],{s:'#fff',w:3});tr([6,q-7,7,q+3],{s:'#fff',w:3})}
+}
+/* bichos */
+function gaviao(b=1){const a=Math.sin(T*24)*14*b;tr([0,0,14,-12-a,34,-10-a*1.5,20,2],{c:CZ});tr([10,3,24,8,36,3,24,0],{f:1,c:CZ});ov(0,0,15,8);ov(-14,-3,7,6);tr([-20,-4,-27,-1,-20,1],{f:1,c:RED});tr([-18,-7,-12,-5],{w:2.4,j:.3});pto(-15,-3,1.6);tr([-3,8,-5,15,-9,17]);tr([3,8,3,15,-1,18])}
+function tatuPe(){ov(0,-12,19,12,{c:CZ});for(const i of[-8,-2,4])tr([i,-23,i+3,-12,i,-1],{w:1.6});ov(-19,-11,8,5);pto(-22,-12);tr([-16,-16,-17,-22,-13,-17]);tr([18,-8,27,-6,32,-2]);const k=Math.sin(T*30)*4;tr([-8,-1,-8+k,5]);tr([8,-1,8-k,5])}
+function bolaT(){ov(0,0,12,12,{c:CZ});for(const a of[0,1,2])tr([-9+a*6,-8,-5+a*6,0,-9+a*6,8],{w:1.6})}
+function arvore(x,h,f){tr([x-5,0,x-2,-h/2,x+f,-h],{w:3});tr([x+7,0,x+6,-h/2,x+f+5,-h],{w:3})}
+function vaca(){ov(0,-26,38,20);ov(-14,-32,10,7,{c:INK});ov(14,-22,9,8,{c:INK});ov(-42,-36,13,11);ov(-49,-31,8,6,{c:CZ});pto(-44,-40,2);pto(-37,-40,2);tr([-46,-46,-50,-53]);tr([-35,-46,-31,-53]);for(const i of[-24,-12,14,26])tr([i,-9,i+1,0],{w:3.4});tr([37,-30,46,-24,44,-12])}
+function capivara(a){ov(0,-20,29,17,{c:CZ});ov(-28,-31,15,11,{c:CZ});ov(-22,-42,4,4,{c:CZ});tr([-34,-34,-30,-34],{w:2});pto(-41,-32,1.6);tr([-40,-26,-34,-25]);const k=a?Math.sin(T*10)*4:0;for(const i of[-16,-7,10,19])tr([i,-5,i+(i%2?k:-k),0],{w:3.4})}
+function onca(ac){ov(0,-15,34,ac?16:13);for(const[a,b]of[[-14,-18],[-2,-22],[10,-16],[20,-20],[2,-11],[-10,-10]])ov(a,b,3.4,2.6,{w:1.8});tr([33,-14,46,-10,50,-20,44,-26],{w:3.6});
+ ov(-32,-17,14,12);ov(-40,-28,4,4);ov(-25,-29,4,4);if(ac){pto(-37,-20,2.4,RED);pto(-28,-20,2.4,RED);tr([-42,-13,-36,-5,-26,-6,-23,-13],{f:1,c:RED});tr([-39,-12,-37,-8,-34,-12],{w:1.6});tr([-20,-6,-34,4,-48,0],{w:4})}else{tr([-39,-18,-36,-16,-33,-18],{w:1.8});tr([-30,-18,-27,-16,-24,-18],{w:1.8});for(let i=0;i<3;i++)txt('z',-44-i*9+Math.sin(T*2+i)*2,-38-i*13,14+i*4,CM)}}
+function tamandua(d){if(d){ov(0,-12,28,11,{c:CZ});tr([-26,-12,-44,-6,-54,-2],{w:4});tr([24,-14,40,-24,52,-8],{w:5});txt('z',-40,-24,18,CM);return}
+ tr([8,-14,30,-8,44,-22,50,-4,22,-2],{f:1,c:CZ});ov(0,-34,15,27,{c:CZ});tr([-6,-54,0,-36,8,-20],{w:6});const a=Math.sin(T*9)*4;tr([-6,-50,-24,-58+a,-32,-76+a],{w:5});tr([6,-50,20,-62-a,22,-82-a],{w:5});tr([-32,-76+a,-36,-82+a]);tr([22,-82-a,26,-88-a]);ov(-3,-66,8,8,{c:CZ});tr([-8,-66,-22,-62,-34,-54],{w:5});tr([-34,-54,-44,-50],{s:RED,w:2});pto(-5,-68,1.8);tr([-6,-8,-9+a,0],{w:5});tr([7,-8,9-a,0],{w:5})}
+function tronco(w){tr([-w/2,1,-w/2+4,9,w/2-4,9,w/2,1,w/2-3,-1,-w/2+3,-1],{f:1,c:CZ});tr([-w/3,3,w/6,4],{w:1.4})}
+function jacare(b){tronco(46);if(b){tr([-26,2,-20,-46,-6,-54,-8,-2],{f:1,c:CZ});tr([26,2,20,-46,6,-54,8,-2],{f:1,c:CZ});for(let i=0;i<4;i++){tr([-9,-12-i*10,-2,-9-i*10,-8,-6-i*10],{w:1.7});tr([9,-12-i*10,2,-9-i*10,8,-6-i*10],{w:1.7})}pto(-19,-40,2.4,RED);pto(19,-40,2.4,RED)}else{const p=(T%4)>3.6;pto(-15,-2.5,p?.6:1.6)}}
+function piranha(){ov(0,0,11,14,{c:CZ});tr([-7,13,0,22,8,13],{f:1,c:CZ});tr([-7,-5,-3,-9,0,-5,3,-9,7,-5],{w:1.8});pto(-4,1,2,RED);pto(5,1,2,RED)}
+function bandeira(foge,t){tr([0,0,1,-45,0,-88],{w:3.4});const o=Math.sin(T*6)*3;tr([1,-90,24,-92+o,56,-88-o,54,-72,55,-57-o,24,-60+o,1,-58],{c:RED});txt(t,27,-70,14,'#fff');if(foge){const k=Math.sin(T*28)*8;tr([0,-4,k,4,k+5,4]);tr([0,-4,-k,4,-k+5,4])}}
+/* ---------- cena ---------- */
+function chao(a,b){const ps=pits(s),be=[];for(const p of ps)if(p[2]=='buraco'||p[2]=='bandeira'||(s.morto&&s.morto.k==p[2]))be.push(p); // armadilha escondida não quebra o traço do chão
+ if(a<500&&b>420)for(const i of[434,482])capim(i);be.push([1560,1770,'rio']);
+ let x=a;const linha=(m,n)=>{if(n<=m)return;const p=[];for(let i=m;i<n;i+=46)p.push(i,Math.sin(i*1.7)*.8);p.push(n,0);if(p.length<4)return;tr(p,{w:3});};
+ be.sort((m,n)=>m[0]-n[0]);
+ for(const[p,q,k]of be){if(q<a||p>b)continue;linha(x,p);x=q;const sei=s.morto&&s.morto.k==k;
+  if(k=='pantano'){if(sei){tr([p,0,p+12,5,p+40,6,q-12,5,q,0],{c:'#eee'});for(let i=0;i<4;i++){const r=(T*.7+i*.27)%1;ov(p+14+i*17,4-r*4,1+r*4,1+r*4,{w:1.3,j:.3})}}else{linha(p,q);}}
+  else if(k=='falso'){if(sei)buraco(p,q);else linha(p,q)}
+  else if(k=='rio'){for(let j=0;j<3;j++){const l=[];for(let i=p;i<=q;i+=14)l.push(i,9+j*13+Math.sin(i*.12+T*3+j)*2);tr(l,{w:j?1.4:2.2,s:j?CM:INK})}tr([p,0,p+2,30,p,60]);tr([q,0,q-2,30,q,60])}
+  else buraco(p,q)}
+ linha(x,Math.min(b,4330));
+ c.globalAlpha=.55;for(let i=Math.floor(a/64)*64;i<b;i+=64){if(i>4330||be.some(p=>i>p[0]-14&&i<p[1]&&(p[2]!='falso')))continue;const o=(i*7919%37);tr([i+o*.3,14+o%9,i+9+o*.3,13+o%9],{w:1.5,s:CM});if(o%3==0)tr([i+28,0,i+26,-5,i+24,-8],{w:1.5,s:CM})}c.globalAlpha=1}
+function buraco(p,q){const g=c.createLinearGradient(0,0,0,90);g.addColorStop(0,'#1b1b1b');g.addColorStop(1,'#1b1b1b00');c.fillStyle=g;c.fillRect(p,1,q-p,90);tr([p,0,p+2,24,p,60]);tr([q,0,q-2,24,q,60])}
+function fundo(a,b){// morros longe, em paralaxe
+ const o=a*.7;for(let i=Math.floor((a-o)/210)*210;i<b-o+210;i+=210){const h=26+Math.abs(i*31%47);tr([i+o,-1,i+o+50,-h*.8,i+o+105,-h,i+o+160,-h*.7,i+o+210,-1],{s:'#dcdcdc',w:2.2,j:.8})}
+ const n=a*.85;for(let i=Math.floor((a-n)/330)*330;i<b-n+330;i+=330){const y=-215-Math.abs(i*13%60);tr([i+n,y,i+n+12,y-16,i+n+34,y-20,i+n+52,y-12,i+n+70,y-8,i+n+74,y+3,i+n+36,y+5],{f:1,c:'#fff',s:CZ,w:2.2,j:.8})}}
+function capim(x){tr([x,0,x-3,-7,x-6,-10],{w:1.8});tr([x+3,0,x+4,-9,x+7,-13],{w:1.8})}
+function cena(a,b){const vis=(x,m=120)=>x>a-m&&x<b+m;
+ fundo(a,b);chao(a,b);
+ if(vis(-270)){tr([-330,0,-332,-60,-329,-130],{w:3});arvore(-290,86,22);tr([-268,-86,-255,-84],{w:3});if(!s.boia&&!s.furou){ov(-256,-60,13,13,{c:RED});ov(-256,-60,6,6);tr([-256,-84,-256,-73],{w:1.6})}}
+ if(vis(-60)){tr([-60,0,-59,-34],{w:3});tr([-108,-60,-60,-62,-12,-60,-8,-46,-12,-32,-60,-31,-108,-32,-112,-46],{f:1,c:'#fff'});txt('não é por aqui',-60,-42,13)}
+ if(vis(150)){tr([150,0,151,-34],{w:3});tr([112,-58,190,-60,202,-46,190,-33,112,-33],{f:1,c:'#fff'});txt('chegada',152,-41,16)}
+ for(const x of[240,330,640,700,900,1010,2060,2130,2440,2640,2720,3000,3040,3380,3620,3800,3880])if(vis(x))capim(x);
+ // toca do tatu
+ if(vis(760)){if(s.preso||s.bola)ov(760,1,13,4,{c:INK});else capim(748);
+  if(s.preso&&s.preso.t>.55){const t=s.preso.t-.55;if(t<.4)em(760+30-t*40,-t*26,tatuPe);else em(760-(t-.4)*300,0,tatuPe)}}
+ if(s.bola&&s.bola.t>.3&&s.bola.x<1555)em(s.bola.x,-12,bolaT,s.bola.x/12);
+ if(vis(1165,160)){arvore(1150,150,20);for(const t of[[-60,20],[-44,-22],[10,-36],[62,-14],[68,26],[-14,40]])tr([1172,-152,1172+t[0]*.6,-162+t[1]*.4,1172+t[0],-150+t[1]],{w:4});ov(1166,-146,6,6,{c:CM})}
+ if(s.coco)ov(s.coco.x,s.coco.y,9,9,{c:CM});else if(vis(1175))ov(1177,-145,8,8,{c:CM});
+ if(vis(1330)){tr([1330,0,1331,-36],{w:3});tr([1298,-64,1364,-65,1364,-36,1298,-35],{f:1,c:'#fff'});txt('PULE!',1331,-44,20,RED)}
+ if(vis(1400,160)){arvore(1440,120,-18);tr([1424,-118,1390,-128,1360,-120],{w:3});ov(1424,-140,50,28);const z=s.morto&&s.morto.k=='vespa';ov(1376,-100,12,15,{c:CZ});tr([1366,-104,1386,-104],{w:1.4});tr([1366,-97,1386,-97],{w:1.4});if(z)for(let i=0;i<14;i++)pto(s.morto.x+Math.sin(T*9+i*2)*26,s.y-28+Math.cos(T*11+i*3)*24,2.4,i%2?INK:RED)}
+ if(vis(1660,200)){if(s.tronco<.8)em(1632.5,Math.max(0,s.tronco-.45)*22,()=>tronco(55));em(1710,0,()=>jacare(s.morto&&s.morto.k=='jacare'))}
+ if(vis(s.capi.x)){const k=s.morto&&s.morto.k=='capivara';em(s.capi.x,k?-Math.sin(Math.min(1,s.morto.t*3)*3.14)*40:s.capi.s?-4:0,()=>capivara(s.capi.s),0,s.capi.s?-1:1,1);if(!s.capi.s&&s.capi.t>.2&&!k)txt('.'.repeat(1+Math.floor(s.capi.t*2)),1938,-54,30)}
+ if(s.vaca&&vis(s.vaca.x)){const w=s.vaca,h=Math.max(0,.6-w.t)*620;c.globalAlpha=.25;ov(w.x,2,w.ok?40:12+w.t*48,4,{c:INK,w:0});c.globalAlpha=1;em(w.x,-h,vaca,w.ok?0:.12)}
+ if(vis(s.bf.x)){em(s.bf.x,s.bf.ab?2:0,()=>bandeira(s.bf.foge,'chegada'));if(s.bf.ab)txt('ha ha',s.bf.x+20,-100,20)}
+ if(vis(3200,160)){const o=s.onca,k=s.morto&&s.morto.k=='onca';let ox=3215;if(o.ac)ox+=(s.x+34-3215)*Math.min(1,o.ac/.42);em(ox,o.ac&&o.ac<.42?-Math.sin(o.ac/.42*3.14)*40:0,()=>onca(o.ac),0,o.ac&&s.x>3215&&!k?-1:1,1)}
+ if(vis(3480,160)){arvore(3530,104,-10);tr([3520,-100,3500,-84,3482,-58,3476,-30],{w:3});for(const[p,q]of[[3500,-84],[3491,-72],[3483,-58],[3479,-46],[3476,-32]]){tr([p,q,p-9,q-4],{w:1.8});tr([p,q,p+8,q+5],{w:1.8})}ov(3526,-116,32,20)}
+ if(s.tam&&vis(s.tam.x))em(s.tam.x,0,()=>tamandua(s.tam.t>=2));
+ // palafita e bandeira de verdade
+ if(b>4300){for(const x of[4345,4460,4580,4685])tr([x,-188,x+1,-90,x,0],{w:4});tr([4328,-190,4420,-191,4560,-189,4702,-190,4702,-181,4560,-180,4328,-181],{c:'#fff',w:3});
+  const q=s.ban,g=q.q<0?0:-Math.min(1,(q.q/.6)**2)*1.5;em(q.x,-190,()=>bandeira(q.foi&&q.x<4600,s.venceu?'chegou':'chegada'),g)}
+}
+function cheia(a,b){const n=nivel(s);if(n<=0)return;const l=[];for(let i=a-10;i<=b+14;i+=14)l.push(i,-n+Math.sin(i*.07+T*3)*2.5);
+ c.beginPath();c.moveTo(a-10,80);for(let i=0;i<l.length;i+=2)c.lineTo(l[i],l[i+1]);c.lineTo(b+20,80);c.fillStyle='#8a8a8a55';c.fill();tr(l,{w:2.6})}
+function jogador(){const m=s.morto;
+ if(!m){const ch=s.ch;em(s.x,s.y+(s.preso?7:0),()=>boneco({v:s.vx,ch,ab:s.ab,boia:s.boia}),s.boia&&nivel(s)>24&&s.x<4330?Math.sin(T*3)*.12:0,s.dir,1);return}
+ const t=m.t,b={olho:1,ab:false,ch:false,boia:s.boia};
+ switch(m.k){
+ case'pantano':case'chuva':case'furou':c.save();if(m.k=='pantano'){c.beginPath();c.rect(m.x-60,-90,120,93);c.clip()}em(m.x,(m.k=='pantano'?t*34:m.y+t*14),()=>boneco(b),Math.sin(t*5)*.15);c.restore();if(m.k!='pantano')for(let i=0;i<3;i++)ov(m.x+4+i*4,m.y-46-((t*50+i*17)%60),3,3,{w:1.4});break;
+ case'gaviao':case'urubu':em(m.x-t*150,m.y-t*130,()=>boneco(b),Math.sin(t*8)*.3);if(m.k=='gaviao')em(m.x-t*150,m.y-46-t*130,()=>gaviao());else em(m.x-t*150,m.y-50-t*130,()=>gaviao(.8));break;
+ case'tatu':case'bola':case'coco':case'vaca':case'mastro':em(m.x,m.k=='mastro'?-190:0,()=>boneco({olho:1,ch:true}),0,1.7,.22);for(let i=0;i<3;i++)txt('*',m.x+Math.cos(t*5+i*2.1)*20,(m.k=='mastro'?-190:0)-16+Math.sin(t*5+i*2.1)*5,22,RED);break;
+ case'vespa':em(m.x+t*50,Math.min(0,m.y+t*90),()=>boneco(b),t*3);break;
+ case'jacare':if(t<.12)em(m.x,m.y,()=>boneco(b));break;
+ case'capivara':em(m.x-t*230,m.y-t*420+t*t*220,()=>boneco(b),-t*9);break;
+ case'onca':case'tamandua':case'piranha':em(m.x+Math.sin(t*40)*Math.max(0,3-t*4),m.y,()=>boneco({...b,ch:true}),m.k=='onca'?-Math.min(1.5,t*7):0);break;
+ default:em(m.x,m.y+t*260,()=>boneco(b),t*3)}}
+function chuva(f){if(!f&&s.chuva<0)return;c.fillStyle='rgba(60,60,60,'+(f?.05:Math.min(.13,s.chuva*.1))+')';c.fillRect(0,0,W,H);c.strokeStyle='#5558';c.lineWidth=1.6;c.beginPath();for(let i=0;i<90;i++){const x=(i*97.3+T*-160)%W,X=x<0?x+W:x,y=(i*53.7+T*(800+i%7*60))%H;c.moveTo(X,y);c.lineTo(X-5,y+18)}c.stroke()}
+function desenha(){
+ boil=calmo?1:Math.floor(T*6);seed=boil*7+13;
+ const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;
+ if(cv.width!=Math.round(W*d)||cv.height!=Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+ E=Math.min(W/330,H/300);const lw=W/E;
+ const ax=s.x-lw*.4+(s.dir>0?0:-lw*.12),ay=Math.min(0,s.y+(!s.L&&s.x>3950?20:90));if(cam===null){cam=ax;camY=0}cam+=(ax-cam)*.12;camY+=(Math.min(0,ay)-camY)*.08;
+ c.setTransform(d,0,0,d,0,0);c.fillStyle='#fff';c.fillRect(0,0,W,H);c.lineCap=c.lineJoin='round';
+ const tx=calmo?0:Math.sin(T*90)*treme,ty=calmo?0:Math.cos(T*70)*treme;treme*=.86;
+ c.save();c.translate(tx,H*.78+ty);c.scale(E,E);c.translate(-cam,-camY);
+ if(s.L){cenaF(cam-20,cam+lw+20);jogadorF();if(s.uru>=0&&!s.morto){const t=s.uru/.7;em(s.x+(1-t)*220,s.y-50-(1-t)*200,()=>gaviao(.8))}}else{
+ cena(cam-20,cam+lw+20);
+ if(s.gav&&!(s.morto&&s.morto.k=='gaviao'))em(s.gav.x,s.gav.y,()=>gaviao());
+ if(s.pir&&s.pir.t<1.15){const t=s.pir.t;em(s.pir.x,-nivel(s)+18-Math.sin(Math.min(1,t/1.15)*3.14)*44,piranha)}
+ jogador();cheia(cam-20,cam+lw+20);
+ if(s.uru&&!s.morto){const t=s.uru.t/.7;em(s.uru.x+(1-t)*220,s.y-50-(1-t)*200,()=>gaviao(.8))}
+ }
+ c.restore();if(s.L){if(s.n>90)chuva(1)}else chuva();
+}
+/* ---------- desenho das fases ---------- */
+let COR='#2f8f5b';
+const LIQ={lama:'#e6e0d6',rio:'#cfe3f2',chorume:'#8b8069',esgoto:'#cfc9b4',barrenta:'#dcc08e',enchente:'#b9c8dc',areia:'#eee0b8'};
+const roda=(x,y,r)=>{ov(x,y,r,r,{c:INK});ov(x,y,r*.45,r*.45)};
+const fogo=(h,w=12)=>{const a=Math.sin(T*17)*3,b=Math.cos(T*13)*3;tr([-w,0,-w*.9,-h*.5,-w*.3+a,-h*.6,b,-h,w*.4-a,-h*.55,w*.9,-h*.45,w,0],{f:1,c:'#ef7d1a',j:.8});tr([-w*.4,0,-w*.3,-h*.3,a*.5,-h*.5,w*.4,-h*.25,w*.4,0],{f:1,c:'#ffd34d',w:1.4,j:.5})};
+const carroD=(cor)=>{tr([-32,-8,-32,-20,-18,-22,-10,-35,14,-35,22,-21,32,-19,32,-8],{f:1,c:cor});tr([-10,-22,-7,-31,2,-31,2,-22],{f:1,c:'#fff',w:1.6});roda(-18,-6,7);roda(18,-6,7)};
+const S={
+ bola:()=>em(0,-12,bolaT,T*-9),coco:()=>ov(0,-9,9,9,{c:'#a9825a'}),
+ pneu:()=>roda(0,-13,14),fardo:()=>{ov(0,-14,14,14,{c:'#ead27a'});ov(0,-14,7,7,{c:'#ead27a',w:1.4});pto(0,-14)},
+ tora:()=>{ov(0,-13,14,13,{c:'#6b4a35'});ov(0,-13,7,6,{c:'#ef7d1a',w:1.5});em(0,-22,()=>fogo(18,8))},
+ anta:()=>{ov(0,-20,25,14,{c:'#b9a89a'});ov(-26,-27,12,9,{c:'#b9a89a'});tr([-36,-28,-45,-24,-44,-18],{w:5});ov(-20,-37,3,5);pto(-30,-29);const k=Math.sin(T*22)*7;for(const i of[-14,-6,10,17])tr([i,-8,i+(i%4?k:-k),0],{w:3.4})},
+ javali:()=>{ov(0,-16,22,13,{c:'#6d5c50'});ov(-22,-15,11,8,{c:'#6d5c50'});tr([-30,-10,-35,-16],{s:'#fff',w:4});tr([-30,-10,-35,-16],{w:1.6});for(let i=-14;i<14;i+=6)tr([i,-27,i-3,-34],{w:2});pto(-24,-18,1.8,RED);const k=Math.sin(T*26)*6;for(const i of[-12,-4,8,15])tr([i,-6,i+(i%4?k:-k),0],{w:3})},
+ boi:()=>{vaca()},capivara:()=>capivara(0),
+ moto:()=>{roda(-17,-8,9);roda(17,-8,9);tr([-17,-8,-8,-22,8,-20,17,-8,-2,-10,-8,-22],{c:COR});tr([-10,-22,-15,-30,-20,-29]);tr([6,-20,2,-36,-6,-28,-14,-29],{w:3.4});ov(1,-43,8,8,{c:COR});tr([-6,-44,0,-44],{w:3})},
+ carro:()=>carroD('#9fb3c4'),
+ caminhao:()=>{tr([-14,-8,-14,-44,38,-44,38,-8],{f:1,r:1,c:'#dfe3e6'});tr([-36,-8,-36,-24,-30,-36,-15,-36,-15,-8],{f:1,c:RED});tr([-32,-24,-28,-33,-20,-33,-20,-24],{f:1,c:'#fff',w:1.5});for(const x of[-25,8,26])roda(x,-7,8)},
+ redemoinho:()=>{for(let i=0;i<7;i++)ov(Math.sin(T*9+i)*4,-4-i*7,4+i*3,3,{c:'#efd9b0',w:1.7})},
+ peixe:()=>{ov(0,-8,15,8,{c:'#f0c33c'});tr([13,-8,24,-16,22,-8,24,0],{f:1,c:'#f0c33c'});pto(-8,-10);tr([-14,-6,-9,-5],{w:1.5})},
+ gaviao:()=>gaviao(),pombo:()=>{const a=Math.sin(T*26)*10;ov(0,0,11,7,{c:'#c5c9d6'});ov(-11,-6,5,5,{c:'#c5c9d6'});tr([-16,-6,-20,-4],{s:'#ef7d1a',w:3});pto(-12,-7);tr([-2,-4,6,-14-a,14,-10-a,8,0],{f:1,c:'#fff'})},
+ fagulha:()=>{ov(0,0,5,5,{c:'#ef7d1a'});ov(0,0,2,2,{c:'#ffd34d',w:0});tr([7,0,16,-3+Math.sin(T*20)*3,26,1],{s:'#ef7d1a'});tr([6,4,14,6,20,4],{s:'#ffb347',w:1.6})},
+ aviao:()=>{tr([-26,0,-18,-8,14,-7,30,-14,32,2,-18,6],{f:1,c:'#f3d64a'});tr([-6,-10,14,-15,16,-11,-4,-6],{f:1,c:'#fff'});tr([-8,4,14,9,16,5,-2,1],{f:1,c:'#fff'});const k=Math.sin(T*50)*11;tr([-28,-k,-28,k],{w:2});for(let i=0;i<5;i++)pto(18+i*8,12+i*3+Math.sin(T*9+i)*2,2,'#9aa53a')},
+ lata:()=>em(0,0,()=>{tr([-6,-10,6,-10,6,10,-6,10],{f:1,c:RED});tr([-6,-3,6,-3],{s:'#fff',w:2})},T*14),
+ sacola:()=>{const a=Math.sin(T*8)*3;tr([-11,-6,-13,10+a,12,11-a,11,-6,4,-3,-4,-3],{f:1,c:'#fff'});tr([-8,-6,-7,-16+a,-3,-5]);tr([8,-6,8,-16-a,3,-5])},
+ telha:()=>em(0,0,()=>{tr([-15,5,-10,-7,0,-9,10,-7,15,5,0,1],{f:1,c:'#c9663a'})},T*7),
+ galho:()=>{tr([-26,-6,-6,-10,12,-6,28,-11],{w:7,s:'#4a3527'});tr([0,-9,8,-22,14,-24],{w:3});tr([-12,-9,-18,-20],{w:3});em(-14,-8,()=>fogo(20,8));em(12,-8,()=>fogo(24,9))},
+ anzol:()=>{tr([0,-300,0,-22],{w:1.3,j:.3,s:CM});tr([0,-22,1,-6,-8,-2,-11,-10],{w:3});ov(0,-30,4,6,{c:RED})},
+ ar:()=>{tr([-18,-24,18,-24,18,0,-18,0],{f:1,r:1,c:'#eef0f2'});ov(-5,-12,8,8);const a=T*9;tr([-5-Math.cos(a)*7,-12-Math.sin(a)*7,-5+Math.cos(a)*7,-12+Math.sin(a)*7],{w:1.6});for(let i=0;i<3;i++)tr([8,-18+i*6,14,-18+i*6],{w:1.5})},
+ arvore:()=>{tr([-40,-8,0,-10,30,-8],{w:9,s:'#7a5a3c'});ov(-32,-20,26,20,{c:'#6fae6b'})},
+ pedra:()=>tr([-16,0,-18,-12,-8,-24,8,-23,17,-11,15,0],{f:1,c:'#bfb3a2'}),
+ sofa:()=>{tr([-28,-4,-29,-26,-22,-30,-20,-14,20,-14,22,-30,29,-26,28,-4],{f:1,c:'#b5785a'});tr([-20,-14,-18,-34,18,-34,20,-14],{f:1,c:'#c98c6d'});tr([-22,-4,-22,0]);tr([22,-4,22,0])},
+ poste:()=>{tr([-52,-6,0,-8,40,-6],{w:6,s:'#7a6a58'});tr([-34,-20,-34,6],{w:4});for(const y of[-18,4])pto(-34,y,3)},
+ raio:()=>tr([4,-330,-10,-220,8,-205,-8,-110,9,-96,0,0],{w:5,s:'#e8b100',j:4}),
+ vaca:()=>vaca(),
+ chama:()=>fogo(44,14),metano:()=>{fogo(58,18);tr([-16,0,0,-4,16,0],{w:3})},
+ arraia:()=>{ov(0,-7,19,7,{c:'#c2a98a'});pto(-6,-11);pto(4,-11);tr([16,-7,24,-18,12,-30],{w:3});tr([12,-30,7,-33],{s:RED,w:3})},
+ esgoto:()=>{for(let i=-1;i<2;i++)tr([i*4,0,i*7,-34-Math.sin(T*15+i)*6,i*17,-28],{w:7,s:'#a39a62'});ov(0,-46+Math.sin(T*12)*3,10,3,{c:'#8d8d8d'})},
+ mosquito:()=>{ov(0,-24,5,8,{c:INK});const a=Math.sin(T*50)*5;tr([0,-28,-14,-38+a,-16,-30],{w:1.6});tr([0,-28,14,-38-a,16,-30],{w:1.6});tr([-3,-31,-11,-25],{s:RED,w:2});for(const i of[-1,1])tr([i*4,-20,i*11,-14,i*10,-5],{w:1.4});for(const y of[-27,-22])tr([-4,y,4,y],{s:'#fff',w:1.4,j:.2})},
+ dinamite:()=>{const p=[];for(let i=0;i<14;i++){const a=i/14*6.28,R=i%2?46:22;p.push(Math.cos(a)*R,-22+Math.sin(a)*R*.8)}tr(p,{f:1,c:'#ffd34d',j:4});txt('BUM',0,-16,20,RED)},
+ cupim:()=>{tr([-15,0,-12,-14,-5,-23,3,-21,9,-13,15,0],{f:1,c:'#c98a5a'});pto(-3,-12);pto(4,-7);pto(-7,-5)},galhada:()=>{tr([-16,0,-6,-12,4,-20],{w:4,s:'#7a5a3c'});tr([14,0,2,-10,-10,-22],{w:4,s:'#7a5a3c'});tr([0,0,1,-24],{w:3,s:'#7a5a3c'})},
+ lixo:()=>{tr([-14,0,-16,-14,-5,-22,6,-22,16,-13,14,0],{f:1,c:'#3a3a3a'});tr([-4,-22,-7,-29]);tr([3,-22,8,-28])},
+ cerca:()=>{for(const x of[-12,12])tr([x,0,x,-31],{w:4});for(const y of[-10,-19,-27]){tr([-16,y,16,y],{w:1.8});for(const x of[-5,4])tr([x-2,y-3,x+2,y+3],{w:1.4})}},
+ cacto:()=>{tr([0,0,0,-34],{w:9,s:'#4d8a4b'});tr([0,-14,-11,-15,-11,-27],{w:6,s:'#4d8a4b'});tr([0,-18,10,-19,10,-29],{w:6,s:'#4d8a4b'});for(const y of[-8,-20,-30])tr([-6,y,6,y-2],{w:1.2})},
+ caco:()=>{tr([-13,0,-9,-19,-5,0],{f:1,c:'#a9d6bd'});tr([-4,0,3,-24,6,0],{f:1,c:'#a9d6bd'});tr([6,0,12,-14,14,0],{f:1,c:'#a9d6bd'})},
+ tamandua:()=>tamandua(false),
+ colheita:()=>{tr([-14,-14,-14,-46,34,-46,40,-14],{f:1,r:1,c:'#5fae4f'});tr([-10,-30,-10,-60,14,-60,14,-46],{f:1,c:'#fff'});em(-28,-14,()=>{ov(0,0,14,14,{c:'#f3d64a'});for(let i=0;i<4;i++)tr([-14,0,14,0].map((q,j)=>j%2?Math.sin(T*9+i)*0:q),{w:0});for(let i=0;i<6;i++){const a=T*-8+i*1.05;tr([0,0,Math.cos(a)*15,Math.sin(a)*15],{w:2.4})}});roda(4,-10,12);roda(30,-8,9)},
+ draga:()=>{tr([-10,-8,-14,-26,40,-26,36,-8],{f:1,c:'#caa15a'});tr([4,-26,4,-50,28,-50,28,-26],{f:1,c:'#fff'});tr([-12,-22,-30,-44,-34,-8],{w:7,s:'#8a8a8a'});const g=Math.sin(T*18)*5;tr([-44,-g,-34,-14,-24,-g],{w:4});txt('NHAC',-34,-52,14,RED)}
+};
+const ESC={galho:60,arvore:0};
+function placaD(x,t){const w=Math.max(32,t.length*6.4);tr([x,0,x+1,-36],{w:3});tr([x-w,-64,x+w,-65,x+w,-36,x-w,-35],{f:1,c:'#fff'});txt(t,x+1,-45,17,RED)}
+/* paisagem de cada mundo, repetida no fundo */
+const PAIS=[
+ x=>{tr([x,0,x+3,-60,x+2,-118],{w:2.6,s:CM});for(const a of[-26,-12,8,26])tr([x+2,-118,x+a,-134+Math.abs(a)*.2,x+a*1.7,-116],{w:2.6,s:COR})},
+ x=>{tr([x,0,x+2,-50,x-4,-104],{w:5,s:'#555'});tr([x,-54,x+18,-78,x+20,-92],{w:3,s:'#555'});tr([x-2,-72,x-18,-90],{w:3,s:'#555'});const y=(T*20+x)%60;ov(x+8,-118-y,8+y*.2,6+y*.15,{c:'#eee',s:CZ,w:1.6})},
+ x=>{for(const i of[0,7,13,20])tr([x+i,0,x+i-2,-30-i,x+i+Math.sin(T+i)*3,-44-i],{w:2.4,s:COR});ov(x+3,-54,2.5,8,{c:'#a9825a',w:1.4})},
+ x=>{const h=90+Math.abs(x*7%70);tr([x-26,0,x-26,-h,x+26,-h,x+26,0],{r:1,s:CM,w:2.2});for(let y=18;y<h-10;y+=22)for(const i of[-14,2])tr([x+i,-y,x+i+10,-y,x+i+10,-y-10,x+i,-y-10,x+i,-y],{r:1,w:1.3,s:CZ,j:.6})},
+ x=>{for(let i=-60;i<70;i+=18){tr([x+i,0,x+i,-13],{w:1.8,s:COR});tr([x+i-5,-12,x+i,-6,x+i+5,-12],{w:1.8,s:COR})}tr([x+90,0,x+90,-70,x+100,-84,x+118,-84,x+128,-70,x+128,0],{w:2.2,s:CZ})},
+ x=>{tr([x-60,0,x-30,-46,x-6,-52,x+20,-74,x+44,-40,x+72,0],{w:2.4,s:COR});tr([x-30,-14,x-10,-20,x+16,-12],{w:1.6,s:CZ})},
+ x=>{tr([x,0,x,-120,x-22,-124],{w:3,s:CM});ov(x-24,-120,6,3,{c:'#ffd34d',w:1.6});tr([x+50,0,x+50,-22],{w:3,s:CM});tr([x+80,0,x+80,-22],{w:3,s:CM});tr([x+40,-18,x+92,-18],{w:4,s:CZ})},
+ x=>{tr([x-70,0,x-50,-24,x-34,-20,x-12,-50,x+8,-42,x+30,-58,x+52,-22,x+74,0],{w:2.4,s:COR});roda(x-22,-22,7);tr([x+14,-30,x+30,-32,x+28,-20,x+14,-20,x+14,-30],{w:1.6,s:CM});const a=T*.8+x;tr([x+Math.cos(a)*40-9,-130+Math.sin(a)*12-4,x+Math.cos(a)*40,-130+Math.sin(a)*12,x+Math.cos(a)*40+9,-130+Math.sin(a)*12-4],{w:2.4})},
+ x=>{tr([x,0,x+2,-34,x-3,-62],{w:3,s:'#a58b6f'});tr([x+1,-36,x+15,-56],{w:2.2,s:'#a58b6f'});tr([x,-46,x-13,-60],{w:2.2,s:'#a58b6f'});ov(x+70,-6,9,6,{s:CM,w:1.6});pto(x+67,-7,1.4,CM);tr([x+63,-10,x+56,-17],{w:1.8,s:CM});tr([x+76,-10,x+83,-17],{w:1.8,s:CM})},
+ x=>{tr([x-34,0,x-34,-40,x+34,-40,x+34,0],{r:1,w:2.2,s:CM});tr([x-42,-38,x,-68,x+42,-38,x-42,-38],{r:1,w:2.4,s:COR});tr([x-34,-14,x+34,-14],{w:2,s:COR})}
+];
+function cenaF(a,b){const E=s.L.e,w=Math.floor((s.n-1)/10),m=s.morto;COR=MUNDOS[w][2];
+ const vis=(x,g=140)=>x>a-g&&x<b+g;
+ fundo(a,b);
+ c.globalAlpha=.5;const pz=a*.35;for(let i=Math.floor((a-pz)/230)*230;i<b-pz+230;i+=230)PAIS[w](i+pz+Math.abs(i*37%80));c.globalAlpha=1;
+ if(w==8){ov(b-60,-250+camY,22,22,{c:'#ffd34d',s:'#e8a200'})}
+ // vento e calor aparecem como riscos no ar, sem explicação
+ for(const d of E)if(d.k=='vento'&&d.b>a&&d.a<b)for(let i=0;i<9;i++){const L=d.b-d.a,x=d.a+(((i*L/9+T*d.f*3)%L)+L)%L,y=-30-(i*47%150);tr([x,y,x+16,y-2,x+32,y+1],{w:1.5,s:CM})}
+  else if((d.k=='calor'||d.k=='quente')&&d.b>a&&d.a<b)for(let x=d.a+10;x<d.b;x+=38){const o=[];for(let j=0;j<4;j++)o.push(x+Math.sin(T*5+j*1.8+x)*3,-6-j*8);tr(o,{w:1.4,s:d.k=='calor'?'#e9b48a':CZ})}
+  else if(d.k=='troca'&&d.b>a&&d.a<b)for(let x=d.a+20;x<d.b;x+=70)ov(x,1,9,3,{c:'#c9d0d6',w:1.4});
+  else if(d.k=='liso'&&d.b>a&&d.a<b)for(let x=d.a+20;x<d.b;x+=64)tr([x-14,5,x,3,x+16,5],{w:2.4,s:'#9ab'});
+ // chão
+ const cv2=E.filter(d=>d.k=='cova'&&(d.vis||(m&&m.k==d.sk&&m.an=='cai'&&m.x>d.a-9&&m.x<d.b+9))).sort((p,q)=>p.a-q.a);
+ const linha=(p,q)=>{if(q<=p)return;const l=[];for(let i=p;i<q;i+=46)l.push(i,Math.sin(i*1.7)*.8);l.push(q,0);if(l.length<4)l.unshift(p,0);tr(l,{w:3})};
+ let x=a;for(const d of cv2){if(d.b<a||d.a>b)continue;linha(x,d.a);x=d.b;
+  if(LIQ[d.sk]){c.fillStyle=LIQ[d.sk];c.fillRect(d.a,7,d.b-d.a,60);const l=[];for(let i=d.a;i<=d.b+7;i+=14)l.push(Math.min(i,d.b),8+Math.sin(i*.12+T*3)*2);tr(l,{w:2.2});tr([d.a,0,d.a+2,30,d.a,66]);tr([d.b,0,d.b-2,30,d.b,66])}
+  else{buraco(d.a,d.b);if(d.sk=='turfa')for(let i=d.a+14;i<d.b-4;i+=20)em(i,46,()=>fogo(30,9));if(d.sk=='rede')for(let i=d.a;i<d.b;i+=12){tr([i,6,i+12,34],{w:1.3,s:'#fff'});tr([i+12,6,i,34],{w:1.3,s:'#fff'})}}}
+ linha(x,b);
+ for(let i=Math.floor(a/57)*57;i<b;i+=57){if(cv2.some(d=>i>d.a-20&&i<d.b+4))continue;const o=Math.abs(i*7919%37);tr([i+o*.3,14+o%9,i+9+o*.3,13+o%9],{w:1.5,s:CZ});if(o%2)capim(i+30)}
+ // peças
+ E.forEach((d,n)=>{const r=s.e[n],X=d.x??(d.a+d.b)/2;if(d.k!='voa'&&d.k!='rola'&&d.k!='persegue'&&d.k!='atras'&&d.k!='cai'&&!vis(X,Math.max(140,(d.b-d.a||0)/2+60)))return;
+ const eu=m&&m.k==d.sk&&m.an!='cai';
+ switch(d.k){
+ case'enfeite':if(S[d.sk])em(d.x,0,S[d.sk]);break;
+ case'placa':placaD(d.x,d.t);break;
+ case'plat':{const W=d.b-d.a,af=d.s?Math.max(0,r.r-d.s*.5)*(24/d.s):0,on=d.s&&r.r>=d.s;if(on&&af>40)break;em(X,Math.min(60,af),()=>{if(d.boca)jacare(eu);else if(d.sk=='canoa')tr([-W/2-4,-3,-W/2+8,8,W/2-8,8,W/2+4,-3,W/2-6,1,-W/2+6,1],{f:1,c:'#c08a5a'});else if(d.sk=='pneu')ov(0,4,W/2,6,{c:'#444'});else if(d.sk=='sofa'){tr([-W/2,0,W/2,0,W/2,14,-W/2,14],{f:1,r:1,c:'#c98c6d'})}else if(d.sk=='barro')tr([-W/2,0,W/2,0,W/2-5,40,-W/2+5,40],{f:1,r:1,c:'#dcc08e'});else tronco(W)});break}
+ case'prende':if(r.t>=0){ov(d.x,1,13,4,{c:INK});if(r.t>.4){const t=r.t-.4;if(t<.4)em(d.x+30-t*40,-t*26,tatuPe);else em(d.x-(t-.4)*300,0,tatuPe)}}else capim(d.x-12);break;
+ case'cai':{const tT=d.T||.5;if(r.t<0){if(d.sk=='coco'&&vis(d.x)){arvore(d.x-25,150,20);for(const t of[[-60,20],[-44,-22],[10,-36],[62,-14],[68,26]])tr([d.x-3,-152,d.x-3+t[0],-150+t[1]],{w:4,s:COR});ov(d.x+2,-145,8,8,{c:'#a9825a'})}break}
+  if(d.sk=='raio'){if(r.t>tT-.06&&r.t<tT+.16)em(d.x,0,S.raio);else if(r.t<tT)ov(d.x,2,8+r.t*30,3,{c:'#ffe48a',w:1.4});else tr([d.x-16,2,d.x,5,d.x+16,2],{w:5,s:'#555'});break}
+  const h=Math.max(0,tT-r.t)*620,rx=d.rola?r.x:d.x;c.globalAlpha=.22;ov(d.x,2,8+Math.min(1,r.t/tT)*d.w,4,{c:INK,w:0});c.globalAlpha=1;if(!vis(rx,100))break;
+  if(d.sk=='anzol'&&r.r)em(d.x,0,S.anzol);else em(rx,-h,S[d.sk]||S.pedra,d.rola&&r.r?0:h?.15:0);break}
+ case'voa':if(r.t>=0&&!(eu&&m.an=='leva'))em(r.x,r.y,S[d.sk],0,d.lado,1);break;
+ case'rola':if(r.t>=0&&vis(r.x)){const g=['tora','pneu','fardo'].includes(d.sk);em(r.x,0,()=>{if(g)em(0,-13,()=>em(0,13,S[d.sk]),r.x/14);else S[d.sk]()},0,d.lado,1)}break;
+ case'alto':{if(d.sk=='fio'){tr([d.a-20,-110,X,-84,d.b+20,-110],{w:2.4});for(const z of[d.a-20,d.b+20])tr([z,0,z,-122],{w:4});if(eu)tr([m.x,-84,m.x-9,-70,m.x+7,-62,m.x,-44],{s:'#e8b100',w:3})}
+  else if(d.sk=='abelha'){for(let z=d.a+20;z<d.b;z+=30){tr([z,0,z+2,-20],{w:2,s:COR});ov(z+2,-24,6,6,{c:'#ffd34d',w:1.8})}for(let i=0;i<6;i++){const z=d.a+20+(i*53+T*20)%(d.b-d.a-30);ov(z,-74+Math.sin(T*6+i)*8,4,3,{c:'#ffd34d',w:1.6})}}
+  else{arvore(d.b-20,120,-18);tr([d.b-36,-118,X,-128,X-14,-116],{w:3});ov(d.b-36,-140,50,28,{c:'#dff0e4'});ov(X-14,-100,12,15,{c:'#d9c49a'})}
+  if(eu&&d.sk!='fio')for(let i=0;i<14;i++)pto(m.x+Math.sin(T*9+i*2)*26,m.y-28+Math.cos(T*11+i*3)*24,2.4,i%2?INK:RED);break}
+ case'quieto':{let ox=X+20;const ac=Math.max(0,r.t);if(ac)ox+=(s.x+34-ox)*Math.min(1,ac/.4);em(ox,ac&&ac<.4?-Math.sin(ac/.4*3.14)*40:0,()=>onca(ac));break}
+ case'baixo':if(d.sk=='fio'){for(const z of[d.a-12,d.b+12])tr([z,0,z+(z<X?-6:6),-104],{w:4});const l=[];for(let z=d.a-12;z<=d.b+12;z+=16)l.push(z,-32-Math.abs(z-X)*.12);tr(l,{w:2.6});if((T*3|0)%2)tr([X,-32,X-6,-40,X+4,-44,X,-52],{s:'#e8b100',w:2.4})}
+  else{c.globalAlpha=.86;for(let z=d.a+10;z<d.b;z+=24)ov(z,-58+Math.sin(T*2+z)*4,24,24+Math.sin(T*1.6+z)*3,{c:d.sk=='poeira'?'#e6cfa0':'#c9c9c9',s:d.sk=='poeira'?'#c7a869':'#a5a5a5',w:1.6});c.globalAlpha=1}break;
+ case'persegue':if(r.t>=0&&vis(r.x)){if(d.sk=='tamandua')em(r.x,0,()=>tamandua(r.t>=d.dur));else em(r.x,0,S[d.sk])}break;
+ case'atras':if(r.t>=0&&r.r<.8){c.globalAlpha=1-r.r;for(let i=0;i<5;i++){const z=r.x-10-i*34;if(d.sk=='frente')em(z,0,()=>fogo(100+Math.sin(T*9+i)*14,26));else if(d.sk=='veneno')ov(z-6,-50+Math.sin(T*2+i)*6,30,42,{c:'#d9e08c',s:'#9aa53a'});}
+  if(d.sk=='enxurrada'){c.fillStyle='#b9a98acc';c.beginPath();c.moveTo(a-20,40);c.lineTo(a-20,-62);c.lineTo(r.x-50,-66+Math.sin(T*6)*4);c.quadraticCurveTo(r.x+6,-70,r.x+4,-30);c.lineTo(r.x-14,0);c.lineTo(r.x-14,40);c.fill();tr([a-20,-62,r.x-50,-66+Math.sin(T*6)*4,r.x,-64,r.x+4,-36,r.x-10,-2],{w:3});roda(r.x-60,-50+Math.sin(T*4)*5,10)}c.globalAlpha=1}break;
+ case'surge':if(r.t>=0&&r.t<d.dur){const g=Math.min(1,r.t*9)*Math.min(1,(d.dur-r.t)*7);em(d.x,0,S[d.sk],0,1,Math.max(.05,g))}else if(d.sk=='mosquito'){tr([d.x-5,-11,d.x-4,0,d.x+4,0,d.x+5,-11],{w:2})}else if(d.sk=='esgoto')ov(d.x,1,11,3,{c:'#8d8d8d',w:1.8});break;
+ case'fixo':em(d.x,0,S[d.sk],0,d.w>20?d.w/14:1,1);break;
+ case'ciclo':{const f=(s.t+d.o)%d.per,on=f<d.on,q=Math.min(1,f*8,(d.on-f)*8);if(!on){if(d.sk=='chama'||d.sk=='metano')for(let z=d.a+10;z<d.b;z+=16)ov(z,-3-((T*20+z)%14),2.5,2.5,{w:1.3,s:CM})}
+  if(d.sk=='pivo'||d.sk=='jato'){tr([d.a-14,-2,d.a-14,-60,d.a-4,-66],{w:5,s:'#777'});if(on)for(let i=0;i<5;i++)tr([d.a-4,-66,X-10+i*6,-58+i*3,d.b-i*13,-2],{w:3,s:d.sk=='jato'?'#c9a66a':'#5aa9dc'})}
+  else if(d.sk=='granizo'){ov(X,-190,(d.b-d.a)/2+14,18,{c:'#c9ced6'});if(on)for(let i=0;i<16;i++)ov(d.a+(i*37)%(d.b-d.a),-170+((T*420+i*61)%168),4,4,{c:'#e8f2fa',w:1.6})}
+  else if(d.sk=='piranha'){if(on)for(const z of[-12,12])em(X+z,-Math.sin(f/d.on*3.14)*75+16,piranha)}
+  else if(on)for(let z=d.a+14;z<d.b;z+=24)em(z,0,S[d.sk],0,1,Math.max(.05,q));break}
+ case'mola':{const g=r.t>=0&&r.t<.25?Math.sin(r.t*30)*4:0;tr([d.x-22,-1,d.x-22,-10-g,d.x+22,-10-g,d.x+22,-1],{f:1,c:'#e9d9ef'});for(const z of[-12,0,12])tr([d.x+z-4,-2,d.x+z+3,-5,d.x+z-3,-8],{w:1.5});break}
+ case'espera':if(vis(r.r?d.x+r.x:d.x)){const X2=d.x+(r.r?r.x-d.x*0:0),k=eu?-Math.sin(Math.min(1,m.t*3)*3.14)*40:0;const px=d.x+r.x;em(px,k,()=>{if(d.sk=='capivara')capivara(r.r);else S[d.sk]()},0,r.r?-1:1,1);if(!r.r&&r.t>.2&&!eu)txt('.'.repeat(1+Math.floor(r.t*2)),d.x-26,-64,30)}break;
+ }});
+ const B=s.ban,mv=Math.abs(B.x-s.L.fim[B.i])>1,g=B.q<0?0:-Math.min(1,(B.q/.6)**2)*1.5;if(vis(B.x))em(B.x,0,()=>bandeira(mv,s.venceu?'passou':B.i<s.L.fim.length-1||s.n<99?'chegada':'quase'),g);
+}
+function jogadorF(){const m=s.morto;if(!m){em(s.x,s.y+(s.preso?7:0),()=>boneco({v:s.vx,ch:s.ch,ab:s.ab}),0,s.dir,1);return}
+ const t=m.t,b={olho:1,ch:false};
+ switch(m.an){
+ case'amassa':em(m.x,0,()=>boneco({olho:1,ch:true}),0,1.7,.22);for(let i=0;i<3;i++)txt('*',m.x+Math.cos(t*5+i*2.1)*20,-16+Math.sin(t*5+i*2.1)*5,22,RED);break;
+ case'some':if(t<.12)em(m.x,m.y,()=>boneco(b));break;
+ case'leva':em(m.x-t*150,m.y-t*130,()=>boneco(b),Math.sin(t*8)*.3);em(m.x-t*150,m.y-46-t*130,S[m.k]||(()=>gaviao(.8)));break;
+ case'voa':em(m.x+t*50,Math.min(0,m.y+t*90),()=>boneco(b),t*3);break;
+ case'lanca':em(m.x-t*230,m.y-t*420+t*t*220,()=>boneco(b),-t*9);break;
+ case'tomba':em(m.x,Math.min(0,m.y+t*200),()=>boneco({...b,ch:true}),-Math.min(1.5,t*7));break;
+ default:if(LIQ[m.k])em(m.x,Math.min(60,m.y-10+t*34),()=>boneco(b),Math.sin(t*5)*.15);else em(m.x,m.y+t*260,()=>boneco(b),t*3)}}
+/* ---------- laço ---------- */
+let ant=0,ac=0;
+function laco(n){const dt=Math.min(.1,(n-ant)/1000||0);ant=n;
+ {T+=dt;if(modo=='jogo'){ac+=dt;while(ac>=DT){(s.L?passoF:passo)(s,I);ac-=DT}eventos();if(avisoAte&&T>avisoAte&&!s.morto&&!s.venceu){avisoAte=0;$('msg').textContent=''}if(prox&&T>prox){prox=0;abrir(M.at+1)}}desenha()}
+ requestAnimationFrame(laco)}
+hud();requestAnimationFrame(laco);
+window.QUASE={ver:(x,i)=>{s=x;modo='teste';cam=null;treme=0;T=i||1.3;desenha()}};
+}
+</script>
+</body>
+</html>
