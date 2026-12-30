@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Some, Bicho!</title>
+<meta name="description" content="Jogo de camuflagem para crianças de 6 a 8 anos. Mude a cor, a luz e as manchas até o bicho sumir no fundo.">
+<meta name="author" content="Ernandes Sobreira">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:light;--ink:#2b2440;--ok:#178a4c;--f1:#fff3d6;--f2:#ffe3ec}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:500 17px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer;touch-action:manipulation;background:none;padding:0}
+button:focus-visible,a:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+svg{display:block}
+.tela{position:fixed;inset:0;display:none;flex-direction:column}
+.tela.on{display:flex}
+.ico{width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 2px 0 rgba(43,36,64,.16);font-size:26px;line-height:1;text-decoration:none;color:var(--ink)}
+.ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ajuda{background:#ffd21f}
+.topo{display:flex;align-items:center;gap:10px;width:100%}
+.topo .meio{flex:1}
+.marca{text-align:center;font-size:13px;line-height:1.3;margin:0}
+.marca b{font-weight:800}
+
+/* inicio */
+#ini{overflow-y:auto;background:linear-gradient(#fff,#fff6df 60%,#ffe9f0)}
+#ini .dentro{width:100%;max-width:620px;margin:0 auto;padding:12px 16px 18px;display:flex;flex-direction:column;gap:14px;min-height:100%}
+h1{font-size:clamp(40px,12vw,60px);line-height:.95;margin:2px 0 0;font-weight:800;text-align:center;letter-spacing:-.01em}
+h1 span{display:block}
+.jogar{align-self:center;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--ok);color:#fff;font-size:30px;min-height:72px;padding:4px 44px;border-radius:40px;box-shadow:0 6px 0 #0d6135}
+.jogar:active,.gr:active{transform:translateY(4px);box-shadow:none}
+.jogar svg{width:30px;height:30px;fill:#fff}
+.album{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:2px}
+.album button{border-radius:20px;padding:6px 6px 4px;background:rgba(255,255,255,.75);display:flex;flex-direction:column;align-items:center}
+.album .im{width:100%;aspect-ratio:1;display:grid;place-items:center}
+.album img,.album .im svg{max-width:92%;max-height:92%;object-fit:contain;filter:grayscale(1) opacity(.38);border-radius:12px}
+.album .ganhou .im>*{filter:none}
+.album small{font-size:17px;line-height:1.1;letter-spacing:1px;color:#b9b3c6}
+.album small b{color:#e08a00;font-weight:800}
+#ini .marca{margin-top:auto;padding-top:6px}
+
+/* jogo */
+#jogo{background:linear-gradient(#fff,var(--fundo,#fff3d6));transition:background .4s}
+#jogo .dentro{flex:1;min-height:0;width:100%;max-width:560px;margin:0 auto;padding:8px 12px 6px;display:flex;flex-direction:column;gap:6px}
+#pts{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+#pts i{width:11px;height:11px;border-radius:50%;background:rgba(43,36,64,.16)}
+#pts i.f{background:var(--ok)}#pts i.a{background:var(--ink);transform:scale(1.35)}
+#base{display:flex;align-items:center;justify-content:center;gap:16px;flex:none}
+.gr{border-radius:40px;height:68px;display:grid;place-items:center;box-shadow:0 5px 0 rgba(43,36,64,.2)}
+.gr svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#bLimpa{width:68px;background:#fff}
+#bVer{width:min(56%,240px);background:var(--ok);color:#fff;box-shadow:0 5px 0 #0d6135}
+.gr:disabled{opacity:.35}
+.dica{animation:dica .5s ease-in-out 5}
+@keyframes dica{0%,100%{transform:none}25%{transform:rotate(-8deg) scale(1.1)}75%{transform:rotate(8deg) scale(1.1)}}
+
+/* comparar */
+#comp{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:rgba(255,255,255,.93);z-index:5;overflow-y:auto}
+#comp.on{display:flex}
+#vista{position:relative;width:min(88vw,440px);height:min(38dvh,330px);flex:none;border-radius:26px;overflow:hidden;background:#fff}
+#vista canvas,#vista>svg{width:100%;height:100%;display:block}
+#pct{font-size:clamp(72px,24vw,116px);line-height:.95;font-weight:800;font-variant-numeric:tabular-nums}
+#barra{position:relative;width:min(84vw,360px);height:22px;border-radius:12px;background:#ece9f3;flex:none}
+#barra i{position:absolute;inset:0 auto 0 0;width:0;border-radius:12px;background:#f0a21b}
+#barra i.ok{background:var(--ok)}
+#barra b{position:absolute;left:80%;top:-7px;width:5px;height:36px;margin-left:-2px;border-radius:3px;background:var(--ink)}
+#est{font-size:46px;line-height:1;height:48px;letter-spacing:6px;color:#dcd8e6}
+#est b{color:#f0a000;display:inline-block;animation:pula .4s cubic-bezier(.3,1.8,.5,1) backwards}
+@keyframes pula{from{transform:scale(0)}}
+#fala{font-size:27px;font-weight:800;line-height:1.1;text-align:center;min-height:32px;margin:0}
+#comp .jogar{visibility:hidden;font-size:24px;min-height:66px;padding:4px 32px}
+#comp.fim .jogar{visibility:visible}
+#comp .jogar.tenta{background:#e8541d;box-shadow:0 6px 0 #a93508}
+#comp .jogar svg{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+
+/* sobre */
+dialog{border:0;border-radius:26px;padding:0;width:min(92vw,520px);max-height:88dvh;color:var(--ink);background:#fff;box-shadow:0 20px 60px rgba(43,36,64,.35)}
+dialog::backdrop{background:rgba(43,36,64,.45)}
+.sob{padding:18px 20px 22px;overflow-y:auto}
+.sob header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sob h2{font-size:28px;line-height:1.1;margin:0;font-weight:800}
+.sob h3{font-size:19px;margin:16px 0 2px;font-weight:800}
+.sob p{margin:0 0 6px;font-size:16px}
+.sob ol{margin:4px 0;padding-left:22px;font-size:16px}
+.sob .ass{background:#fff3d6;border-radius:18px;padding:12px 14px;margin-top:16px}
+.sob a{color:#1457a8;font-weight:700}
+
+@media (min-height:680px){.n3 .pote{flex-basis:104px}}
+#cena{flex:1;min-height:130px;position:relative}
+#cena canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+/* controles deslizantes */
+#ctl{flex:none;display:flex;flex-direction:column;gap:6px}
+.des{display:flex;align-items:center;gap:10px}
+.des>svg{width:38px;height:38px;flex:none}
+.des b{min-width:24px;text-align:center;font-size:21px;font-variant-numeric:tabular-nums}
+.des input{-webkit-appearance:none;appearance:none;flex:1;height:46px;background:none;margin:0;touch-action:none;cursor:pointer}
+.des input::-webkit-slider-runnable-track{height:24px;border-radius:14px;background:var(--tr,#ddd);border:3px solid #fff;box-shadow:0 1px 3px rgba(43,36,64,.3)}
+.des input::-moz-range-track{height:20px;border-radius:14px;background:var(--tr,#ddd);border:3px solid #fff;box-shadow:0 1px 3px rgba(43,36,64,.3)}
+.des input::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-13px;border-radius:50%;background:#fff;border:6px solid var(--ink);box-shadow:0 3px 6px rgba(43,36,64,.3)}
+.des input::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:#fff;border:6px solid var(--ink)}
+.des input:focus-visible{outline:3px solid var(--ink);border-radius:20px}
+@media (max-height:480px) and (orientation:landscape){
+ #jogo .dentro{max-width:900px;display:grid;grid-template:"t t" auto "c p" 1fr "c b" auto/1.35fr 1fr;gap:4px 14px}
+ #jogo .topo{grid-area:t}#cena{grid-area:c;min-height:0}#ctl{grid-area:p;align-self:center}#base{grid-area:b}#jogo .marca{display:none}
+ #comp{gap:4px;justify-content:flex-start}#vista{height:40dvh}#pct{font-size:52px}#est{font-size:30px;height:32px}#comp .jogar{min-height:50px}
+}
+@media (max-width:350px){#jogo .marca{font-size:10.5px;white-space:nowrap}}
+@media (max-height:600px) and (orientation:portrait){.gr{height:56px}#bLimpa{width:56px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#cena canvas{border-radius:24px}
+#vista .gav{position:absolute;width:30%;left:104%;top:2%;transition:left 1.1s ease-in-out}
+#vista .bal{position:absolute;right:8%;top:6%;width:62px;height:62px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:44px;font-weight:800;line-height:1;transform:scale(0);transition:transform .3s cubic-bezier(.3,1.8,.5,1);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+#vista .bal.on{transform:none}
+
+</style>
+</head>
+<body>
+<main class="tela on" id="ini"><div class="dentro">
+  <div class="topo">
+    <a class="ico" href="../primeiros-jogos/" aria-label="Primeiros Jogos"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></a>
+    <span class="meio"></span>
+    <button class="ico som" aria-label="Ligar ou desligar o som"></button>
+    <button class="ico ajuda" aria-label="O que é este jogo">?</button>
+  </div>
+  <h1 id="tit"></h1>
+  <button class="jogar" id="bJogar"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z"/></svg>Jogar</button>
+  <div class="album" id="album"></div>
+  <p class="marca">Idealização: <b>Ernandes Sobreira</b><br>Japuíra Soluções Digitais</p>
+</div></main>
+<main class="tela" id="jogo"><div class="dentro">
+  <div class="topo">
+    <button class="ico" id="bCasa" aria-label="Voltar ao início"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="meio" id="pts" aria-hidden="true"></div>
+    <button class="ico som" aria-label="Ligar ou desligar o som"></button>
+    <button class="ico ajuda" aria-label="O que é este jogo">?</button>
+  </div>
+  <div id="cena"><canvas id="cv" role="img" aria-label="Bicho sobre o fundo"></canvas></div>
+  <div id="ctl"></div>
+  <div id="base">
+    <button class="gr" id="bLimpa" aria-label="Recomeçar"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1-1 6M4 3v6h6"/></svg></button>
+    <button class="gr" id="bVer" aria-label="Conferir"><svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg></button>
+  </div>
+  <p class="marca">Idealização: <b>Ernandes Sobreira</b> · Japuíra Soluções Digitais</p>
+</div></main>
+<section id="comp" aria-live="polite">
+  <div id="vista"></div>
+  <div id="pct">0%</div>
+  <div id="barra"><i id="bi"></i><b></b></div>
+  <div id="est"></div>
+  <p id="fala"></p>
+  <button class="jogar" id="bSeg"></button>
+</section>
+<canvas id="conf"></canvas>
+<dialog id="sobre"><div class="sob">
+  <header><h2>Some, Bicho!</h2><button class="ico" id="bFecha" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <p>Jogo de camuflagem, pensado para crianças de 6 a 8 anos.</p>
+  <h3>Como se joga</h3>
+  <ol><li>Arraste as bolinhas para mudar a cor, a luz e o tamanho das manchas.</li><li>Pare quando o bicho quase sumir no fundo.</li><li>Toque no botão verde. O gavião vai procurar.</li></ol>
+  <h3>O que a criança aprende</h3>
+  <p>Camuflagem não é só cor. A luz e o tamanho das manchas também precisam combinar com o lugar. Fora do lugar certo, o mesmo bicho aparece de longe.</p>
+  <h3>E na natureza?</h3>
+  <p>A maioria dos bichos não escolhe a própria cor. Quem nasce mais parecido com o lugar é menos visto, sobrevive mais e deixa mais filhotes. Depois de muitas gerações, a cor que esconde fica comum. Isso é a seleção natural.</p>
+  <p>Alguns bichos mudam um pouco de cor, como várias pererecas. No jogo todos mudam, porque é um faz de conta. O gavião também não come todos esses bichos.</p>
+  <h3>De onde vem a porcentagem</h3>
+  <p>O jogo compara a cor e o tamanho das manchas do bicho com os do fundo. A diferença de cor é medida em um espaço feito para imitar a visão humana (OKLab). Outros animais enxergam cores de outro jeito.</p>
+  <h3>Privacidade</h3>
+  <p>O jogo não pede nome nem idade. As estrelas ficam guardadas só neste aparelho.</p>
+  <div class="ass"><p><b>Idealização:</b> Ernandes Sobreira</p><p><b>Realização:</b> Japuíra Soluções Digitais</p><p><b>Instagram:</b> @ernandes_sobreira</p><p style="margin:0"><a href="../primeiros-jogos/">Ver os Primeiros Jogos</a></p></div>
+</div></dialog>
+<script>
+const SLUG='some-bicho',TIT='Some,|Bicho!',CORES=['#e3f4d3','#ffeccb','#dcebf7'];
+// a: fundo que esconde o bicho. t cor, l luz, s manchas, d desenho do fundo
+const ITENS=[{i:'perereca',n:'Perereca',f:0,t:[0,.1],l:.5,s:.55,d:'folha'},{i:'gafanhoto',n:'Gafanhoto',f:0,t:[.14,.26],l:.55,s:.35,d:'capim'},{i:'cururu',n:'Sapo-cururu',f:0,t:[.52,.64],l:.5,s:.5,d:'folha'},{i:'cutia',n:'Cutia',f:0,t:[.6,.72],l:.45,s:.3,d:'pedra'},
+ {i:'capivara',n:'Capivara',f:1,t:[.36,.5],l:[.2,.8],s:.5,d:'capim'},{i:'jacare',n:'Jacaré',f:1,t:[.78,.98],l:[.12,.4],s:.4,d:'pedra'},{i:'teiu',n:'Teiú',f:1,t:[.7,1],l:[.15,.85],s:.3,d:'folha'},{i:'sucuri',n:'Sucuri',f:1,t:[.05,.3],l:[.1,.35],s:.6,d:'folha'},
+ {i:'onca',n:'Onça-pintada',f:2,t:[.4,.58],l:[.3,.7],s:[.45,.95],d:'pinta'},{i:'pintado',n:'Pintado',f:2,t:[.84,1],l:[.3,.8],s:[.1,.8],d:'pinta'},{i:'ra',n:'Rã',f:2,t:[.08,.4],l:[.25,.75],s:[.2,.9],d:'pinta'},{i:'jabuti',n:'Jabuti',f:2,t:[.55,.85],l:[.15,.6],s:[.4,1],d:'folha'}];
+// ===== Base comum dos Primeiros Jogos =====
+const $=i=>document.getElementById(i),calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t;
+function sorte(s){return()=>{s=(s*16807)%2147483647;return s/2147483647}}
+const css=c=>`rgb(${c.map(v=>Math.round(v)).join()})`,META=80;
+let S={e:{}};try{S=Object.assign(S,JSON.parse(localStorage.getItem(SLUG)||'{}'))}catch(e){}
+const guarda=()=>{try{localStorage.setItem(SLUG,JSON.stringify(S))}catch(e){}};
+let at=0,travado=true,erros=0,cont=0;
+let ac=null;
+function nota(f,t,d,v,f2){const n=ac.currentTime+t,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(v,n+.015);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.start(n);o.stop(n+d+.02)}
+function som(t,x){if(S.mudo)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();
+  if(t==='toque')nota(380+Math.random()*120,0,.13,.2,900);
+  else if(t==='conta')nota(300+x*6,0,.05,.05);
+  else if(t==='nota')nota(x,0,.12,.09);
+  else if(t==='ganha')[523,659,784,1047,1319].forEach((f,i)=>nota(f,i*.1,.35,.16));
+  else if(t==='tenta')[392,440].forEach((f,i)=>nota(f,i*.16,.25,.13));
+  else if(t==='limpa')nota(700,0,.35,.14,160)}catch(e){}}
+function icoSom(){document.querySelectorAll('.som').forEach(b=>b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/>'+(S.mudo?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12"/>')+'</svg>')}
+function balanca(el){if(!el)return;el.classList.remove('dica');void el.offsetWidth;el.classList.add('dica')}
+function mostra(t){$('ini').classList.toggle('on',t==='ini');$('jogo').classList.toggle('on',t==='jogo');$('comp').classList.remove('on','fim')}
+const estrelas=n=>'<b>'+'★'.repeat(n)+'</b>'+'★'.repeat(3-n);
+const IM={};function foto(n){if(!IM[n]){IM[n]=new Image();IM[n].src='img/'+n+'.webp'}return IM[n]}
+const pronta=im=>im.complete&&im.naturalWidth>0;
+function tela2d(id){const c=typeof id==='string'?$(id):id,r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{c,x,w:r.width,h:r.height,d}}
+function inicio(){cont++;travado=true;mostra('ini');const w=$('album');w.textContent='';ITENS.forEach((b,i)=>{const e=S.e[b.i]||0,k=document.createElement('button');k.className=e?'ganhou':'';k.style.background=CORES[b.f];k.setAttribute('aria-label',b.n+(e?', '+e+' estrelas':''));k.innerHTML=`<span class="im">${G.mini?G.mini(b):`<img src="img/${b.i}.webp" alt="">`}</span><small>${estrelas(e)}</small>`;k.onclick=()=>abre(i);w.append(k)})}
+function abre(i){at=i;erros=0;const b=ITENS[i];mostra('jogo');$('jogo').style.setProperty('--fundo',CORES[b.f]);
+  $('pts').innerHTML=ITENS.map((x,j)=>`<i class="${S.e[x.i]?'f':''} ${j===i?'a':''}"></i>`).join('');travado=false;G.monta(b)}
+function confere(){if(travado)return;const r=G.calcula();if(r==null)return;travado=true;const eu=++cont,b=ITENS[at],p=clamp(Math.round(r),0,100),ok=p>=META;
+  $('est').textContent=$('fala').textContent='';$('bi').className='';$('bi').style.width=0;$('pct').textContent='0%';$('vista').innerHTML='';
+  $('comp').classList.remove('fim');$('comp').classList.add('on');$('comp').scrollTop=0;const esp=(G.vista(b,ok,p)||650);
+  const t0=performance.now()+(calmo?0:esp),dur=calmo?1:500+p*11;let ult=-1;
+  (function sobe(){if(eu!==cont)return;const f=clamp((performance.now()-t0)/dur,0,1),v=Math.round(p*(1-(1-f)**2));$('pct').textContent=v+'%';$('bi').style.width=v+'%';if(v>=META)$('bi').className='ok';if(v!==ult&&v%4===0&&v)som('conta',v);ult=v;
+    if(f<1)return requestAnimationFrame(sobe);const s=$('bSeg');
+    if(ok){const n=p>=95?3:p>=88?2:1;S.e[b.i]=Math.max(S.e[b.i]||0,n);guarda();som('ganha');festa();if(G.venceu)G.venceu(b);
+      $('est').innerHTML=[0,1,2].map(i=>i<n?`<b style="animation-delay:${i*.15}s">★</b>`:'★').join('');$('fala').textContent=G.fala?G.fala(b,true,p):b.n+'!';
+      s.className='jogar';s.innerHTML='Próxima<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';s.onclick=()=>at===ITENS.length-1?inicio():abre(at+1)}
+    else{erros++;som('tenta');$('fala').textContent=G.fala?G.fala(b,false,p):p>=65?'Quase!':'Tente de novo!';s.className='jogar tenta';s.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1-1 6M4 3v6h6"/></svg>De novo';
+      s.onclick=()=>{$('comp').classList.remove('on','fim');travado=false;if(G.volta)G.volta(b)}}
+    $('comp').classList.add('fim');s.focus({preventScroll:true})})()}
+let papel=[];const cf=$('conf'),fx=cf.getContext('2d');
+function festa(){if(calmo)return;cf.width=innerWidth;cf.height=innerHeight;const c=['#e2262c','#ffd60a','#125ccd','#178a4c','#f47a18'];for(let i=0;i<90;i++)papel.push({x:innerWidth/2,y:innerHeight*.3,vx:(Math.random()-.5)*700,vy:-Math.random()*620-60,r:5+Math.random()*9,c:c[i%5],t:2.2})}
+function confete(dt){if(!papel.length)return;fx.clearRect(0,0,cf.width,cf.height);for(const p of papel){p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;fx.globalAlpha=clamp(p.t*2,0,1);fx.fillStyle=p.c;fx.beginPath();fx.ellipse(p.x,p.y,p.r*.8,p.r,p.vx,0,7);fx.fill()}papel=papel.filter(p=>p.t>0);if(!papel.length)fx.clearRect(0,0,cf.width,cf.height)}
+// botao de segurar
+function segura(el,f){let on=false,u=0;const v=t=>{if(!on)return;f(Math.min(.05,(t-u)/1000||.016));u=t;requestAnimationFrame(v)};const para=()=>{on=false;el.classList.remove('p');if(G.solta)G.solta()};
+  el.onpointerdown=e=>{e.preventDefault();if(travado)return;try{el.setPointerCapture(e.pointerId)}catch(_){}on=true;u=performance.now();el.classList.add('p');f(.03);requestAnimationFrame(v)};el.onpointerup=el.onpointercancel=el.onlostpointercapture=para;el.oncontextmenu=e=>e.preventDefault();el.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&!travado){e.preventDefault();f(.05)}};el.onkeyup=e=>{if(e.key==='Enter'||e.key===' ')para()}}
+{const cs=['#d8232b','#e07a00','#178a4c','#1257c4','#7a34a0','#c42a6e'],p=TIT.split('|');let i=0;$('tit').innerHTML='<span>'+[...p[0]].map(l=>l===' '?' ':`<i style="font-style:normal;color:${cs[i++%6]}">${l}</i>`).join('')+'</span>'+(p[1]||'');$('tit').setAttribute('aria-label',TIT.replace('|',' '))}
+$('bJogar').onclick=()=>{const i=ITENS.findIndex(b=>!S.e[b.i]);abre(i<0?0:i)};
+$('bCasa').onclick=inicio;$('bVer').onclick=confere;$('bLimpa').onclick=()=>{if(!travado){som('limpa');G.limpa()}};
+document.querySelectorAll('.som').forEach(b=>b.onclick=()=>{S.mudo=!S.mudo;guarda();icoSom();som('toque')});
+document.querySelectorAll('.ajuda').forEach(b=>b.onclick=()=>$('sobre').showModal());
+$('bFecha').onclick=()=>$('sobre').close();$('sobre').onclick=e=>{if(e.target===$('sobre'))$('sobre').close()};
+icoSom();
+let ul=0;requestAnimationFrame(function anda(t){const dt=Math.min(.04,(t-ul)/1000||0);ul=t;if(G.passo&&$('jogo').classList.contains('on'))G.passo(dt);confete(dt);requestAnimationFrame(anda)});
+
+const PAL=[[62,132,48],[150,170,56],[216,186,108],[192,102,44],[118,80,50],[128,130,134]];
+function cor(t,l){const k=clamp(t,0,1)*(PAL.length-1),i=Math.min(PAL.length-2,k|0),f=k-i;return PAL[i].map((v,c)=>{v=lerp(v,PAL[i+1][c],f);return l<.5?v*(.42+l*1.16):lerp(v,255,(l-.5)*1.15)})}
+function oklab(c){const[r,g,b]=c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}),l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);return[.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]}
+function textura(x,w,h,p,d,sem){const c=cor(p.t,p.l),r=sorte(sem),tz=(9+p.s*34)*Math.max(.7,Math.min(1.3,w/340)),ton=[.7,.84,1.14,1.28,1].map(k=>css(c.map(v=>k>1?lerp(v,255,(k-1)*1.1):v*k)));
+  x.fillStyle=css(c);x.fillRect(0,0,w,h);const n=Math.min(2600,w*h/(tz*tz)*(d==='pinta'?.42:d==='capim'?2.4:1.9));
+  for(let i=0;i<n;i++){const X=r()*w,Y=r()*h,a=r(),k=ton[(r()*4)|0],z=tz*(.7+r()*.6);x.fillStyle=k;x.beginPath();
+    if(d==='folha'){const g=a*6.28,q=Math.cos(g)*z*.8,v=Math.sin(g)*z*.8;x.moveTo(X-q,Y-v);x.quadraticCurveTo(X+v*.62,Y-q*.62,X+q,Y+v);x.quadraticCurveTo(X-v*.62,Y+q*.62,X-q,Y-v);x.fill();if(tz>15){x.strokeStyle=ton[0];x.globalAlpha=.45;x.lineWidth=1.2;x.beginPath();x.moveTo(X-q,Y-v);x.lineTo(X+q,Y+v);x.stroke();x.globalAlpha=1}}
+    else if(d==='capim'){const q=(a-.5)*z*1.1;x.moveTo(X-z*.13,Y+z);x.quadraticCurveTo(X,Y,X+q,Y-z*1.3);x.quadraticCurveTo(X+z*.16,Y,X+z*.13,Y+z);x.fill()}
+    else if(d==='pedra'){x.ellipse(X,Y,z*.58,z*.42,a*3,0,7);x.fill()}
+    else{x.fillStyle=ton[0];x.ellipse(X,Y,z*.52,z*.4,a*3,0,7);x.fill();if(tz>14){x.fillStyle=ton[2];x.beginPath();x.ellipse(X,Y,z*.24,z*.17,a*3,0,7);x.fill()}}}}
+let alvo={},meu={},T=null,fnd=null,bic=null,sujo=true,pos=[.5,.6],sem=7;const REL={};
+const nova=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);return c};
+// relevo: so o claro e escuro do desenho, para o corpo aparecer de leve
+function relevo(n){if(REL[n])return REL[n];const im=foto(n);if(!pronta(im))return null;const c=nova(im.naturalWidth,im.naturalHeight),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const D=x.getImageData(0,0,c.width,c.height),a=D.data;let s=0,k=0;for(let i=0;i<a.length;i+=4)if(a[i+3]>200){s+=a[i]*.3+a[i+1]*.59+a[i+2]*.11;k++}s/=k;
+  for(let i=0;i<a.length;i+=4){const v=(a[i]*.3+a[i+1]*.59+a[i+2]*.11-s)/255,o=a[i+3]/255;a[i]=a[i+1]=a[i+2]=v>0?255:0;a[i+3]=Math.min(255,Math.abs(v)*255*.72)*o}x.putImageData(D,0,0);return REL[n]=c}
+function lugar(b,w,h){const im=foto(b.i),k=Math.min(w*.66/im.naturalWidth,h*.62/im.naturalHeight),bw=im.naturalWidth*k,bh=im.naturalHeight*k;return[(w-bw)*pos[0],(h-bh)*pos[1],bw,bh]}
+function pinta(x,w,h,d,b){if(!fnd||fnd.w!==w||fnd.h!==h){const c=nova(w*d,h*d),q=c.getContext('2d');q.scale(d,d);textura(q,w,h,alvo,b.d,sem);fnd={c,w,h}}
+  x.drawImage(fnd.c,0,0,w,h);const im=foto(b.i),r=relevo(b.i);if(!r)return false;const[X,Y,W,H]=lugar(b,w,h);
+  const c=nova(W*d,H*d),q=c.getContext('2d');q.scale(d,d);q.drawImage(im,0,0,W,H);q.globalCompositeOperation='source-in';const m=nova(W*d,H*d),n=m.getContext('2d');n.scale(d,d);textura(n,W,H,meu,b.d,sem+91);q.drawImage(m,0,0,W,H);q.globalCompositeOperation='source-atop';q.drawImage(r,0,0,W,H);
+  x.drawImage(c,X,Y,W,H);return true}
+const ICO={t:'<svg viewBox="0 0 40 40"><path d="M20 4c8 11 12 16 12 22a12 12 0 0 1-24 0c0-6 4-11 12-22z" fill="#e2562c"/></svg>',l:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="9" fill="#ffc21a"/><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l4 4M28 28l4 4M32 8l-4 4M12 28l-4 4" stroke="#ffc21a" stroke-width="4" stroke-linecap="round"/></svg>',s:'<svg viewBox="0 0 40 40" fill="#5b4031"><circle cx="8" cy="29" r="4"/><circle cx="17" cy="16" r="6"/><circle cx="30" cy="25" r="9"/></svg>'};
+const NOM={t:'Cor',l:'Luz',s:'Tamanho das manchas'};
+function trilhos(){for(const k of['t','l','s']){const i=$('r'+k);if(!i)continue;const n=[...Array(11)].map((_,j)=>j/10);i.style.setProperty('--tr',k==='s'?'radial-gradient(circle at 12% 50%,#8d705c 2px,transparent 3px),radial-gradient(circle at 50% 50%,#8d705c 5px,transparent 6px),radial-gradient(circle at 88% 50%,#8d705c 9px,transparent 10px),#efe4d6':`linear-gradient(90deg,${n.map(v=>css(k==='t'?cor(v,meu.l):cor(meu.t,v))).join()})`)}}
+const G={
+ monta(b){const u=v=>Array.isArray(v)?rnd(v[0],v[1]):v;alvo={t:u(b.t),l:u(b.l),s:u(b.s)};sem=1+(Math.random()*1e5|0);pos=[rnd(.15,.85),rnd(.35,.8)];fnd=null;T=null;this.limpa()},
+ usa(){return['t','l','s'].slice(0,ITENS[at].f+1)},
+ limpa(){const longe=v=>v>.5?rnd(0,Math.max(.05,v-.42)):rnd(Math.min(.95,v+.42),1);meu={...alvo};for(const k of this.usa())meu[k]=longe(alvo[k]);
+  $('ctl').innerHTML=this.usa().map(k=>`<label class="des" id="d${k}">${ICO[k]}<input type="range" id="r${k}" min="0" max="1" step=".01" value="${meu[k]}" aria-label="${NOM[k]}"></label>`).join('');
+  for(const k of this.usa())$('r'+k).oninput=e=>{if(travado)return;meu[k]=+e.target.value;sujo=true;trilhos()};trilhos();sujo=true},
+ passo(){if(!T||T.w!==$('cv').clientWidth||T.h!==$('cv').clientHeight){T=tela2d('cv');sujo=true}if(sujo&&pinta(T.x,T.w,T.h,T.d,ITENS[at]))sujo=false},
+ calcula(){const a=oklab(cor(alvo.t,alvo.l)),b=oklab(cor(meu.t,meu.l)),d=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);return 100*Math.exp(-Math.pow(d/.15,1.35))*Math.exp(-Math.pow(Math.abs(alvo.s-meu.s)/.42,1.6))},
+ vista(b,ok){const v=$('vista'),c=document.createElement('canvas');v.append(c);const V=tela2d(c),k=Math.max(V.w/T.w,V.h/T.h);const l=lugar(b,T.w,T.h),ox=clamp(V.w/2-(l[0]+l[2]/2)*k,V.w-T.w*k,0),oy=clamp(V.h*.6-(l[1]+l[3]/2)*k,V.h-T.h*k,0);V.x.drawImage($('cv'),ox,oy,T.w*k,T.h*k);
+  const g=new Image();g.src='img/gaviao.webp';g.className='gav';g.alt='';const q=document.createElement('div');q.className='bal';q.textContent=ok?'?':'!';q.style.color=ok?'#1257c4':'#d8232b';v.append(g,q);this.V={V,k,ox,oy};
+  setTimeout(()=>g.style.left='4%',60);setTimeout(()=>{if(q.isConnected){q.classList.add('on');som('nota',ok?520:880)}},1250);if(ok)setTimeout(()=>g.style.left='-40%',2600);return 1500},
+ venceu(b){const{V,k,ox,oy}=this.V,l=lugar(b,T.w,T.h),im=foto(b.i);let a=0;const eu=cont;setTimeout(function f(){if(eu!==cont)return;a+=.08;V.x.globalAlpha=.16;V.x.drawImage(im,ox+l[0]*k,oy+l[1]*k,l[2]*k,l[3]*k);if(a<1.6)requestAnimationFrame(f)},700)},
+ fala(b,ok){return ok?b.n+' sumiu!':'O gavião viu!'},
+ volta(){const e=this.usa().map(k=>[Math.abs(alvo[k]-meu[k])*(k==='s'?.7:1),k]).sort((a,b)=>b[0]-a[0])[0][1];balanca($('d'+e))}
+};
+ITENS.forEach(b=>foto(b.i).onload=()=>sujo=true);
+
+inicio();
+</script>
+</body>
+</html>
