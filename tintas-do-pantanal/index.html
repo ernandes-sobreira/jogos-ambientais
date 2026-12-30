@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tintas do Pantanal</title>
+<meta name="description" content="Jogo de misturar tintas para crianças de até 8 anos. Pingue as gotas, mexa e descubra quanto a sua cor ficou parecida com a cor do bicho.">
+<meta name="author" content="Ernandes Sobreira">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#2b2440;--ok:#178a4c;--f1:#fff3d6;--f2:#ffe3ec}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:500 17px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer;touch-action:manipulation;background:none;padding:0}
+button:focus-visible,a:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+svg{display:block}
+.tela{position:fixed;inset:0;display:none;flex-direction:column}
+.tela.on{display:flex}
+.ico{width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 2px 0 rgba(43,36,64,.16);font-size:26px;line-height:1;text-decoration:none;color:var(--ink)}
+.ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ajuda{background:#ffd21f}
+.topo{display:flex;align-items:center;gap:10px;width:100%}
+.topo .meio{flex:1}
+.marca{text-align:center;font-size:13px;line-height:1.3;margin:0}
+.marca b{font-weight:800}
+
+/* inicio */
+#ini{overflow-y:auto;background:linear-gradient(#fff,#fff6df 60%,#ffe9f0)}
+#ini .dentro{width:100%;max-width:620px;margin:0 auto;padding:12px 16px 18px;display:flex;flex-direction:column;gap:14px;min-height:100%}
+h1{font-size:clamp(40px,12vw,60px);line-height:.95;margin:2px 0 0;font-weight:800;text-align:center;letter-spacing:-.01em}
+h1 span{display:block}
+.jogar{align-self:center;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--ok);color:#fff;font-size:30px;min-height:72px;padding:4px 44px;border-radius:40px;box-shadow:0 6px 0 #0d6135}
+.jogar:active,.gr:active{transform:translateY(4px);box-shadow:none}
+.jogar svg{width:30px;height:30px;fill:#fff}
+.album{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:2px}
+.album button{border-radius:20px;padding:6px 6px 4px;background:rgba(255,255,255,.75);display:flex;flex-direction:column;align-items:center}
+.album .im{width:100%;aspect-ratio:1;display:grid;place-items:center}
+.album img{max-width:92%;max-height:92%;object-fit:contain;filter:grayscale(1) opacity(.38);border-radius:12px}
+.album .ganhou img{filter:none}
+.album small{font-size:17px;line-height:1.1;letter-spacing:1px;color:#b9b3c6}
+.album small b{color:#e08a00;font-weight:800}
+#ini .marca{margin-top:auto;padding-top:6px}
+
+/* jogo */
+#jogo{background:linear-gradient(#fff,var(--fundo,#fff3d6));transition:background .4s}
+#jogo .dentro{flex:1;min-height:0;width:100%;max-width:560px;margin:0 auto;padding:8px 12px 6px;display:flex;flex-direction:column;gap:6px}
+#pts{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+#pts i{width:11px;height:11px;border-radius:50%;background:rgba(43,36,64,.16)}
+#pts i.f{background:var(--ok)}#pts i.a{background:var(--ink);transform:scale(1.35)}
+#alvo{display:flex;align-items:center;justify-content:center;gap:6px;height:clamp(96px,19dvh,168px);flex:none}
+#alvo .im{height:100%;flex:0 1 42%;display:grid;place-items:center}
+#alvo img{border-radius:16px;max-width:100%;max-height:100%;object-fit:contain}
+#mancha{height:100%;aspect-ratio:1.25}
+#mancha svg{width:100%;height:100%;overflow:visible}
+#potes{display:flex;justify-content:center;gap:clamp(4px,2vw,14px);flex:none;padding-top:2px;position:relative;z-index:2}
+.pote{flex:0 1 84px;display:flex;flex-direction:column;align-items:center;touch-action:none}
+.pote svg{width:100%;height:auto;transition:transform .14s;transform-origin:50% 80%}
+.pote.p svg{transform:rotate(-13deg) translateY(4px)}
+.pote b{min-width:34px;height:28px;line-height:29px;border-radius:14px;background:#fff;font-size:19px;padding:0 8px;margin-top:-5px;position:relative;font-variant-numeric:tabular-nums;text-align:center}
+#cena{flex:1;min-height:130px;position:relative}
+#cena canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#base{display:flex;align-items:center;justify-content:center;gap:16px;flex:none}
+.gr{border-radius:40px;height:68px;display:grid;place-items:center;box-shadow:0 5px 0 rgba(43,36,64,.2)}
+.gr svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#bLimpa{width:68px;background:#fff}
+#bVer{width:min(56%,240px);background:var(--ok);color:#fff;box-shadow:0 5px 0 #0d6135}
+.gr:disabled{opacity:.35}
+.dica{animation:dica .5s ease-in-out 5}
+@keyframes dica{0%,100%{transform:none}25%{transform:rotate(-8deg) scale(1.1)}75%{transform:rotate(8deg) scale(1.1)}}
+
+/* comparar */
+#comp{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:rgba(255,255,255,.93);z-index:5;overflow-y:auto}
+#comp.on{display:flex}
+#duo{position:relative;display:flex;width:min(84vw,360px,48dvh);aspect-ratio:1.35;flex:none}
+#duo i{flex:1;position:relative;transition:transform .6s cubic-bezier(.3,1.5,.5,1)}
+#duo i:first-child{border-radius:999px 0 0 999px;transform:translateX(-16%)}
+#duo i:nth-child(2){border-radius:0 999px 999px 0;transform:translateX(16%)}
+#duo.j i{transform:none!important}
+#duo .im{position:absolute;left:50%;top:50%;width:62%;height:86%;transform:translate(-50%,-50%) scale(0);display:grid;place-items:center;transition:transform .5s cubic-bezier(.3,1.7,.5,1)}
+#duo.v .im{transform:translate(-50%,-50%)}
+#duo img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 0 2px #fff)}
+#pct{font-size:clamp(72px,24vw,116px);line-height:.95;font-weight:800;font-variant-numeric:tabular-nums}
+#barra{position:relative;width:min(84vw,360px);height:22px;border-radius:12px;background:#ece9f3;flex:none}
+#barra i{position:absolute;inset:0 auto 0 0;width:0;border-radius:12px;background:#f0a21b}
+#barra i.ok{background:var(--ok)}
+#barra b{position:absolute;left:80%;top:-7px;width:5px;height:36px;margin-left:-2px;border-radius:3px;background:var(--ink)}
+#est{font-size:46px;line-height:1;height:48px;letter-spacing:6px;color:#dcd8e6}
+#est b{color:#f0a000;display:inline-block;animation:pula .4s cubic-bezier(.3,1.8,.5,1) backwards}
+@keyframes pula{from{transform:scale(0)}}
+#fala{font-size:27px;font-weight:800;line-height:1.1;text-align:center;min-height:32px;margin:0}
+#comp .jogar{visibility:hidden;font-size:24px;min-height:66px;padding:4px 32px}
+#comp.fim .jogar{visibility:visible}
+#comp .jogar.tenta{background:#e8541d;box-shadow:0 6px 0 #a93508}
+#comp .jogar svg{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+
+/* sobre */
+dialog{border:0;border-radius:26px;padding:0;width:min(92vw,520px);max-height:88dvh;color:var(--ink);background:#fff;box-shadow:0 20px 60px rgba(43,36,64,.35)}
+dialog::backdrop{background:rgba(43,36,64,.45)}
+.sob{padding:18px 20px 22px;overflow-y:auto}
+.sob header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sob h2{font-size:28px;line-height:1.1;margin:0;font-weight:800}
+.sob h3{font-size:19px;margin:16px 0 2px;font-weight:800}
+.sob p{margin:0 0 6px;font-size:16px}
+.sob ol{margin:4px 0;padding-left:22px;font-size:16px}
+.sob .ass{background:#fff3d6;border-radius:18px;padding:12px 14px;margin-top:16px}
+.sob a{color:#1457a8;font-weight:700}
+
+@media (min-height:680px){.n3 .pote{flex-basis:104px}}
+@media (max-height:480px) and (orientation:landscape){
+ #jogo .dentro{max-width:900px;display:grid;grid-template:"t t t" auto "a c p" 1fr "a c b" auto/ 1fr 1.1fr 1.2fr;gap:4px 12px}
+ #jogo .topo{grid-area:t}#alvo{grid-area:a;height:auto;flex-direction:column}#alvo .im{height:50%;flex:none}#mancha{height:45%}#potes{grid-area:p;align-items:center}#cena{grid-area:c;min-height:0}#base{grid-area:b}#jogo .marca{display:none}
+ #comp{gap:4px;justify-content:flex-start}#duo{width:150px}#pct{font-size:56px}#est{font-size:30px;height:32px}#comp .jogar{min-height:50px}
+}
+@media (max-width:350px){#jogo .marca{font-size:11px;white-space:nowrap}}
+@media (max-height:600px) and (orientation:portrait){.pote{flex-basis:62px}.gr{height:56px}#bLimpa{width:56px}}
+@media (min-width:700px) and (min-height:700px){.pote{flex-basis:92px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<main class="tela on" id="ini"><div class="dentro">
+  <div class="topo">
+    <a class="ico" href="https://ernandes-sobreira.github.io/jogos-ambientais/" aria-label="Todos os jogos"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></a>
+    <span class="meio"></span>
+    <button class="ico som" aria-label="Ligar ou desligar o som"></button>
+    <button class="ico ajuda" aria-label="O que é este jogo">?</button>
+  </div>
+  <h1 id="tit"></h1>
+  <button class="jogar" id="bJogar"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.500z"/></svg>Jogar</button>
+  <div class="album" id="album"></div>
+  <p class="marca">Idealização: <b>Ernandes Sobreira</b><br>Japuíra Soluções Digitais</p>
+</div></main>
+
+<main class="tela" id="jogo"><div class="dentro">
+  <div class="topo">
+    <button class="ico" id="bCasa" aria-label="Voltar ao início"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="meio" id="pts" aria-hidden="true"></div>
+    <button class="ico som" aria-label="Ligar ou desligar o som"></button>
+    <button class="ico ajuda" aria-label="O que é este jogo">?</button>
+  </div>
+  <div id="alvo"><div class="im"><img id="bicho" alt=""></div>
+    <div id="mancha" role="img" aria-label="Cor alvo"><svg viewBox="0 0 125 100"><path id="mpath" d="M22 27C31 7 53 17 66 9c17-10 40 1 41 19 1 11 15 17 12 32-3 16-20 14-28 23-9 11-27 14-38 6-9-7-24 1-34-9C8 70 14 58 9 48c-3-8 8-12 13-21z"/><path d="M34 32c5-9 15-9 23-11" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/></svg></div></div>
+  <div id="potes"></div>
+  <div id="cena"><canvas id="cv" role="img" aria-label="Cuia para misturar as tintas"></canvas></div>
+  <div id="base">
+    <button class="gr" id="bLimpa" aria-label="Esvaziar a cuia"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1-1 6M4 3v6h6"/></svg></button>
+    <button class="gr" id="bVer" aria-label="Comparar as cores"><svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg></button>
+  </div>
+  <p class="marca">Idealização: <b>Ernandes Sobreira</b> · Japuíra Soluções Digitais</p>
+</div></main>
+
+<section id="comp" aria-live="polite">
+  <div id="duo"><i id="d1"></i><i id="d2"></i><div class="im"><img id="d3" alt=""></div></div>
+  <div id="pct">0%</div>
+  <div id="barra"><i id="bi"></i><b></b></div>
+  <div id="est"></div>
+  <p id="fala"></p>
+  <button class="jogar" id="bSeg"></button>
+</section>
+<canvas id="conf"></canvas>
+
+<dialog id="sobre"><div class="sob">
+  <header><h2>Tintas do Pantanal</h2><button class="ico" id="bFecha" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <p>Jogo de misturar tintas para crianças de até 8 anos. Cada bicho ou planta tem uma cor para descobrir.</p>
+  <h3>Como se joga</h3>
+  <ol><li>Toque nos potes para pingar gotas. Segure para pingar mais.</li><li>Passe o dedo na cuia para mexer.</li><li>Toque no botão verde para comparar as duas cores.</li></ol>
+  <p>Com 80% ou mais, a criança ganha o bicho. Com menos, ela volta para a mesma mistura, e o pote que ajuda balança.</p>
+  <h3>O que a criança aprende</h3>
+  <p>Com poucas tintas dá para fazer muitas cores. O que muda a cor é a proporção: uma gota de cada dá o mesmo resultado que duas de cada. O branco clareia e o preto escurece.</p>
+  <h3>Por que a cor muda</h3>
+  <p>Cada tinta absorve uma parte da luz e devolve o resto aos nossos olhos. Na mistura, as tintas absorvem juntas, e a cor que sobra é outra.</p>
+  <h3>De onde vem a porcentagem</h3>
+  <p>O jogo mede a distância entre as duas cores em um espaço de cor feito para imitar a visão humana (OKLab). Distância zero vale 100%. A escala até 0% é uma regra do jogo.</p>
+  <p>A mistura também é uma imitação. Na tinta guache de verdade, o resultado muda com a marca e com a quantidade de água. A cor alvo é inspirada no bicho e não é uma medida dele.</p>
+  <h3>Para a escola e a família</h3>
+  <p>Conversa com Arte na BNCC, em especial a exploração da cor (EF15AR02). Depois do jogo, tente fazer a mesma cor com guache e conte as gotas.</p>
+  <h3>Privacidade</h3>
+  <p>O jogo não pede nome nem idade. As estrelas ficam guardadas só neste aparelho.</p>
+  <div class="ass"><p><b>Idealização:</b> Ernandes Sobreira</p><p><b>Realização:</b> Japuíra Soluções Digitais</p><p><b>Instagram:</b> @ernandes_sobreira</p><p style="margin:0"><a href="https://ernandes-sobreira.github.io/jogos-ambientais/">Ver todos os Jogos Ambientais</a></p></div>
+</div></dialog>
+
+<script>
+const $=i=>document.getElementById(i), calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+// ===== Mistura de tintas =====
+// Cada tinta tem uma cor e cada par tem a cor da mistura meio a meio. Uma curva suave liga esses pontos.
+const TINTA={R:{n:'Vermelho',c:[226,38,44]},Y:{n:'Amarelo',c:[255,214,10]},B:{n:'Azul',c:[18,92,205]},W:{n:'Branco',c:[252,252,250]},K:{n:'Preto',c:[28,26,30]}};
+const PAR={RY:[244,122,24],YB:[46,160,72],RB:[112,50,146],RW:[248,136,152],YW:[255,234,130],BW:[118,172,234],RK:[112,24,28],YK:[122,110,28],BK:[18,48,112],WK:[136,136,140]};
+const par=(a,b)=>PAR[a+b]||PAR[b+a];
+function mistura(q){const k=Object.keys(q).filter(i=>q[i]>0),t=k.reduce((s,i)=>s+q[i],0);if(!t)return null;const o=[0,0,0];
+  for(let i=0;i<k.length;i++){const a=q[k[i]]/t,A=TINTA[k[i]].c;for(let c=0;c<3;c++)o[c]+=a*a*A[c];
+    for(let j=i+1;j<k.length;j++){const b=q[k[j]]/t,B=TINTA[k[j]].c,M=par(k[i],k[j]);for(let c=0;c<3;c++)o[c]+=2*a*b*(2*M[c]-(A[c]+B[c])/2)}}
+  return o.map(v=>clamp(Math.round(v),0,255))}
+function oklab(c){const[r,g,b]=c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});
+  const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+  return[.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s]}
+function parecido(a,b){const x=oklab(a),y=oklab(b),d=Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]);return Math.round(100*Math.exp(-Math.pow(d/.2,1.25)))}
+const css=c=>`rgb(${c.join()})`;
+const META=80;
+
+// ===== Bichos: cada um sorteia uma receita da sua familia de cor =====
+const FASES=[{p:'RYB',cor:'#fff0c2'},{p:'RYBW',cor:'#d9f0ff'},{p:'RYBWK',cor:'#e6e0fb'}];
+const BICHOS=[
+ {i:'borboleta',n:'Borboleta',f:0,r:[{R:1,Y:1},{R:1,Y:2}]},
+ {i:'perereca',n:'Perereca',f:0,r:[{Y:2,B:1},{Y:3,B:1},{Y:3,B:2}]},
+ {i:'lobeira',n:'Flor da lobeira',f:0,r:[{R:1,B:1},{R:2,B:3},{R:3,B:2}]},
+ {i:'acuri',n:'Acuri',f:0,r:[{Y:4,R:1},{Y:5,R:1}]},
+ {i:'escorpiao',n:'Escorpião-amarelo',f:1,r:[{Y:1,W:1},{Y:1,W:2},{Y:2,W:3}]},
+ {i:'baia',n:'Céu do Pantanal',f:1,r:[{B:1,W:2},{B:1,W:3},{B:1,W:1}]},
+ {i:'acaro',n:'Ácaro-vermelho',f:1,r:[{R:2,W:1},{R:1,W:1},{R:3,Y:1,W:2}]},
+ {i:'gafanhoto',n:'Gafanhoto',f:1,r:[{Y:4,B:1,W:1},{Y:3,B:1,W:2},{Y:5,B:1,W:2}]},
+ {i:'arara',n:'Arara-azul',f:2,r:[{B:4,K:1},{B:3,K:1},{B:5,R:1,K:1}]},
+ {i:'gaviao',n:'Gavião-caramujeiro',f:2,r:[{W:1,K:1},{W:2,K:3},{W:2,K:1}]},
+ {i:'sucuri',n:'Sucuri',f:2,r:[{Y:2,K:1},{Y:3,K:1},{Y:3,K:2}]},
+ {i:'capivara',n:'Capivara',f:2,r:[{R:2,Y:3,K:1},{R:1,Y:2,K:1},{R:2,Y:3,K:2}]}];
+const img=b=>'img/'+b.i+'.webp';
+
+// ===== Estado =====
+let S={e:{},u:{}};try{S=Object.assign(S,JSON.parse(localStorage.getItem('tintas-do-pantanal')||'{}'))}catch(e){}
+const guarda=()=>{try{localStorage.setItem('tintas-do-pantanal',JSON.stringify(S))}catch(e){}};
+let at=0,alvo=[0,0,0],q={},total=0,travado=true,vez=0;
+const MAX=24;
+
+// ===== Som =====
+let ac=null;
+function nota(f,t,d,v,f2){const n=ac.currentTime+t,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(v,n+.015);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.start(n);o.stop(n+d+.02)}
+function som(t,x){if(S.mudo)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();
+  if(t==='gota')nota(380+Math.random()*120,0,.13,.22,900);
+  else if(t==='conta')nota(300+x*6,0,.05,.05);
+  else if(t==='ganha')[523,659,784,1047,1319].forEach((f,i)=>nota(f,i*.1,.35,.16));
+  else if(t==='tenta')[392,440].forEach((f,i)=>nota(f,i*.16,.25,.13));
+  else if(t==='limpa')nota(700,0,.35,.14,160)}catch(e){}}
+function icoSom(){document.querySelectorAll('.som').forEach(b=>b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/>'+(S.mudo?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 8.500a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12"/>')+'</svg>')}
+
+// ===== Potes =====
+function pote(k){const c=TINTA[k].c,cl=css(c),es=css(c.map(v=>Math.round(v*.72))),id='g'+k;
+  return`<svg viewBox="0 0 84 92" aria-hidden="true"><defs><linearGradient id="${id}"><stop offset="0" stop-color="${es}"/><stop offset=".22" stop-color="${cl}"/><stop offset=".72" stop-color="${cl}"/><stop offset="1" stop-color="${es}"/></linearGradient></defs>
+  <ellipse cx="42" cy="86" rx="31" ry="5" fill="#2b2440" opacity=".13"/>
+  <path d="M10 22h64v50q0 14-14 14H24q-14 0-14-14z" fill="#fff" stroke="#c8c2d6" stroke-width="2.5"/>
+  <path d="M14 32q14 6 28 0t28 0v39q0 11-11 11H25q-11 0-11-11z" fill="url(#${id})"/>
+  <path d="M21 42v26" stroke="#fff" stroke-opacity="${k==='W'?.0:.55}" stroke-width="5" stroke-linecap="round"/>
+  <rect x="6" y="11" width="72" height="14" rx="6" fill="#f3ead8" stroke="#c9b48c" stroke-width="2.5"/>
+  <path d="M60 23q9 0 8 9v11q0 5-4.5 5T59 43z" fill="${cl}" stroke="${es}" stroke-width="1.5"/></svg><b>0</b>`}
+let seg=null;
+function montaPotes(f){const w=$('potes');w.textContent='';w.className='n'+FASES[f].p.length;for(const k of FASES[f].p){const b=document.createElement('button');b.className='pote';b.dataset.k=k;b.innerHTML=pote(k);b.setAttribute('aria-label',TINTA[k].n);
+    const fim=()=>{clearTimeout(seg);b.classList.remove('p')};
+    b.onpointerdown=e=>{e.preventDefault();fim();b.classList.add('p');pinga(k);const rep=()=>{if(pinga(k))seg=setTimeout(rep,260)};seg=setTimeout(rep,420)};
+    b.onpointerup=b.onpointerleave=b.onpointercancel=fim;b.oncontextmenu=e=>e.preventDefault();b.onclick=e=>{if(e.detail===0)pinga(k)};w.append(b)}}
+function balanca(el){if(!el)return;el.classList.remove('dica');void el.offsetWidth;el.classList.add('dica')}
+function pinga(k){if(travado)return false;if(total>=MAX){balanca($('bLimpa'));return false}
+  document.querySelectorAll('.dica').forEach(e=>e.classList.remove('dica'));
+  q[k]=(q[k]||0)+1;total++;conta();const p=document.querySelector(`[data-k=${k}]`).getBoundingClientRect(),c=$('cv').getBoundingClientRect();
+  gotas.push({k,x:p.left+p.width*.6-c.left,x0:p.left+p.width*.6-c.left,y:-8,vy:60,dx:(Math.random()-.5)*.7,dy:(Math.random()-.5)*.6,vez});return true}
+function conta(){document.querySelectorAll('.pote').forEach(b=>b.lastChild.textContent=q[b.dataset.k]||0);$('bVer').disabled=!total;$('bLimpa').disabled=!total}
+function esvazia(){vez++;q={};total=0;caiu={};nCaiu=0;gotas=[];vol=0;mix=null;conta()}
+
+// ===== Cuia e tinta viva =====
+const N=72;let T=new Float32Array(N*N*3),T2=new Float32Array(N*N*3),caiu={},nCaiu=0,mix=null,vol=0,gotas=[],ondas=[],dedo=null;
+const cv=$('cv'),cx=cv.getContext('2d'),tx=document.createElement('canvas');tx.width=tx.height=N;const tc=tx.getContext('2d'),td=tc.createImageData(N,N);
+let W=0,H=0,dpr=1,G={};
+function mede(){const r=$('cena').getBoundingClientRect();if(!r.width)return;W=r.width;H=r.height;dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;
+  const rx=Math.min(W*.47,(H-6)/1.34,230),ry=rx*.53;G={x:W/2,y:ry+4+Math.max(0,H-ry-rx*.79-4)*.55,rx,ry}}
+const raio=()=>.5+.42*Math.min(1,Math.sqrt(vol/14));
+function centro(){const s=raio();return{x:G.x,y:G.y+G.ry*(1-s)*.5,rx:G.rx*.9*s,ry:G.ry*.86*s}}
+function carimba(g){const c=TINTA[g.k].c;caiu[g.k]=(caiu[g.k]||0)+1;nCaiu++;mix=mistura(caiu);
+  if(nCaiu===1){for(let i=0;i<N*N;i++)for(let a=0;a<3;a++)T[i*3+a]=c[a];return}
+  const px=N/2+g.dx*N*.36,py=N/2+g.dy*N*.36,r=N*(.13+.2/Math.sqrt(nCaiu));
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const d=Math.hypot(x-px,y-py);if(d<r){const a=clamp((r-d)/3,0,1),i=(y*N+x)*3;for(let k=0;k<3;k++)T[i+k]+=(c[k]-T[i+k])*a}}}
+function mexe(px,py,vx,vy){const r=N*.24;T2.set(T);const x0=Math.max(0,px-r|0),x1=Math.min(N-1,px+r|0),y0=Math.max(0,py-r|0),y1=Math.min(N-1,py+r|0);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const d=Math.hypot(x-px,y-py)/r;if(d>=1)continue;const f=(1-d*d)*.9,sx=clamp(x-vx*f,0,N-1.01),sy=clamp(y-vy*f,0,N-1.01),ix=sx|0,iy=sy|0,fx=sx-ix,fy=sy-iy,i=(y*N+x)*3,j=(iy*N+ix)*3;
+    for(let k=0;k<3;k++)T[i+k]=(T2[j+k]*(1-fx)+T2[j+3+k]*fx)*(1-fy)+(T2[j+N*3+k]*(1-fx)+T2[j+N*3+3+k]*fx)*fy}}
+function quadro(dt){if(!W)return;
+  vol+=(nCaiu-vol)*Math.min(1,dt*6);
+  for(const g of gotas){g.vy+=1500*dt;g.y+=g.vy*dt;const c=centro(),ax=c.x+g.dx*c.rx*.7,ay=c.y+g.dy*c.ry*.7;g.x=g.x0+(ax-g.x0)*clamp(g.y/ay,0,1);
+    if(g.y>=ay){g.fim=true;if(g.vez===vez){carimba(g);som('gota');ondas.push({x:ax,y:ay,t:0})}}}
+  gotas=gotas.filter(g=>!g.fim);
+  if(mix){const a=1-Math.exp(-dt*(dedo?1.5:.75));for(let i=0;i<T.length;i+=3)for(let k=0;k<3;k++)T[i+k]+=(mix[k]-T[i+k])*a}
+  desenha(dt)}
+function desenha(dt){const{x,y,rx,ry}=G;cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  cx.fillStyle='rgba(43,36,64,.13)';cx.beginPath();cx.ellipse(x,y+rx*.72,rx*.55,rx*.05,0,0,7);cx.fill();
+  // corpo da cuia
+  let g=cx.createLinearGradient(x-rx,0,x+rx,0);g.addColorStop(0,'#7d4417');g.addColorStop(.3,'#c67d3a');g.addColorStop(.55,'#b56a2a');g.addColorStop(1,'#6b3710');
+  cx.fillStyle=g;cx.beginPath();cx.moveTo(x-rx,y);cx.bezierCurveTo(x-rx*.96,y+rx*.56,x-rx*.45,y+rx*.74,x,y+rx*.74);cx.bezierCurveTo(x+rx*.45,y+rx*.74,x+rx*.96,y+rx*.56,x+rx,y);cx.fill();cx.save();cx.clip();
+  cx.strokeStyle='rgba(255,236,205,.75)';cx.lineWidth=Math.max(2,rx*.016);cx.lineJoin='round';
+  cx.beginPath();for(let i=0;i<=16;i++){const a=Math.PI*(1-i/16)*.86+Math.PI*.07,X=x+Math.cos(a)*rx*.9,Y=y+Math.sin(a)*ry*.98+rx*(i%2?.07:.15);i?cx.lineTo(X,Y):cx.moveTo(X,Y)}cx.stroke();cx.restore();
+  cx.strokeStyle='rgba(255,255,255,.28)';cx.lineWidth=rx*.05;cx.lineCap='round';cx.beginPath();cx.moveTo(x-rx*.68,y+rx*.36);cx.quadraticCurveTo(x-rx*.52,y+rx*.5,x-rx*.3,y+rx*.54);cx.stroke();
+  // borda e interior claro
+  cx.fillStyle='#8a4d1c';cx.beginPath();cx.ellipse(x,y,rx,ry,0,0,7);cx.fill();
+  g=cx.createLinearGradient(0,y-ry,0,y+ry);g.addColorStop(0,'#ded4c4');g.addColorStop(.6,'#fffaf0');g.addColorStop(1,'#fff');cx.fillStyle=g;cx.beginPath();cx.ellipse(x,y,rx*.955,ry*.93,0,0,7);cx.fill();
+  if(mix){const c=centro(),e=mix.map(v=>Math.round(v*.8));
+    for(let i=0,j=0;i<N*N;i++,j+=3){td.data[i*4]=T[j];td.data[i*4+1]=T[j+1];td.data[i*4+2]=T[j+2];td.data[i*4+3]=255}tc.putImageData(td,0,0);
+    cx.save();cx.beginPath();cx.ellipse(c.x,c.y,c.rx,c.ry,0,0,7);cx.clip();cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(tx,c.x-c.rx,c.y-c.ry,c.rx*2,c.ry*2);
+    for(const o of ondas){o.t+=dt;cx.strokeStyle=`rgba(255,255,255,${.6*(1-o.t/.6)})`;cx.lineWidth=3;cx.beginPath();cx.ellipse(o.x,o.y,rx*o.t*.9,ry*o.t*.9,0,0,7);cx.stroke()}ondas=ondas.filter(o=>o.t<.55);cx.restore();
+    cx.strokeStyle=css(e);cx.lineWidth=2.5;cx.beginPath();cx.ellipse(c.x,c.y,c.rx,c.ry,0,0,7);cx.stroke();
+    cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=rx*.03;cx.beginPath();cx.ellipse(c.x,c.y,c.rx*.84,c.ry*.8,0,3.5,4.3);cx.stroke()}
+  for(const o of gotas){const c=TINTA[o.k].c,r=rx*.055;cx.fillStyle=css(c);cx.strokeStyle=css(c.map(v=>Math.round(v*.75)));cx.lineWidth=1.5;cx.beginPath();cx.moveTo(o.x,o.y-r*2.2);cx.quadraticCurveTo(o.x+r*1.3,o.y-r*.3,o.x+r,o.y+r*.3);cx.arc(o.x,o.y+r*.3,r,0,Math.PI);cx.quadraticCurveTo(o.x-r*1.3,o.y-r*.3,o.x,o.y-r*2.2);cx.fill();cx.stroke()}}
+cv.onpointerdown=e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}dedo=[e.offsetX,e.offsetY]};
+cv.onpointermove=e=>{if(!dedo||!mix)return;const c=centro(),X=e.offsetX,Y=e.offsetY,k=N/(c.rx*2),l=N/(c.ry*2);const vx=clamp((X-dedo[0])*k,-9,9),vy=clamp((Y-dedo[1])*l,-9,9);mexe((X-c.x)*k+N/2,(Y-c.y)*l+N/2,vx,vy);dedo=[X,Y]};
+cv.onpointerup=cv.onpointercancel=()=>dedo=null;
+
+// ===== Telas =====
+function mostra(t){$('ini').classList.toggle('on',t==='ini');$('jogo').classList.toggle('on',t==='jogo');$('comp').classList.remove('on','fim')}
+function estrelas(n){return'<b>'+'★'.repeat(n)+'</b>'+'★'.repeat(3-n)}
+function inicio(){travado=true;esvazia();mostra('ini');const w=$('album');w.textContent='';BICHOS.forEach((b,i)=>{const e=S.e[b.i]||0,k=document.createElement('button');k.className=e?'ganhou':'';k.style.background=FASES[b.f].cor;k.setAttribute('aria-label',b.n+(e?', '+e+' estrelas':''));k.innerHTML=`<span class="im"><img src="${img(b)}" alt=""></span><small>${estrelas(e)}</small>`;k.onclick=()=>abre(i);w.append(k)})}
+function abre(i){at=i;const b=BICHOS[i];let r=Math.random()*b.r.length|0;if(b.r.length>1&&r===S.u[b.i])r=(r+1)%b.r.length;S.u[b.i]=r;guarda();
+  alvo=mistura(b.r[r]);mostra('jogo');$('jogo').style.setProperty('--fundo',FASES[b.f].cor);$('bicho').src=img(b);$('bicho').alt=b.n;$('mpath').setAttribute('fill',css(alvo));
+  montaPotes(b.f);$('pts').innerHTML=BICHOS.map((x,j)=>`<i class="${S.e[x.i]?'f':''} ${j===i?'a':''}"></i>`).join('');esvazia();travado=false;mede();
+  if(i===0&&!Object.keys(S.e).length)setTimeout(()=>{if(!total&&at===0)document.querySelectorAll('.pote').forEach((p,j)=>setTimeout(()=>balanca(p),j*180))},700)}
+// O pote que balança é o que mais falta para chegar à proporção certa. Se sobrou tinta errada, balança o botão de esvaziar.
+function ajudaQual(){const r=BICHOS[at].r[S.u[BICHOS[at].i]];if(Object.keys(q).some(k=>q[k]&&!r[k]))return $('bLimpa');
+  const v=Math.max(...Object.keys(r).map(k=>Math.ceil((q[k]||0)/r[k])));if(v*Object.values(r).reduce((a,b)=>a+b)>MAX)return $('bLimpa');
+  let m=null,f=0;for(const k in r){const d=v*r[k]-(q[k]||0);if(d>f){f=d;m=k}}return document.querySelector(`[data-k=${m}]`)||$('bLimpa')}
+let cont=0;
+function compara(){if(travado||!total)return;travado=true;clearTimeout(seg);const eu=++cont,b=BICHOS[at],minha=mistura(q),p=parecido(alvo,minha),ok=p>=META;
+  $('d1').style.background=css(alvo);$('d2').style.background=css(minha);$('d3').src=img(b);$('d3').alt=b.n;$('duo').className='';$('est').textContent='';$('fala').textContent='';$('bi').className='';$('bi').style.width=0;$('pct').textContent='0%';
+  $('comp').classList.remove('fim');$('comp').classList.add('on');$('comp').scrollTop=0;setTimeout(()=>$('duo').classList.add('j'),60);
+  const t0=performance.now()+(calmo?0:650),dur=calmo?1:500+p*11;let ult=-1;
+  (function sobe(){if(eu!==cont)return;const f=clamp((performance.now()-t0)/dur,0,1),v=Math.round(p*(1-(1-f)**2));$('pct').textContent=v+'%';$('bi').style.width=v+'%';if(v>=META)$('bi').className='ok';if(v!==ult&&v%4===0&&v){som('conta',v)}ult=v;
+    if(f<1)return requestAnimationFrame(sobe);
+    const s=$('bSeg');
+    if(ok){const n=p>=95?3:p>=88?2:1;S.e[b.i]=Math.max(S.e[b.i]||0,n);guarda();som('ganha');festa();$('duo').classList.add('v');
+      $('est').innerHTML=[0,1,2].map(i=>i<n?`<b style="animation-delay:${i*.15}s">★</b>`:'★').join('');$('fala').textContent=b.n+'!';
+      s.className='jogar';s.innerHTML='Próxima<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';s.onclick=()=>{const fim=at===BICHOS.length-1;fim?inicio():abre(at+1)}}
+    else{som('tenta');$('fala').textContent=p>=65?'Quase!':'Tente de novo!';s.className='jogar tenta';s.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1-1 6M4 3v6h6"/></svg>De novo';
+      s.onclick=()=>{$('comp').classList.remove('on','fim');travado=false;balanca(ajudaQual())}}
+    $('comp').classList.add('fim');s.focus({preventScroll:true})})()}
+
+// ===== Festa =====
+let papel=[];const cf=$('conf'),fx=cf.getContext('2d');
+function festa(){if(calmo)return;cf.width=innerWidth;cf.height=innerHeight;const c=[alvo,TINTA.R.c,TINTA.Y.c,TINTA.B.c,[23,138,76]];for(let i=0;i<90;i++)papel.push({x:innerWidth/2,y:innerHeight*.3,vx:(Math.random()-.5)*700,vy:-Math.random()*620-60,r:5+Math.random()*9,c:css(c[i%5]),t:2.2})}
+function confete(dt){if(!papel.length)return;fx.clearRect(0,0,cf.width,cf.height);for(const p of papel){p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;fx.globalAlpha=clamp(p.t*2,0,1);fx.fillStyle=p.c;fx.beginPath();fx.ellipse(p.x,p.y,p.r*.8,p.r,p.vx,0,7);fx.fill()}papel=papel.filter(p=>p.t>0);if(!papel.length)fx.clearRect(0,0,cf.width,cf.height)}
+
+// ===== Ligacoes =====
+$('tit').innerHTML='<span>'+[...'Tintas'].map((l,i)=>`<i style="font-style:normal;color:${['#d8232b','#e07a00','#178a4c','#1257c4','#7a34a0','#c42a6e'][i]}">${l}</i>`).join('')+'</span>do Pantanal';
+$('tit').setAttribute('aria-label','Tintas do Pantanal');
+$('bJogar').onclick=()=>{const i=BICHOS.findIndex(b=>!S.e[b.i]);abre(i<0?0:i)};
+$('bCasa').onclick=inicio;$('bLimpa').onclick=()=>{if(!travado&&total){som('limpa');esvazia()}};$('bVer').onclick=compara;
+document.querySelectorAll('.som').forEach(b=>b.onclick=()=>{S.mudo=!S.mudo;guarda();icoSom();som('gota')});
+document.querySelectorAll('.ajuda').forEach(b=>b.onclick=()=>$('sobre').showModal());
+$('bFecha').onclick=()=>$('sobre').close();$('sobre').onclick=e=>{if(e.target===$('sobre'))$('sobre').close()};
+new ResizeObserver(mede).observe($('cena'));
+icoSom();inicio();
+let ul=0;function anda(t){const dt=Math.min(.04,(t-ul)/1000||0);ul=t;if($('jogo').classList.contains('on'))quadro(dt);confete(dt);requestAnimationFrame(anda)}requestAnimationFrame(anda);
+</script>
+</body>
+</html>
