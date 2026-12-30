@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onde Eu Moro?</title>
+<meta name="description" content="Jogo dos biomas para crianças de 8 a 10 anos. Pinte no mapa do Brasil os biomas onde cada animal vive.">
+<meta name="author" content="Ernandes Sobreira">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:light;--ink:#2b2440;--ok:#178a4c;--f1:#fff3d6;--f2:#ffe3ec}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:500 17px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer;touch-action:manipulation;background:none;padding:0}
+button:focus-visible,a:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+svg{display:block}
+.tela{position:fixed;inset:0;display:none;flex-direction:column}
+.tela.on{display:flex}
+.ico{width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 2px 0 rgba(43,36,64,.16);font-size:26px;line-height:1;text-decoration:none;color:var(--ink)}
+.ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ajuda{background:#ffd21f}
+.topo{display:flex;align-items:center;gap:10px;width:100%}
+.topo .meio{flex:1}
+.marca{text-align:center;font-size:13px;line-height:1.3;margin:0}
+.marca b{font-weight:800}
+
+/* inicio */
+#ini{overflow-y:auto;background:linear-gradient(#fff,#fff6df 60%,#ffe9f0)}
+#ini .dentro{width:100%;max-width:620px;margin:0 auto;padding:12px 16px 18px;display:flex;flex-direction:column;gap:14px;min-height:100%}
+h1{font-size:clamp(40px,12vw,60px);line-height:.95;margin:2px 0 0;font-weight:800;text-align:center;letter-spacing:-.01em}
+h1 span{display:block}
+.jogar{align-self:center;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--ok);color:#fff;font-size:30px;min-height:72px;padding:4px 44px;border-radius:40px;box-shadow:0 6px 0 #0d6135}
+.jogar:active,.gr:active{transform:translateY(4px);box-shadow:none}
+.jogar svg{width:30px;height:30px;fill:#fff}
+.album{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:2px}
+.album button{border-radius:20px;padding:6px 6px 4px;background:rgba(255,255,255,.75);display:flex;flex-direction:column;align-items:center}
+.album .im{width:100%;aspect-ratio:1;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center}
+.album img,.album .im svg{max-width:92%;max-height:92%;object-fit:contain;filter:grayscale(1) opacity(.38);border-radius:12px}
+.album .ganhou .im>*{filter:none}
+.album small{font-size:17px;line-height:1.1;letter-spacing:1px;color:#b9b3c6}
+.album small b{color:#e08a00;font-weight:800}
+#ini .marca{margin-top:auto;padding-top:6px}
+
+/* jogo */
+#jogo{background:linear-gradient(#fff,var(--fundo,#fff3d6));transition:background .4s}
+#jogo .dentro{flex:1;min-height:0;width:100%;max-width:560px;margin:0 auto;padding:8px 12px 6px;display:flex;flex-direction:column;gap:6px}
+#pts{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+#pts i{width:11px;height:11px;border-radius:50%;background:rgba(43,36,64,.16)}
+#pts i.f{background:var(--ok)}#pts i.a{background:var(--ink);transform:scale(1.35)}
+#base{display:flex;align-items:center;justify-content:center;gap:16px;flex:none}
+.gr{border-radius:40px;height:68px;display:grid;place-items:center;box-shadow:0 5px 0 rgba(43,36,64,.2)}
+.gr svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#bLimpa{width:68px;background:#fff}
+#bVer{width:min(56%,240px);background:var(--ok);color:#fff;box-shadow:0 5px 0 #0d6135}
+.gr:disabled{opacity:.35}
+.dica{animation:dica .5s ease-in-out 5}
+@keyframes dica{0%,100%{transform:none}25%{transform:rotate(-8deg) scale(1.1)}75%{transform:rotate(8deg) scale(1.1)}}
+
+/* comparar */
+#comp{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:rgba(255,255,255,.93);z-index:5;overflow-y:auto}
+#comp.on{display:flex}
+#vista{position:relative;width:min(88vw,440px);height:min(38dvh,330px);flex:none;border-radius:26px;overflow:hidden;background:#fff}
+#vista canvas,#vista>svg{width:100%;height:100%;display:block}
+#pct{font-size:clamp(72px,24vw,116px);line-height:.95;font-weight:800;font-variant-numeric:tabular-nums}
+#barra{position:relative;width:min(84vw,360px);height:22px;border-radius:12px;background:#ece9f3;flex:none}
+#barra i{position:absolute;inset:0 auto 0 0;width:0;border-radius:12px;background:#f0a21b}
+#barra i.ok{background:var(--ok)}
+#barra b{position:absolute;left:80%;top:-7px;width:5px;height:36px;margin-left:-2px;border-radius:3px;background:var(--ink)}
+#est{font-size:46px;line-height:1;height:48px;letter-spacing:6px;color:#dcd8e6}
+#est b{color:#f0a000;display:inline-block;animation:pula .4s cubic-bezier(.3,1.8,.5,1) backwards}
+@keyframes pula{from{transform:scale(0)}}
+#fala{font-size:27px;font-weight:800;line-height:1.1;text-align:center;min-height:32px;margin:0}
+#comp .jogar{visibility:hidden;font-size:24px;min-height:66px;padding:4px 32px}
+#comp.fim .jogar{visibility:visible}
+#comp .jogar.tenta{background:#e8541d;box-shadow:0 6px 0 #a93508}
+#comp .jogar svg{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+
+/* sobre */
+dialog{border:0;border-radius:26px;padding:0;width:min(92vw,520px);max-height:88dvh;color:var(--ink);background:#fff;box-shadow:0 20px 60px rgba(43,36,64,.35)}
+dialog::backdrop{background:rgba(43,36,64,.45)}
+.sob{padding:18px 20px 22px;overflow-y:auto}
+.sob header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sob h2{font-size:28px;line-height:1.1;margin:0;font-weight:800}
+.sob h3{font-size:19px;margin:16px 0 2px;font-weight:800}
+.sob p{margin:0 0 6px;font-size:16px}
+.sob ol{margin:4px 0;padding-left:22px;font-size:16px}
+.sob .ass{background:#fff3d6;border-radius:18px;padding:12px 14px;margin-top:16px}
+.sob a{color:#1457a8;font-weight:700}
+
+@media (min-height:680px){.n3 .pote{flex-basis:104px}}
+#cena{flex:1;min-height:130px;position:relative}
+#cena canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+/* controles deslizantes */
+#ctl{flex:none;display:flex;flex-direction:column;gap:6px}
+.des{display:flex;align-items:center;gap:10px}
+.des>svg{width:38px;height:38px;flex:none}
+.des b{min-width:24px;text-align:center;font-size:21px;font-variant-numeric:tabular-nums}
+.des input{-webkit-appearance:none;appearance:none;flex:1;height:46px;background:none;margin:0;touch-action:none;cursor:pointer}
+.des input::-webkit-slider-runnable-track{height:24px;border-radius:14px;background:var(--tr,#ddd);border:3px solid #fff;box-shadow:0 1px 3px rgba(43,36,64,.3)}
+.des input::-moz-range-track{height:20px;border-radius:14px;background:var(--tr,#ddd);border:3px solid #fff;box-shadow:0 1px 3px rgba(43,36,64,.3)}
+.des input::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-13px;border-radius:50%;background:#fff;border:6px solid var(--ink);box-shadow:0 3px 6px rgba(43,36,64,.3)}
+.des input::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:#fff;border:6px solid var(--ink)}
+.des input:focus-visible{outline:3px solid var(--ink);border-radius:20px}
+@media (max-height:480px) and (orientation:landscape){
+ #jogo .dentro{max-width:900px;display:grid;grid-template:"t t" auto "c p" 1fr "c b" auto/1.35fr 1fr;gap:4px 14px}
+ #jogo .topo{grid-area:t}#cena{grid-area:c;min-height:0}#ctl{grid-area:p;align-self:center}#base{grid-area:b}#jogo .marca{display:none}
+ #comp{gap:4px;justify-content:flex-start}#vista{height:40dvh}#pct{font-size:52px}#est{font-size:30px;height:32px}#comp .jogar{min-height:50px}
+}
+@media (max-width:350px){#jogo .marca{font-size:10.5px;white-space:nowrap}}
+@media (max-height:600px) and (orientation:portrait){.gr{height:56px}#bLimpa{width:56px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#cena{border-radius:26px;background:#e6f5fc;overflow:hidden}
+#mapa{position:absolute;inset:0;width:100%;height:100%}
+#mapa g[data-b]{cursor:pointer}#mapa g[data-b]:focus-visible{outline:4px solid #2b2440}
+#mapa path{stroke:#fff;stroke-width:2;stroke-linejoin:round;transition:fill .2s}
+.lb{font:800 17px "Baloo 2",sans-serif;fill:#2b2440;stroke:#fff;stroke-width:4.5;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;pointer-events:none}
+.lb.p{font-size:14px}
+#quem{flex:none;display:flex;align-items:center;gap:12px;background:#fff;border-radius:26px;padding:6px 14px 6px 8px;box-shadow:0 4px 0 rgba(43,36,64,.12);min-height:112px}
+#quem img{width:112px;height:104px;object-fit:contain;flex:none}
+#quem b{display:block;font-size:clamp(22px,6.4vw,28px);line-height:1}
+#quem span{display:block;font-size:17px;line-height:1.15;margin-top:4px;font-weight:700}
+#vista{height:min(46dvh,400px);background:#e6f5fc}
+#vista .leg{position:absolute;left:8px;bottom:8px;background:#fff;border-radius:14px;padding:6px 10px;font-size:14px;line-height:1.3;font-weight:700}
+#vista .leg i{display:inline-block;width:16px;height:12px;border-radius:4px;margin-right:6px}
+#fala{font-size:21px;max-width:430px}
+@media (max-height:480px) and (orientation:landscape){#quem{grid-area:p;align-self:center}}
+
+</style>
+</head>
+<body>
+<main class="tela on" id="ini"><div class="dentro">
+  <div class="topo">
+    <a class="ico" href="../primeiros-jogos/" aria-label="Primeiros Jogos"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></a>
+    <span class="meio"></span>
+    <button class="ico som" aria-label="Ligar ou desligar o som"></button>
+    <button class="ico ajuda" aria-label="O que é este jogo">?</button>
+  </div>
+  <h1 id="tit"></h1>
+  <button class="jogar" id="bJogar"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z"/></svg>Jogar</button>
+  <div class="album" id="album"></div>
+  <p class="marca">Idealização: <b>Ernandes Sobreira</b><br>Japuíra Soluções Digitais</p>
+</div></main>
+<main class="tela" id="jogo"><div class="dentro">
+  <div class="topo">
+    <button class="ico" id="bCasa" aria-label="Voltar ao início"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="meio" id="pts" aria-hidden="true"></div>
+    <button class="ico som" aria-label="Ligar ou desligar o som"></button>
+    <button class="ico ajuda" aria-label="O que é este jogo">?</button>
+  </div>
+  <div id="cena"></div>
+  <div id="quem"></div>
+  <div id="base">
+    <button class="gr" id="bLimpa" aria-label="Recomeçar"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1-1 6M4 3v6h6"/></svg></button>
+    <button class="gr" id="bVer" aria-label="Conferir"><svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg></button>
+  </div>
+  <p class="marca">Idealização: <b>Ernandes Sobreira</b> · Japuíra Soluções Digitais</p>
+</div></main>
+<section id="comp" aria-live="polite">
+  <div id="vista"></div>
+  <div id="pct">0%</div>
+  <div id="barra"><i id="bi"></i><b></b></div>
+  <div id="est"></div>
+  <p id="fala"></p>
+  <button class="jogar" id="bSeg"></button>
+</section>
+<canvas id="conf"></canvas>
+<dialog id="sobre"><div class="sob">
+  <header><h2>Onde Eu Moro?</h2><button class="ico" id="bFecha" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <p>Jogo dos biomas brasileiros, pensado para crianças de 8 a 10 anos.</p>
+  <h3>Como se joga</h3>
+  <ol><li>Leia a pista do bicho.</li><li>Toque no mapa em todos os biomas onde ele vive. Pode ser mais de um. Toque de novo para apagar.</li><li>Toque no botão verde.</li></ol>
+  <h3>O que a criança aprende</h3>
+  <p>Bicho não tem um bioma só dele. A onça vive em cinco dos seis. E alguns bichos já sumiram de lugares onde viviam.</p>
+  <h3>O que é "só na beirada ou raro"?</h3>
+  <p>São os biomas onde o bicho aparece pouco, só perto da divisa, ou de onde quase desapareceu. Neles o jogo não dá nem tira pontos.</p>
+  <h3>De onde vêm as informações</h3>
+  <p>Mapa: Biomas do Brasil, IBGE, simplificado. Onde os bichos vivem: avaliações do ICMBio (onça-pintada, tamanduá-bandeira, lobo-guará, ariranha e preguiça-comum) e literatura científica (harpia, ema e arara-azul). O mapa mostra o bioma inteiro, mas o bicho não vive em cada pedaço dele.</p>
+  <h3>De onde vem a porcentagem</h3>
+  <p>Os biomas certos são divididos pelos certos mais os marcados errado.</p>
+  <h3>Privacidade</h3>
+  <p>O jogo não pede nome nem idade. As estrelas ficam guardadas só neste aparelho.</p>
+  <div class="ass"><p><b>Idealização:</b> Ernandes Sobreira</p><p><b>Realização:</b> Japuíra Soluções Digitais</p><p><b>Instagram:</b> @ernandes_sobreira</p><p style="margin:0"><a href="../primeiros-jogos/">Ver os Primeiros Jogos</a></p></div>
+</div></dialog>
+<script>
+const SLUG='onde-eu-moro',TIT='Onde|Eu Moro?',CORES=['#e2f5da','#fff0cb','#ffe2d8'];
+// s: vive; b: so na beirada, raro ou quase sumiu (nao conta). Letras: a Amazonia, c Cerrado, g Caatinga, m Mata Atlantica, p Pantanal, u Pampa
+const ITENS=[{i:'preguica',n:'Preguiça',f:0,s:'am',b:'cgp',d:'Passa a vida no alto da floresta.',q:'Precisa de mata com copas que se encostam.'},{i:'harpia',n:'Harpia',f:0,s:'am',b:'cp',d:'Faz ninho nas árvores gigantes da floresta.',q:'Sem árvore gigante, não tem ninho.'},
+ {i:'ariranha',n:'Ariranha',f:0,s:'ap',b:'cm',d:'Quer rios e lagoas cheios de peixe.',q:'Já nadou na Mata Atlântica, mas quase sumiu de lá.'},{i:'lobo',n:'Lobo-guará',f:1,s:'cpu',b:'amg',d:'Corre em campo aberto, não em mata fechada.',q:'Gosta de campo com capim alto.'},
+ {i:'arara',n:'Arara-azul',f:1,s:'acp',b:'g',d:'Come coquinhos duros de palmeiras.',q:'A maior parte delas vive no Pantanal.'},{i:'ema',n:'Ema',f:1,s:'cgpu',b:'am',d:'Não voa. Corre em lugar aberto.',q:'Campo, cerrado ou caatinga, desde que dê para correr.'},
+ {i:'tamandua',n:'Tamanduá-bandeira',f:2,s:'acgmp',b:'',d:'Onde tem muita formiga e cupim, ele vai.',q:'Vive em cinco biomas. No Pampa, não.'},{i:'onca',n:'Onça-pintada',f:2,s:'acgmp',b:'',d:'Vive em quase todo o Brasil. Onde não?',q:'No Pampa ela já foi extinta.'}];
+// ===== Base comum dos Primeiros Jogos =====
+const $=i=>document.getElementById(i),calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t;
+function sorte(s){return()=>{s=(s*16807)%2147483647;return s/2147483647}}
+const css=c=>`rgb(${c.map(v=>Math.round(v)).join()})`,META=80;
+let S={e:{}};try{S=Object.assign(S,JSON.parse(localStorage.getItem(SLUG)||'{}'))}catch(e){}
+const guarda=()=>{try{localStorage.setItem(SLUG,JSON.stringify(S))}catch(e){}};
+let at=0,travado=true,erros=0,cont=0;
+let ac=null;
+function nota(f,t,d,v,f2){const n=ac.currentTime+t,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(v,n+.015);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.start(n);o.stop(n+d+.02)}
+function som(t,x){if(S.mudo)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();
+  if(t==='toque')nota(380+Math.random()*120,0,.13,.2,900);
+  else if(t==='conta')nota(300+x*6,0,.05,.05);
+  else if(t==='nota')nota(x,0,.12,.09);
+  else if(t==='ganha')[523,659,784,1047,1319].forEach((f,i)=>nota(f,i*.1,.35,.16));
+  else if(t==='tenta')[392,440].forEach((f,i)=>nota(f,i*.16,.25,.13));
+  else if(t==='limpa')nota(700,0,.35,.14,160)}catch(e){}}
+function icoSom(){document.querySelectorAll('.som').forEach(b=>b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/>'+(S.mudo?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12"/>')+'</svg>')}
+function balanca(el){if(!el)return;el.classList.remove('dica');void el.offsetWidth;el.classList.add('dica')}
+function mostra(t){$('ini').classList.toggle('on',t==='ini');$('jogo').classList.toggle('on',t==='jogo');$('comp').classList.remove('on','fim')}
+const estrelas=n=>'<b>'+'★'.repeat(n)+'</b>'+'★'.repeat(3-n);
+const IM={};function foto(n){if(!IM[n]){IM[n]=new Image();IM[n].src='img/'+n+'.webp'}return IM[n]}
+const pronta=im=>im.complete&&im.naturalWidth>0;
+function tela2d(id){const c=typeof id==='string'?$(id):id,r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{c,x,w:r.width,h:r.height,d}}
+function inicio(){cont++;travado=true;mostra('ini');const w=$('album');w.textContent='';ITENS.forEach((b,i)=>{const e=S.e[b.i]||0,k=document.createElement('button');k.className=e?'ganhou':'';k.style.background=CORES[b.f];k.setAttribute('aria-label',b.n+(e?', '+e+' estrelas':''));k.innerHTML=`<span class="im">${G.mini?G.mini(b):`<img src="img/${b.i}.webp" alt="">`}</span><small>${estrelas(e)}</small>`;k.onclick=()=>abre(i);w.append(k)})}
+function abre(i){at=i;erros=0;const b=ITENS[i];mostra('jogo');$('jogo').style.setProperty('--fundo',CORES[b.f]);
+  $('pts').innerHTML=ITENS.map((x,j)=>`<i class="${S.e[x.i]?'f':''} ${j===i?'a':''}"></i>`).join('');travado=false;G.monta(b)}
+function confere(){if(travado)return;const r=G.calcula();if(r==null)return;travado=true;const eu=++cont,b=ITENS[at],p=clamp(Math.round(r),0,100),ok=p>=META;
+  $('est').textContent=$('fala').textContent='';$('bi').className='';$('bi').style.width=0;$('pct').textContent='0%';$('vista').innerHTML='';
+  $('comp').classList.remove('fim');$('comp').classList.add('on');$('comp').scrollTop=0;const esp=(G.vista(b,ok,p)||650);
+  const t0=performance.now()+(calmo?0:esp),dur=calmo?1:500+p*11;let ult=-1;
+  (function sobe(){if(eu!==cont)return;const f=clamp((performance.now()-t0)/dur,0,1),v=Math.round(p*(1-(1-f)**2));$('pct').textContent=v+'%';$('bi').style.width=v+'%';if(v>=META)$('bi').className='ok';if(v!==ult&&v%4===0&&v)som('conta',v);ult=v;
+    if(f<1)return requestAnimationFrame(sobe);const s=$('bSeg');
+    if(ok){const n=p>=95?3:p>=88?2:1;S.e[b.i]=Math.max(S.e[b.i]||0,n);guarda();som('ganha');festa();if(G.venceu)G.venceu(b);
+      $('est').innerHTML=[0,1,2].map(i=>i<n?`<b style="animation-delay:${i*.15}s">★</b>`:'★').join('');$('fala').textContent=G.fala?G.fala(b,true,p):b.n+'!';
+      s.className='jogar';s.innerHTML='Próxima<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';s.onclick=()=>at===ITENS.length-1?inicio():abre(at+1)}
+    else{erros++;som('tenta');$('fala').textContent=G.fala?G.fala(b,false,p):p>=65?'Quase!':'Tente de novo!';s.className='jogar tenta';s.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1-1 6M4 3v6h6"/></svg>De novo';
+      s.onclick=()=>{$('comp').classList.remove('on','fim');travado=false;if(G.volta)G.volta(b)}}
+    $('comp').classList.add('fim');s.focus({preventScroll:true})})()}
+let papel=[];const cf=$('conf'),fx=cf.getContext('2d');
+function festa(){if(calmo)return;cf.width=innerWidth;cf.height=innerHeight;const c=['#e2262c','#ffd60a','#125ccd','#178a4c','#f47a18'];for(let i=0;i<90;i++)papel.push({x:innerWidth/2,y:innerHeight*.3,vx:(Math.random()-.5)*700,vy:-Math.random()*620-60,r:5+Math.random()*9,c:c[i%5],t:2.2})}
+function confete(dt){if(!papel.length)return;fx.clearRect(0,0,cf.width,cf.height);for(const p of papel){p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;fx.globalAlpha=clamp(p.t*2,0,1);fx.fillStyle=p.c;fx.beginPath();fx.ellipse(p.x,p.y,p.r*.8,p.r,p.vx,0,7);fx.fill()}papel=papel.filter(p=>p.t>0);if(!papel.length)fx.clearRect(0,0,cf.width,cf.height)}
+// botao de segurar
+function segura(el,f){let on=false,u=0;const v=t=>{if(!on)return;f(Math.min(.05,(t-u)/1000||.016));u=t;requestAnimationFrame(v)};const para=()=>{on=false;el.classList.remove('p');if(G.solta)G.solta()};
+  el.onpointerdown=e=>{e.preventDefault();if(travado)return;try{el.setPointerCapture(e.pointerId)}catch(_){}on=true;u=performance.now();el.classList.add('p');f(.03);requestAnimationFrame(v)};el.onpointerup=el.onpointercancel=el.onlostpointercapture=para;el.oncontextmenu=e=>e.preventDefault();el.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&!travado){e.preventDefault();f(.05)}};el.onkeyup=e=>{if(e.key==='Enter'||e.key===' ')para()}}
+{const cs=['#d8232b','#e07a00','#178a4c','#1257c4','#7a34a0','#c42a6e'],p=TIT.split('|');let i=0;$('tit').innerHTML='<span>'+[...p[0]].map(l=>l===' '?' ':`<i style="font-style:normal;color:${cs[i++%6]}">${l}</i>`).join('')+'</span>'+(p[1]||'');$('tit').setAttribute('aria-label',TIT.replace('|',' '))}
+$('bJogar').onclick=()=>{const i=ITENS.findIndex(b=>!S.e[b.i]);abre(i<0?0:i)};
+$('bCasa').onclick=inicio;$('bVer').onclick=confere;$('bLimpa').onclick=()=>{if(!travado){som('limpa');G.limpa()}};
+document.querySelectorAll('.som').forEach(b=>b.onclick=()=>{S.mudo=!S.mudo;guarda();icoSom();som('toque')});
+document.querySelectorAll('.ajuda').forEach(b=>b.onclick=()=>$('sobre').showModal());
+$('bFecha').onclick=()=>$('sobre').close();$('sobre').onclick=e=>{if(e.target===$('sobre'))$('sobre').close()};
+icoSom();
+let ul=0;requestAnimationFrame(function anda(t){const dt=Math.min(.04,(t-ul)/1000||0);ul=t;if(G.passo&&$('jogo').classList.contains('on'))G.passo(dt);confete(dt);requestAnimationFrame(anda)});
+
+const MAPA={"a": "M8 119L10 114L12 109L21 102L30 101L34 99L38 99L38 101L39 100L41 100L47 67L44 63L44 61L40 57L40 49L46 48L48 49L49 48L48 44L42 44L42 38L59 37L59 34L61 36L67 32L70 37L71 43L73 42L78 47L86 45L86 48L88 46L90 45L90 43L94 42L98 39L98 41L101 38L102 35L105 34L108 32L108 30L101 29L102 27L99 22L100 18L97 15L93 10L96 12L100 12L102 15L105 14L107 15L107 14L109 14L109 15L112 17L115 16L114 13L116 13L118 11L120 13L124 11L126 11L127 9L132 8L135 5L136 3L135 1L140 0L142 2L142 6L141 8L145 9L145 11L147 13L144 18L144 20L142 26L143 30L145 31L146 37L154 43L157 42L157 40L158 40L159 38L162 40L163 38L167 37L170 34L172 34L174 36L179 35L183 36L183 33L181 31L183 29L189 30L193 28L194 30L196 29L196 31L200 33L202 33L205 30L208 31L210 31L211 32L214 32L218 29L220 22L227 13L228 9L233 15L234 23L237 33L239 36L242 36L245 38L245 43L241 45L240 47L236 52L239 54L240 56L247 58L252 57L259 57L265 61L265 62L266 61L267 61L267 63L268 61L270 64L270 61L271 61L273 63L273 62L273 64L274 63L275 64L276 63L276 65L278 64L277 65L280 64L279 66L281 66L281 66L282 65L281 68L283 66L283 68L283 70L284 66L285 68L285 67L285 69L287 67L287 68L288 67L287 70L288 68L289 70L290 69L289 70L291 71L291 73L292 76L292 71L294 70L295 72L296 70L295 72L297 74L298 73L297 75L299 74L298 75L300 76L297 79L298 80L299 77L301 79L299 80L298 82L299 82L298 87L297 88L297 89L296 89L296 89L296 90L300 86L301 81L304 80L304 82L302 84L303 84L302 85L305 82L308 81L304 86L305 89L303 91L303 89L301 90L301 89L298 93L299 97L295 102L292 104L288 101L288 107L283 113L281 113L281 112L279 111L277 111L277 110L273 112L269 110L266 111L265 110L262 110L263 113L265 114L265 116L264 116L263 115L262 115L263 119L265 123L263 125L263 128L259 136L259 135L261 125L259 128L257 128L258 134L257 136L258 140L259 149L256 152L256 146L252 141L248 147L246 148L243 152L239 164L231 161L229 162L231 164L232 164L231 167L232 169L230 169L229 168L227 170L225 167L224 170L232 176L228 176L229 178L226 177L227 181L227 187L225 189L226 192L224 194L224 197L217 194L203 197L202 197L202 195L200 197L197 195L198 192L192 196L192 195L197 187L196 186L191 192L190 190L189 190L187 187L187 184L184 184L184 182L182 181L179 183L179 185L177 187L178 192L174 195L172 195L172 197L170 198L168 197L170 194L167 194L167 193L168 190L166 192L162 190L162 187L164 187L163 184L159 182L157 175L152 175L150 176L147 175L142 177L142 181L141 182L141 183L143 183L144 184L141 190L144 195L145 195L148 198L147 199L144 200L146 201L146 205L152 212L157 213L159 212L161 210L162 206L168 202L173 201L176 204L175 211L173 213L173 211L172 211L172 215L170 215L167 218L167 221L168 221L165 223L164 218L163 217L159 223L155 219L155 221L153 222L150 226L140 225L140 217L137 213L140 213L137 200L132 196L124 197L121 193L114 191L111 188L109 188L105 186L98 186L96 183L91 181L87 173L88 170L87 165L88 161L88 158L87 156L85 158L83 157L76 158L71 162L67 164L64 167L60 167L58 170L55 171L53 170L47 169L42 169L37 171L34 170L34 158L36 153L26 160L18 160L18 155L13 153L8 154L10 151L10 149L4 142L2 138L3 137L0 134L0 132L2 132L2 130L3 127L9 122ZM248 52L244 56L240 55L240 53L244 51L247 51Z", "c": "M144 195L141 190L144 184L143 183L141 183L141 182L142 181L142 177L147 175L150 176L152 175L157 175L158 176L159 182L163 184L164 187L162 187L162 190L166 192L168 190L167 194L170 194L168 196L169 198L171 198L172 195L174 195L178 192L177 187L179 185L179 183L182 181L184 182L184 184L187 184L187 187L189 190L190 190L191 192L196 186L197 187L192 195L192 196L198 192L197 195L200 197L202 195L202 197L203 197L217 194L224 197L224 194L226 192L225 189L227 187L227 181L226 177L229 178L228 176L232 176L224 170L225 167L227 170L229 168L230 169L232 169L231 167L232 164L231 164L229 162L231 161L239 164L243 152L246 148L248 147L252 141L256 146L256 152L259 149L258 140L257 136L258 134L257 128L259 128L261 125L259 135L259 136L263 128L263 125L265 123L263 119L262 115L263 115L264 116L265 116L265 114L263 113L262 110L265 110L266 111L269 110L273 112L277 110L277 111L279 111L281 112L281 113L283 113L288 107L288 101L292 104L296 101L299 97L298 93L301 89L301 90L303 89L303 91L305 89L304 86L309 81L309 80L310 82L310 80L311 79L321 84L320 83L324 84L323 83L324 85L323 83L325 84L326 83L330 85L329 86L327 85L327 86L325 85L327 89L325 90L323 90L321 92L322 90L321 90L319 94L320 93L320 95L318 94L318 96L316 96L317 99L319 98L319 102L318 104L319 106L319 111L318 109L317 111L315 109L316 111L314 111L315 113L313 113L313 116L311 117L313 121L314 118L315 119L316 120L315 122L316 122L316 125L315 125L314 129L313 124L310 124L311 125L310 126L311 128L307 133L305 144L308 141L308 133L312 131L313 134L311 136L309 144L312 144L312 149L311 150L308 150L306 149L306 154L301 158L301 158L304 157L306 157L307 161L309 156L311 157L310 161L312 165L311 166L310 170L311 173L312 171L311 171L320 163L312 176L313 186L310 195L312 203L311 207L312 207L312 206L313 206L315 208L311 208L310 211L307 212L306 208L305 208L304 205L303 205L303 213L299 218L301 218L304 215L304 213L306 212L307 216L305 218L305 223L307 222L306 220L308 219L309 214L311 216L311 219L313 222L314 221L313 218L315 219L315 217L315 214L314 214L314 212L316 210L317 210L319 207L317 217L318 224L320 221L319 219L318 219L319 217L318 212L320 214L320 217L321 218L322 215L325 219L324 220L325 221L326 220L327 221L324 223L322 220L321 222L322 229L324 229L321 231L321 231L322 231L321 236L322 240L320 241L318 239L316 242L318 242L317 243L313 242L313 245L308 250L308 253L312 257L310 263L301 263L297 260L297 261L294 260L298 264L298 267L295 270L294 268L294 265L289 266L290 270L292 272L290 272L290 275L291 276L289 275L288 277L287 277L288 276L284 275L284 274L283 274L284 275L281 273L279 274L275 270L275 272L276 275L275 279L276 286L276 290L273 294L269 293L270 290L272 290L271 289L273 281L272 279L273 278L272 277L271 278L271 276L270 278L272 280L272 282L270 281L269 282L269 281L268 282L269 282L270 287L268 287L267 291L267 292L266 292L267 294L265 294L262 297L262 295L260 295L257 298L261 298L261 300L257 300L259 302L265 301L265 302L255 303L260 305L260 306L255 305L255 308L252 310L250 310L249 309L244 311L242 313L239 312L239 311L242 310L240 309L244 307L247 308L248 307L247 307L247 305L251 305L251 295L249 293L246 294L238 293L234 290L231 291L230 288L233 286L233 288L247 291L249 289L249 290L252 290L249 287L253 284L257 293L259 290L260 289L255 283L252 282L254 277L257 279L258 280L258 278L259 276L256 269L254 269L253 266L252 269L254 271L252 274L251 271L250 273L248 272L243 271L242 270L241 271L240 270L246 265L250 268L250 269L251 270L250 265L251 262L249 263L249 260L247 259L246 260L247 261L247 262L245 263L240 261L237 262L234 261L236 260L238 260L238 256L241 255L240 254L243 251L245 254L245 252L247 254L246 251L247 250L249 251L250 252L247 252L247 253L252 253L253 253L250 252L255 248L255 250L257 249L259 251L261 250L264 254L264 251L259 248L261 247L266 250L266 248L267 248L266 248L268 247L268 246L264 248L261 247L261 247L261 245L259 246L257 244L258 244L256 243L254 244L255 245L253 245L253 246L252 244L252 247L250 250L248 249L249 247L248 244L246 249L243 248L242 244L239 248L237 248L238 250L234 249L237 252L235 252L232 249L232 250L235 255L232 261L231 264L233 264L232 266L231 265L231 266L229 268L228 267L229 268L226 272L223 269L225 271L223 271L226 272L218 286L218 285L211 287L205 285L203 282L198 281L197 285L193 283L192 284L192 286L195 289L192 287L192 289L187 291L188 293L187 293L184 288L181 288L178 286L174 288L165 286L165 279L167 279L167 277L170 274L167 272L168 270L171 268L171 267L169 267L170 262L174 263L176 266L177 266L175 267L177 267L177 269L179 266L178 263L181 263L180 266L182 266L182 268L185 269L184 267L187 265L189 259L191 259L191 254L193 253L191 251L193 248L191 246L191 245L193 247L194 245L192 243L193 240L192 238L193 237L193 234L191 234L191 232L193 230L192 227L189 227L189 223L187 222L185 224L182 219L175 225L171 222L170 224L169 225L166 223L168 221L167 221L167 218L169 216L172 215L172 211L173 211L173 213L175 211L176 204L174 202L173 201L166 203L162 206L161 210L159 212L157 213L153 213L150 211L146 204L146 201L144 200L144 199L147 199L148 198L145 195Z", "g": "M304 211L302 207L303 205L306 208L307 212L310 211L311 208L315 208L313 206L312 206L312 207L311 207L312 203L310 195L313 186L312 176L320 163L311 171L312 171L311 173L310 170L311 166L312 165L310 161L311 157L309 156L307 161L306 157L304 157L301 158L301 158L306 154L306 149L308 150L311 150L312 149L312 144L309 144L311 136L313 134L312 131L308 133L308 141L305 144L306 141L305 141L305 140L307 133L311 128L310 126L311 125L310 124L313 124L314 129L315 125L316 125L316 122L315 122L316 120L315 119L314 118L313 121L311 117L313 116L313 113L315 113L314 111L316 111L315 109L317 111L318 109L319 111L319 106L318 104L319 102L319 98L317 99L315 97L318 94L320 95L320 93L319 94L319 91L320 91L321 90L322 90L321 92L323 90L325 90L327 89L325 86L325 85L327 86L327 85L332 87L332 85L336 85L337 87L338 85L344 85L353 89L356 91L356 92L356 91L360 94L364 98L374 107L376 107L379 108L385 108L390 109L393 116L392 121L394 127L392 128L393 130L390 133L391 134L394 134L392 136L390 139L385 141L388 141L389 142L388 142L380 147L379 149L379 151L381 149L382 150L379 159L377 160L379 161L382 160L383 160L379 162L376 160L375 158L371 161L373 163L372 164L373 166L370 165L371 167L368 170L367 178L364 177L362 178L362 181L360 182L359 178L359 180L357 181L358 184L357 185L355 180L350 180L352 184L354 185L350 186L349 189L344 192L343 194L339 195L341 198L344 199L343 203L340 207L337 208L335 206L335 208L331 212L326 212L322 213L318 211L318 207L317 210L316 210L314 212L314 214L315 213L315 215L315 219L313 218L314 221L312 222L311 216L309 214L306 223L305 222L306 219L305 218L307 217L307 213L304 213L304 215L301 218L299 218L303 214Z", "m": "M186 292L188 293L187 291L192 289L192 287L195 289L192 286L192 284L193 283L197 285L198 281L203 282L205 285L211 287L218 286L226 272L223 271L225 271L223 269L226 272L229 268L228 267L229 268L231 266L231 265L232 266L233 264L231 264L232 261L235 255L232 249L232 249L235 252L237 252L234 249L238 250L237 248L239 248L242 244L243 248L245 249L247 248L248 244L249 247L248 249L250 250L252 247L251 245L252 243L253 246L253 245L255 245L254 244L256 243L258 244L257 244L259 246L261 245L261 247L261 247L264 248L268 246L266 248L267 248L266 248L266 250L261 247L259 248L264 252L264 254L261 250L259 251L257 249L255 250L255 248L250 252L253 253L252 253L247 253L247 252L250 252L249 251L247 250L246 251L247 254L245 252L245 254L243 251L240 254L241 255L238 256L238 260L236 260L234 261L237 262L240 261L245 263L247 262L247 261L246 260L247 259L249 260L249 263L251 262L250 265L252 269L251 270L250 268L246 265L240 270L241 271L242 270L243 271L248 272L250 273L251 271L252 274L254 271L252 269L253 266L254 269L256 269L257 272L259 276L258 278L258 280L257 279L254 277L252 282L255 283L260 289L257 293L253 284L249 287L252 290L249 290L249 289L247 291L233 288L233 286L230 288L231 291L234 290L238 293L246 294L249 293L251 295L251 305L247 305L247 307L248 307L247 308L244 307L240 309L242 310L239 311L239 312L242 313L244 311L249 309L250 310L252 310L255 308L255 305L260 305L255 304L255 303L257 303L259 302L265 302L265 301L259 302L257 300L261 300L261 298L257 298L260 295L262 295L262 297L265 294L267 294L266 292L267 292L267 291L268 287L270 287L269 282L268 282L269 281L269 282L270 281L272 282L272 280L270 278L271 276L271 278L272 277L273 278L272 279L273 281L271 289L272 290L270 290L269 293L273 294L276 290L276 286L275 279L276 275L275 272L275 270L279 274L281 273L284 275L283 274L284 274L284 275L288 276L287 277L289 275L291 276L290 275L290 272L292 272L290 270L289 266L294 265L294 268L295 270L298 267L298 264L294 260L297 261L297 260L301 263L310 263L312 257L308 253L308 250L313 245L313 242L316 243L318 243L316 242L318 239L320 241L322 240L321 236L322 231L321 231L321 231L324 229L322 229L321 222L322 220L324 223L327 221L326 220L325 221L324 220L325 219L322 215L321 218L320 217L320 214L318 212L319 217L318 219L319 219L320 221L318 224L317 220L317 213L318 211L322 213L326 212L331 212L335 208L335 206L337 208L340 207L343 203L344 199L341 198L339 195L343 194L344 192L349 189L350 186L354 185L352 184L350 180L355 180L357 185L358 184L357 181L359 180L359 178L360 182L362 181L362 178L364 177L367 178L368 170L371 167L370 165L373 166L372 164L373 163L371 161L375 158L376 160L379 162L383 160L382 160L379 161L377 160L379 159L382 150L381 149L379 151L379 149L380 147L388 142L389 142L388 141L385 141L390 139L392 136L394 134L391 134L390 133L393 130L392 128L394 127L392 121L393 116L390 109L392 110L396 122L397 130L397 129L398 130L397 136L398 138L396 145L394 145L394 149L389 157L386 158L387 159L381 165L375 168L374 167L375 169L374 171L373 170L374 171L372 174L372 172L371 173L371 175L370 175L372 175L370 177L369 181L363 190L360 192L361 189L358 187L357 189L357 188L356 188L356 190L358 190L356 192L357 193L355 195L355 200L354 199L355 200L354 200L355 201L355 202L355 203L356 200L354 209L356 221L355 221L356 221L353 235L354 240L351 242L348 247L348 257L347 260L345 262L341 271L337 273L335 277L334 281L335 285L326 289L325 291L326 293L324 294L325 296L323 295L314 295L313 294L314 292L312 293L313 295L308 296L304 297L308 296L306 295L303 296L300 295L298 296L297 297L299 298L298 299L295 299L292 301L290 301L290 304L286 303L283 304L282 306L280 305L280 306L275 309L272 312L264 316L265 316L261 322L262 320L261 320L260 319L259 319L259 322L256 321L260 323L258 326L256 326L258 326L258 329L256 330L255 328L257 332L257 335L258 336L258 339L259 339L258 340L258 341L257 342L258 347L256 353L248 359L240 369L238 367L235 368L232 365L225 365L225 367L222 365L222 367L219 367L219 368L218 367L211 367L200 364L199 364L197 363L196 364L192 363L192 361L193 362L194 361L199 361L199 362L202 362L203 364L206 364L211 359L205 354L202 355L200 352L197 353L196 350L194 350L194 352L193 350L191 350L188 349L189 347L192 346L192 345L193 345L195 343L200 342L201 340L205 338L206 330L204 323L202 322L198 324L197 323L200 312L200 307L197 304L193 306L188 306L186 294Z", "p": "M150 226L153 222L155 221L155 219L159 223L163 217L164 218L165 223L167 225L170 225L171 222L174 225L182 219L185 224L187 222L189 223L189 227L192 227L193 230L191 232L191 234L193 234L193 237L192 238L193 240L192 243L194 245L193 247L191 245L191 246L193 248L191 251L193 253L191 254L191 259L189 259L187 265L184 267L185 269L182 268L182 266L180 266L181 263L178 263L179 266L177 269L177 267L175 267L177 266L176 266L174 263L170 262L169 267L171 267L171 268L168 270L167 272L170 274L167 277L167 279L165 279L166 286L165 287L163 285L164 275L161 267L164 264L161 262L164 254L165 254L165 252L168 246L165 242L165 239L162 238L158 235L157 230L159 225Z", "u": "M182 380L182 378L181 375L174 370L172 370L170 372L166 371L174 363L184 352L186 352L185 351L188 349L191 350L193 350L194 352L194 350L196 350L197 353L200 352L202 355L205 354L211 359L206 364L203 364L202 363L199 362L198 361L194 361L193 362L192 361L193 363L194 363L196 364L197 363L199 364L200 364L211 367L218 367L219 368L219 367L222 367L222 365L225 367L225 365L232 365L235 368L238 367L240 369L246 361L236 380L230 385L221 392L217 401L209 408L208 407L207 403L212 398L207 394L206 391L202 389L197 384L191 382L187 378L184 380Z"};
+const N={a:['Amazônia','#2f9e58',137,112],c:['Cerrado','#e8a02c',262,190],g:['Caatinga','#d9704a',343,146],m:['Mata Atlântica','#1f7f8f',316,262],p:['Pantanal','#4b8fe0',150,262],u:['Pampa','#9b6bd0',208,384]};
+const claro=c=>{const n=parseInt(c.slice(1),16);return css([n>>16,n>>8&255,n&255].map(v=>lerp(v,255,.72)))};
+const desenha=(f,ex='')=>`<svg id="mapa" viewBox="-6 -6 412 424" preserveAspectRatio="xMidYMid meet"><defs>${Object.keys(N).map(k=>`<pattern id="h${k}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fff"/><rect width="4" height="8" fill="${N[k][1]}"/></pattern>`).join('')}</defs>${Object.keys(N).map(k=>`<g data-b="${k}" role="button" tabindex="0" aria-label="${N[k][0]}"><path d="${MAPA[k]}" fill="${f(k)}" fill-rule="evenodd"/>${'pu'.includes(k)?`<circle cx="${k==='p'?170:N[k][2]}" cy="${k==='p'?250:N[k][3]-8}" r="26" fill="transparent"/>`:''}</g>`).join('')}${Object.values(N).map(v=>`<text class="lb${v[0].length>8||v[0]==='Pampa'||v[0]==='Pantanal'?' p':''}" x="${v[2]}" y="${v[3]}">${v[0]}</text>`).join('')}${ex}</svg>`;
+let M=new Set();
+const pinta=k=>{const g=document.querySelector(`#cena g[data-b="${k}"]`);g.firstChild.setAttribute('fill',M.has(k)?N[k][1]:claro(N[k][1]));g.setAttribute('aria-pressed',M.has(k))};
+const G={
+ monta(b){$('cena').innerHTML=desenha(k=>claro(N[k][1]));$('quem').innerHTML=`<img src="img/${b.i}.webp" alt=""><div><b>${b.n}</b><span>${b.d}</span></div>`;
+  document.querySelectorAll('#cena g[data-b]').forEach(g=>{const f=()=>{if(travado)return;const k=g.dataset.b;M.has(k)?M.delete(k):M.add(k);som('toque');pinta(k);$('bVer').disabled=!M.size};g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter')f()}});this.limpa()},
+ limpa(){M=new Set();for(const k in N)pinta(k);$('bVer').disabled=true},
+ calcula(){if(!M.size)return null;const b=ITENS[at],s=[...b.s],c=s.filter(k=>M.has(k)).length,e=[...M].filter(k=>!b.s.includes(k)&&!b.b.includes(k)).length;return 100*c/(s.length+e)},
+ vista(b,ok){if(!ok){$('vista').innerHTML=desenha(k=>M.has(k)?N[k][1]:claro(N[k][1]),this.marcas(b,true));return 300}
+  $('vista').innerHTML=desenha(k=>b.s.includes(k)?N[k][1]:b.b.includes(k)?`url(#h${k})`:'#d9d9e0')+`<div class="leg"><i style="background:#2f9e58"></i>Vive<br>${b.b?'<i style="background:repeating-linear-gradient(45deg,#2f9e58 0 3px,#fff 3px 6px)"></i>Beirada ou raro<br>':''}<i style="background:#d9d9e0"></i>Não vive</div>`;return 300},
+ marcas(b){return[...M].map(k=>{const v=N[k],c=b.s.includes(k),n=b.b.includes(k);return`<g transform="translate(${v[2]} ${v[3]-26})"><circle r="13" fill="${c?'#178a4c':n?'#8b86a0':'#e8541d'}"/><text y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${c?'✓':n?'~':'✕'}</text></g>`}).join('')},
+ fala(b,ok){if(ok)return b.q;const f=[...b.s].filter(k=>!M.has(k)).length,e=[...M].some(k=>!b.s.includes(k)&&!b.b.includes(k));return f&&e?'Tem bioma sobrando e bioma faltando.':f?(f===1?'Falta 1 bioma.':'Faltam '+f+' biomas.'):'Tem bioma sobrando.'},
+ volta(b){for(const k of[...M])if(!b.s.includes(k)){M.delete(k);pinta(k)}$('bVer').disabled=!M.size}
+};
+
+inicio();
+</script>
+</body>
+</html>
